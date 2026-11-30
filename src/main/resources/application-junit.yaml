@@ -12,6 +12,11 @@ config:
     token-uri: token.url
     client-id: client.id
     client-secret: client.secret
+  financial-aid:
+    base-url: financial-aid.base.url
+    token-uri: token.url
+    client-id: client.id
+    client-secret: client.secret
   operaton:
     base-url: operaton.base.url
     token-uri: token.url

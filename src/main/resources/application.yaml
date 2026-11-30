@@ -11,6 +11,8 @@ spring:
             token-uri: ${config.operaton.token-uri}
           care-management:
             token-uri: ${config.care-management.token-uri}
+          financial-aid:
+            token-uri: ${config.financial-aid.token-uri}
         registration:
           operaton:
             authorization-grant-type: client_credentials
@@ -22,6 +24,11 @@ spring:
             provider: care-management
             client-id: ${config.care-management.client-id}
             client-secret: ${config.care-management.client-secret}
+          financial-aid:
+            authorization-grant-type: client_credentials
+            provider: financial-aid
+            client-id: ${config.financial-aid.client-id}
+            client-secret: ${config.financial-aid.client-secret}
 #----------------------------------------
 # Open API
 #----------------------------------------
@@ -62,6 +69,10 @@ integration:
     url: ${config.care-management.base-url}
     connectTimeout: 5
     readTimeout: 20
+  financial-aid:
+    url: ${config.financial-aid.base-url}
+    connectTimeout: 5
+    readTimeout: 30
   operaton:
     url: ${config.operaton.base-url}
     connectTimeout: 5
@@ -70,6 +81,8 @@ integration:
 resilience4j.circuitbreaker:
   instances:
     care-management:
+      ignoreExceptions: se.sundsvall.dept44.exception.ClientProblem
+    financial-aid:
       ignoreExceptions: se.sundsvall.dept44.exception.ClientProblem
     operaton:
       ignoreExceptions: se.sundsvall.dept44.exception.ClientProblem

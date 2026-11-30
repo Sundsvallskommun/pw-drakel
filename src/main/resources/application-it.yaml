@@ -18,6 +18,11 @@ config:
     token-uri: http://localhost:${wiremock.server.port:}/api-gateway/token
     client-id: client.id
     client-secret: client.secret
+  financial-aid:
+    base-url: http://localhost:${wiremock.server.port:}/api-financialaid
+    token-uri: http://localhost:${wiremock.server.port:}/api-gateway/token
+    client-id: client.id
+    client-secret: client.secret
   operaton:
     base-url: http://replaced_by_test:8080
     token-uri: http://localhost:${wiremock.server.port:}/api-gateway/token
