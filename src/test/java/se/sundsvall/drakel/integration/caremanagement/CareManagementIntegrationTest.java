@@ -2,7 +2,9 @@ package se.sundsvall.drakel.integration.caremanagement;
 
 import generated.se.sundsvall.caremanagement.ActualisationRequest;
 import generated.se.sundsvall.caremanagement.ActualisationResponse;
+import generated.se.sundsvall.caremanagement.CalculationRequest;
 import generated.se.sundsvall.caremanagement.Errand;
+import generated.se.sundsvall.caremanagement.HouseholdIdentifiers;
 import generated.se.sundsvall.caremanagement.Notification;
 import generated.se.sundsvall.caremanagement.PatchErrand;
 import generated.se.sundsvall.caremanagement.PaymentStatusRequest;
@@ -172,5 +174,49 @@ class CareManagementIntegrationTest {
 		assertThatThrownBy(() -> careManagementIntegration.checkPaymentStatus(MUNICIPALITY_ID, NAMESPACE, request))
 			.isInstanceOf(NonRetryableException.class)
 			.hasMessageStartingWith("Care management refused the payment status of errand '%s'".formatted(ERRAND_ID));
+	}
+
+	@Test
+	void getHouseholdIdentifiersAnswersTheHousehold() {
+		final var household = new HouseholdIdentifiers().applicantPersonId("199001012385");
+		when(careManagementClientMock.getHouseholdIdentifiers(MUNICIPALITY_ID, NAMESPACE, ERRAND_ID)).thenReturn(ResponseEntity.ok(household));
+
+		assertThat(careManagementIntegration.getHouseholdIdentifiers(MUNICIPALITY_ID, NAMESPACE, ERRAND_ID)).isSameAs(household);
+	}
+
+	@Test
+	void getHouseholdIdentifiersAnswersNoIdentifiersWithoutABody() {
+		when(careManagementClientMock.getHouseholdIdentifiers(MUNICIPALITY_ID, NAMESPACE, ERRAND_ID)).thenReturn(ResponseEntity.ok().build());
+
+		assertThat(careManagementIntegration.getHouseholdIdentifiers(MUNICIPALITY_ID, NAMESPACE, ERRAND_ID)).isEqualTo(new HouseholdIdentifiers());
+	}
+
+	@Test
+	void getHouseholdIdentifiersRaisesAnIncidentWhenCareManagementRefusesIt() {
+		when(careManagementClientMock.getHouseholdIdentifiers(MUNICIPALITY_ID, NAMESPACE, ERRAND_ID)).thenThrow(NOT_FOUND);
+
+		assertThatThrownBy(() -> careManagementIntegration.getHouseholdIdentifiers(MUNICIPALITY_ID, NAMESPACE, ERRAND_ID))
+			.isInstanceOf(NonRetryableException.class)
+			.hasMessageStartingWith("Care management refused the household of errand '%s'".formatted(ERRAND_ID))
+			.hasMessageNotContaining("199001012385");
+	}
+
+	@Test
+	void prepareCalculationSendsTheRequest() {
+		final var request = new CalculationRequest().errandId(ERRAND_ID);
+
+		careManagementIntegration.prepareCalculation(MUNICIPALITY_ID, NAMESPACE, request);
+
+		verify(careManagementClientMock).prepareCalculation(MUNICIPALITY_ID, NAMESPACE, request);
+	}
+
+	@Test
+	void prepareCalculationRaisesAnIncidentWhenCareManagementRefusesIt() {
+		final var request = new CalculationRequest().errandId(ERRAND_ID);
+		when(careManagementClientMock.prepareCalculation(MUNICIPALITY_ID, NAMESPACE, request)).thenThrow(NOT_FOUND);
+
+		assertThatThrownBy(() -> careManagementIntegration.prepareCalculation(MUNICIPALITY_ID, NAMESPACE, request))
+			.isInstanceOf(NonRetryableException.class)
+			.hasMessageStartingWith("Care management refused the calculation of errand '%s'".formatted(ERRAND_ID));
 	}
 }

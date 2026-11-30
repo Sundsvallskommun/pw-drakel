@@ -1,12 +1,21 @@
 package se.sundsvall.drakel.integration.caremanagement.mapper;
 
 import generated.se.sundsvall.caremanagement.ActualisationRequest;
+import generated.se.sundsvall.caremanagement.CalculationRequest;
+import generated.se.sundsvall.caremanagement.DayCheckBasis;
+import generated.se.sundsvall.caremanagement.EconomicDecisionPeriod;
 import generated.se.sundsvall.caremanagement.Notification;
 import generated.se.sundsvall.caremanagement.PatchErrand;
 import generated.se.sundsvall.caremanagement.PaymentStatusRequest;
+import java.time.LocalDate;
+import java.time.YearMonth;
+import java.util.List;
 import java.util.Map;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.NullAndEmptySource;
 import se.sundsvall.drakel.exception.NonRetryableException;
+import se.sundsvall.drakel.service.incomerules.DayCheckFacts;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
@@ -92,5 +101,35 @@ class CareManagementMapperTest {
 		assertThatThrownBy(() -> CareManagementMapper.toNotification("caseworker", "Utbetalning dröjer", null, "PAYMENT"))
 			.isInstanceOf(NonRetryableException.class)
 			.hasMessage("Process variable 'notificationSubType' is not a notification subtype: PAYMENT");
+	}
+
+	@Test
+	void toCalculationRequestNamesTheErrandMonthAndHousehold() {
+		assertThat(CareManagementMapper.toCalculationRequest("errand-id", YearMonth.of(2026, 11), "applicant-id", "co-applicant-id"))
+			.isEqualTo(new CalculationRequest().errandId("errand-id").applicationMonth("2026-11").applicant("applicant-id").coApplicant("co-applicant-id"));
+	}
+
+	@ParameterizedTest
+	@NullAndEmptySource
+	void toCalculationRequestSendsNoBlankCoApplicant(final String coApplicant) {
+		assertThat(CareManagementMapper.toCalculationRequest("errand-id", YearMonth.of(2026, 11), "applicant-id", coApplicant).getCoApplicant()).isNull();
+	}
+
+	@Test
+	void toDayCheckBasisCarriesTheFacts() {
+		final var facts = new DayCheckFacts(List.of(new DayCheckFacts.DecisionPeriod(LocalDate.of(2026, 10, 1), null)), 120, false);
+
+		assertThat(CareManagementMapper.toDayCheckBasis(facts)).isEqualTo(new DayCheckBasis()
+			.economicDecisionPeriods(List.of(new EconomicDecisionPeriod().fromDate(LocalDate.of(2026, 10, 1))))
+			.consumedDays(120)
+			.allDaysConsumed(false));
+	}
+
+	/** Facts that were not read close care-management's gate, and an empty list would say there is no decision. */
+	@Test
+	void toDayCheckBasisKeepsFactsThatWereNotReadNull() {
+		assertThat(CareManagementMapper.toDayCheckBasis(new DayCheckFacts(null, null, null)))
+			.extracting(DayCheckBasis::getEconomicDecisionPeriods, DayCheckBasis::getConsumedDays, DayCheckBasis::getAllDaysConsumed)
+			.containsExactly(null, null, null);
 	}
 }

@@ -1,12 +1,18 @@
 package se.sundsvall.drakel.integration.caremanagement.mapper;
 
 import generated.se.sundsvall.caremanagement.ActualisationRequest;
+import generated.se.sundsvall.caremanagement.CalculationRequest;
+import generated.se.sundsvall.caremanagement.DayCheckBasis;
+import generated.se.sundsvall.caremanagement.EconomicDecisionPeriod;
 import generated.se.sundsvall.caremanagement.Notification;
 import generated.se.sundsvall.caremanagement.PatchErrand;
 import generated.se.sundsvall.caremanagement.PaymentStatusRequest;
+import java.time.YearMonth;
 import java.util.Map;
 import java.util.Optional;
+import org.springframework.util.StringUtils;
 import se.sundsvall.drakel.exception.NonRetryableException;
+import se.sundsvall.drakel.service.incomerules.DayCheckFacts;
 
 import static se.sundsvall.drakel.Constants.PROCESS_VARIABLE_NOTIFICATION_SUB_TYPE;
 
@@ -47,6 +53,32 @@ public final class CareManagementMapper {
 			.errandId(errandId)
 			.applicant(applicant)
 			.applicationMonth(applicationMonth);
+	}
+
+	/** The request's head. Without a co-applicant care-management is sent none, not a blank one. */
+	public static CalculationRequest toCalculationRequest(final String errandId, final YearMonth applicationMonth, final String applicant, final String coApplicant) {
+		final var calculationRequest = new CalculationRequest()
+			.errandId(errandId)
+			.applicationMonth(applicationMonth.toString())
+			.applicant(applicant);
+		Optional.ofNullable(coApplicant).filter(StringUtils::hasText).ifPresent(calculationRequest::coApplicant);
+		return calculationRequest;
+	}
+
+	/**
+	 * The applicant's day-check facts. A null stays null: it means not read, which closes care-management's gate, and must
+	 * not become an empty list, which means no economic decision.
+	 */
+	public static DayCheckBasis toDayCheckBasis(final DayCheckFacts dayCheckFacts) {
+		final var periods = Optional.ofNullable(dayCheckFacts.economicDecisionPeriods())
+			.map(list -> list.stream()
+				.map(period -> new EconomicDecisionPeriod().fromDate(period.from()).toDate(period.to()))
+				.toList())
+			.orElse(null);
+		return new DayCheckBasis()
+			.economicDecisionPeriods(periods)
+			.consumedDays(dayCheckFacts.consumedDays())
+			.allDaysConsumed(dayCheckFacts.allDaysConsumed());
 	}
 
 	/** A subtype care-management does not know comes from the model, so no retry can fix it. Without one it is SYSTEM. */

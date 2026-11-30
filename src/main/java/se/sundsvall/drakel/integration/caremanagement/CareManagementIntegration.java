@@ -2,7 +2,9 @@ package se.sundsvall.drakel.integration.caremanagement;
 
 import generated.se.sundsvall.caremanagement.ActualisationRequest;
 import generated.se.sundsvall.caremanagement.ActualisationResponse;
+import generated.se.sundsvall.caremanagement.CalculationRequest;
 import generated.se.sundsvall.caremanagement.Errand;
+import generated.se.sundsvall.caremanagement.HouseholdIdentifiers;
 import generated.se.sundsvall.caremanagement.Notification;
 import generated.se.sundsvall.caremanagement.PatchErrand;
 import generated.se.sundsvall.caremanagement.PaymentStatusRequest;
@@ -61,6 +63,24 @@ public class CareManagementIntegration {
 				.map(ActualisationResponse::getActualisationId);
 		} catch (final ClientProblem e) {
 			throw new NonRetryableException("Care management refused the actualisation for errand '%s': %s".formatted(actualisationRequest.getErrandId(), toIncidentText(e)), e);
+		}
+	}
+
+	/** No identifiers at all when care-management answers without a body. */
+	public HouseholdIdentifiers getHouseholdIdentifiers(final String municipalityId, final String namespace, final String errandId) {
+		try {
+			return Optional.ofNullable(careManagementClient.getHouseholdIdentifiers(municipalityId, namespace, errandId).getBody())
+				.orElseGet(HouseholdIdentifiers::new);
+		} catch (final ClientProblem e) {
+			throw new NonRetryableException("Care management refused the household of errand '%s': %s".formatted(errandId, toIncidentText(e)), e);
+		}
+	}
+
+	public void prepareCalculation(final String municipalityId, final String namespace, final CalculationRequest calculationRequest) {
+		try {
+			careManagementClient.prepareCalculation(municipalityId, namespace, calculationRequest);
+		} catch (final ClientProblem e) {
+			throw new NonRetryableException("Care management refused the calculation of errand '%s': %s".formatted(calculationRequest.getErrandId(), toIncidentText(e)), e);
 		}
 	}
 

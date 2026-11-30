@@ -2,7 +2,10 @@ package se.sundsvall.drakel.integration.caremanagement;
 
 import generated.se.sundsvall.caremanagement.ActualisationRequest;
 import generated.se.sundsvall.caremanagement.ActualisationResponse;
+import generated.se.sundsvall.caremanagement.CalculationRequest;
+import generated.se.sundsvall.caremanagement.CalculationResponse;
 import generated.se.sundsvall.caremanagement.Errand;
+import generated.se.sundsvall.caremanagement.HouseholdIdentifiers;
 import generated.se.sundsvall.caremanagement.Notification;
 import generated.se.sundsvall.caremanagement.PatchErrand;
 import generated.se.sundsvall.caremanagement.PaymentStatusRequest;
@@ -51,6 +54,19 @@ public interface CareManagementClient {
 		@PathVariable String municipalityId,
 		@PathVariable String namespace,
 		@RequestBody ActualisationRequest actualisationRequest);
+
+	/** The personal numbers of the household, read when they are needed rather than carried in the process. */
+	@GetMapping(path = "/{municipalityId}/{namespace}/errands/financial-assistance/{errandId}/household-identifiers", produces = APPLICATION_JSON_VALUE)
+	ResponseEntity<HouseholdIdentifiers> getHouseholdIdentifiers(
+		@PathVariable String municipalityId,
+		@PathVariable String namespace,
+		@PathVariable String errandId);
+
+	@PostMapping(path = "/{municipalityId}/{namespace}/errands/financial-assistance/calculation/prepare", consumes = APPLICATION_JSON_VALUE, produces = APPLICATION_JSON_VALUE)
+	ResponseEntity<CalculationResponse> prepareCalculation(
+		@PathVariable String municipalityId,
+		@PathVariable String namespace,
+		@RequestBody CalculationRequest calculationRequest);
 
 	@PostMapping(path = "/{municipalityId}/{namespace}/errands/financial-assistance/payment-status", consumes = APPLICATION_JSON_VALUE, produces = APPLICATION_JSON_VALUE)
 	ResponseEntity<PaymentStatusResponse> checkPaymentStatus(
