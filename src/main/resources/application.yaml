@@ -27,4 +27,4 @@ camunda:
     max:
       retries: 3
     retry:
-      timeout: 10
+      timeout: 10000

@@ -10,6 +10,7 @@ import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 import se.sundsvall.dept44.requestid.RequestId;
+import se.sundsvall.drakel.businesslogic.handler.FailureHandler;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.Mockito.verify;
@@ -32,6 +33,7 @@ class AbstractTaskWorkerTest {
 		private final Function<ExternalTask, Map<String, Object>> businessLogic;
 
 		TestWorker(final Function<ExternalTask, Map<String, Object>> businessLogic) {
+			super(new FailureHandler(3, 10000L));
 			this.businessLogic = businessLogic;
 		}
 
