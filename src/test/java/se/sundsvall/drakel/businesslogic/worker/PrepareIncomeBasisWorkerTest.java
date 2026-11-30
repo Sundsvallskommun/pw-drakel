@@ -94,6 +94,18 @@ class PrepareIncomeBasisWorkerTest {
 	}
 
 	@Test
+	void raisesAnIncidentWithoutReadingAnythingWhenTheApplicationMonthIsNoMonth() {
+		final var present = new HashMap<>(VARIABLES);
+		present.put(PROCESS_VARIABLE_APPLICATION_MONTH, "2026-13");
+		present.forEach((name, value) -> lenient().when(externalTaskMock.getVariable(name)).thenReturn(value));
+
+		assertThatThrownBy(() -> worker.executeBusinessLogic(externalTaskMock, externalTaskServiceMock))
+			.isInstanceOf(NonRetryableException.class)
+			.hasMessage("Process variable 'applicationMonth' is not a year and month: 2026-13");
+		verifyNoInteractions(incomeBasisServiceMock);
+	}
+
+	@Test
 	void subscribesToItsOwnTopicWithTheLockThatCoversTheTimeouts() {
 		final var subscription = PrepareIncomeBasisWorker.class.getAnnotation(ExternalTaskSubscription.class);
 

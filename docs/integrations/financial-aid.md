@@ -37,7 +37,8 @@ OAuth2 client credentials, registration `financial-aid`.
 A run of `PrepareIncomeBasisTask`:
 
 1. Reads `municipalityId`, `namespace`, `errandId`, `applicant`, `applicationMonth`, `fromDate` and `toDate`, and
-   `coApplicant` when the step maps it. A missing variable raises an incident at once.
+   `coApplicant` when the step maps it. A missing variable, or an `applicationMonth` that is not a year and month
+   such as `2026-06`, raises an incident at once.
 2. Reads the household's personal numbers from care-management. An applicant without one fails the step: the fault
    is on the errand, so it is retried and then becomes an incident, and is not reported as a read failure.
 3. Reads SSBTEK for the applicant, the co-applicant and every child care-management names with a personal number.

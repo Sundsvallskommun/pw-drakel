@@ -25,7 +25,6 @@ public final class CareManagementMapper {
 	static final String PROCESS_VARIABLE_REPORTER_USER_ID = "reporterUserId";
 	static final String PROCESS_VARIABLE_ASSIGNED_USER_ID = "assignedUserId";
 
-	// Shown in Draken as the sender of the notification, as when api-service-operaton raised it.
 	static final String NOTIFICATION_CREATED_BY = "Rakel";
 
 	private CareManagementMapper() {}
