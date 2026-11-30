@@ -1,20 +1,13 @@
 spring:
   application:
-    name: pw-drakel-it
+    name: pw-drakel
   autoconfigure:
     exclude:
       - org.springframework.boot.jdbc.autoconfigure.DataSourceAutoConfiguration
-#----------------------------------------
-# Open API
-#----------------------------------------
 openapi:
   name: ${spring.application.name}
   title: ${spring.application.name}
   version: '@project.version@'
-
-#----------------------------------------
-# Camunda
-#----------------------------------------
 camunda:
   bpm:
     client:
