@@ -28,6 +28,7 @@ class TenantAwareSubscriptionsTest {
 		assertThat(subscriptions).extracting(TopicSubscription::getTopicName).containsExactlyInAnyOrder(
 			"CheckPaymentStatusTask",
 			"CreateActualisationTask",
+			"CreateErrandNotificationTask",
 			"UpdateErrandTask");
 		assertThat(subscriptions).allSatisfy(subscription -> assertThat(subscription.getTenantIdIn())
 			.as("tenant filter for topic '%s'", subscription.getTopicName())
