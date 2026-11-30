@@ -11,5 +11,10 @@ spring:
 camunda:
   bpm:
     client:
-      base-url: base-url
       disable-auto-fetching: true
+#----------------------------------------
+# Configuration
+#----------------------------------------
+config:
+  operaton:
+    base-url: operaton.base.url
