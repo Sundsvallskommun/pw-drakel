@@ -6,6 +6,7 @@ Getting started and configuration are in the [root README](../README.md). Change
 |                                                 Document                                                 |                                           Covers                                            |
 |----------------------------------------------------------------------------------------------------------|---------------------------------------------------------------------------------------------|
 | [architecture.md](architecture.md)                                                                       | Components, cross-cutting rules, the rules every DMN decision follows                       |
+| [care-management.md](care-management.md)                                                                 | api-service-caremanagement: the errand updates, authentication, the actor header            |
 | [operaton/deployment.md](operaton/deployment.md)                                                         | How the BPMN models reach the engine, and how the DMN decisions do                          |
 | [operaton/authentication.md](operaton/authentication.md)                                                 | The OAuth2 token on both clients, and which route to the engine                             |
 | [operaton/external-tasks.md](operaton/external-tasks.md)                                                 | Long polling, the fetch loop, locks, backoff, tenant filter, and what a failing worker does |

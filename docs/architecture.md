@@ -4,8 +4,8 @@ pw-drakel will run the BPMN processes behind financial assistance (ekonomiskt bi
 counterpart of pw-alkt, which does the same for alcohol and tobacco permits.
 
 Today the service deploys the models in `processmodels/` under tenant `DRAKEL` at startup and is an external task
-client against Operaton's `/engine-rest`, with a base class for workers. It has no REST endpoints, no models and no
-workers yet. How it uses Operaton is in [operaton/](operaton/): [deployment](operaton/deployment.md),
+client against Operaton's `/engine-rest`. Its one worker so far, `UpdateErrandWorker`, updates errands in
+api-service-caremanagement. It has no REST endpoints and no models yet. How it uses Operaton is in [operaton/](operaton/): [deployment](operaton/deployment.md),
 [authentication](operaton/authentication.md) and [external tasks](operaton/external-tasks.md), where also what
 happens when a worker fails.
 
@@ -17,13 +17,15 @@ the engine's `/engine-rest`, and its workers read and write the errand in api-se
 
 ## Layers
 
-|    Layer    |         Package         |                                                                  Role                                                                  |
-|-------------|-------------------------|----------------------------------------------------------------------------------------------------------------------------------------|
-| Workers     | `businesslogic/worker`  | `AbstractTaskWorker`, the base of every external task worker, one worker per topic                                                     |
-| Handlers    | `businesslogic/handler` | `FailureHandler`, what the engine is told when a worker fails                                                                          |
-| Exceptions  | `exception`             | The exceptions a worker throws to pick a failure path                                                                                  |
-| Integration | `integration/operaton`  | The Feign client to Operaton, the deployment of the models, the tenant filter on subscriptions and the token on external task requests |
-| Util        | `util`                  | `FailureDescription`, the text of a failure without other services' answers                                                            |
+|    Layer    |           Package            |                                                                  Role                                                                  |
+|-------------|------------------------------|----------------------------------------------------------------------------------------------------------------------------------------|
+| Workers     | `businesslogic/worker`       | `AbstractTaskWorker`, the base of every external task worker, one worker per topic, such as `UpdateErrandWorker`                       |
+| Service     | `service`                    | What a step does, between the worker and the integrations, such as `ErrandService`                                                     |
+| Handlers    | `businesslogic/handler`      | `FailureHandler`, what the engine is told when a worker fails                                                                          |
+| Exceptions  | `exception`                  | The exceptions a worker throws to pick a failure path                                                                                  |
+| Integration | `integration/operaton`       | The Feign client to Operaton, the deployment of the models, the tenant filter on subscriptions and the token on external task requests |
+| Integration | `integration/caremanagement` | The Feign client to api-service-caremanagement, see [care-management.md](care-management.md)                                           |
+| Util        | `util`                       | `FailureDescription`, the text of a failure without other services' answers                                                            |
 
 The packages sit under `src/main/java/se/sundsvall/drakel/`.
 
