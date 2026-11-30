@@ -17,8 +17,6 @@ public record ClassifiedAgencyAnswer(
 	@JsonProperty("kvalitet") String quality,
 	@JsonProperty("regel") String rule) {
 
-	static final String QUALITY_ANSWERED = "SVARAT";
-	static final String QUALITY_NOTHING_HERE = "INGET_HOS_OSS";
 	static final String QUALITY_UNVERIFIABLE = "EJ_KONTROLLERBAR";
 
 	/** Whether this answer must be surfaced to the handläggare as something the engine could not verify. */
