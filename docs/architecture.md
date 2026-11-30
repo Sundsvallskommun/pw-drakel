@@ -14,13 +14,13 @@ the engine's `/engine-rest`, and its workers read and write the errand in api-se
 
 ## Layers
 
-|    Layer    |         Package         |                                        Role                                        |
-|-------------|-------------------------|------------------------------------------------------------------------------------|
-| Workers     | `businesslogic/worker`  | `AbstractTaskWorker`, the base of every external task worker, one worker per topic |
-| Handlers    | `businesslogic/handler` | `FailureHandler`, what the engine is told when a worker fails                      |
-| Exceptions  | `exception`             | The exceptions a worker throws to pick a failure path                              |
-| Integration | `integration/operaton`  | Configuration of the external task client against Operaton                         |
-| Util        | `util`                  | `FailureDescription`, the text of a failure without other services' answers        |
+|    Layer    |         Package         |                                                  Role                                                  |
+|-------------|-------------------------|--------------------------------------------------------------------------------------------------------|
+| Workers     | `businesslogic/worker`  | `AbstractTaskWorker`, the base of every external task worker, one worker per topic                     |
+| Handlers    | `businesslogic/handler` | `FailureHandler`, what the engine is told when a worker fails                                          |
+| Exceptions  | `exception`             | The exceptions a worker throws to pick a failure path                                                  |
+| Integration | `integration/operaton`  | The Feign client to Operaton, the deployment of the models, and the external task client configuration |
+| Util        | `util`                  | `FailureDescription`, the text of a failure without other services' answers                            |
 
 The packages sit under `src/main/java/se/sundsvall/drakel/`.
 

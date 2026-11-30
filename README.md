@@ -3,8 +3,9 @@
 pw-drakel runs the external task workers behind the processes for financial assistance (ekonomiskt bistånd) errands
 in the process engine Operaton. It is the counterpart of pw-alkt, which does the same for alcohol and tobacco permits.
 
-The service has no REST endpoints of its own and deploys nothing yet. It polls Operaton's `/engine-rest` for
-external tasks, runs the worker that subscribes to the task's topic, and completes the task or reports the failure.
+The service has no REST endpoints of its own. At startup it deploys the BPMN models under `processmodels/` to Operaton
+under tenant `DRAKEL`, see [docs/operaton.md](docs/operaton.md). It polls Operaton's `/engine-rest` for external
+tasks, runs the worker that subscribes to the task's topic, and completes the task or reports the failure.
 How workers retry, raise incidents and skip steps is described in [docs/architecture.md](docs/architecture.md).
 
 ## Run it locally
@@ -17,24 +18,35 @@ How workers retry, raise incidents and skip steps is described in [docs/architec
 2. Start the service against the engine. It listens on port 8081:
 
    ```
-   CONFIG_OPERATON_BASE_URL=http://localhost:8080/engine-rest mvn spring-boot:run
+   CONFIG_OPERATON_BASE_URL=http://localhost:8080/engine-rest \
+   CONFIG_OPERATON_TOKEN_URI=<token endpoint> CONFIG_OPERATON_CLIENT_ID=<id> CONFIG_OPERATON_CLIENT_SECRET=<secret> \
+   mvn spring-boot:run
    ```
 
-Unit tests run with `mvn test`. The engine needs no authentication yet.
+Unit tests run with `mvn test`. The local engine ignores the token, but the service fetches one before it deploys, so
+the token endpoint has to answer.
 
 ## Configuration
 
-|                     Key                     |   Default   |                                                             Meaning                                                              |
-|---------------------------------------------|-------------|----------------------------------------------------------------------------------------------------------------------------------|
-| `spring.application.name`                   | `pw-drakel` | The service name, also used as the OpenAPI name and title                                                                        |
-| `server.port`                               | `8081`      | HTTP port of the service                                                                                                         |
-| `config.operaton.base-url`                  |             | Operaton's `/engine-rest`, which the external task client fetches and completes tasks against. Required                          |
-| `camunda.bpm.client.async-response-timeout` | `5000`      | Milliseconds a fetch waits for a task to appear (long polling). Short, so a shutdown and a retried task are not held up for long |
-| `camunda.bpm.client.backoff.initTime`       | `500`       | Milliseconds the client waits after the first failed fetch                                                                       |
-| `camunda.bpm.client.backoff.factor`         | `2`         | What the wait is multiplied by for each further failed fetch in a row                                                            |
-| `camunda.bpm.client.backoff.maxTime`        | `15000`     | The longest wait in milliseconds between failed fetches                                                                          |
-| `camunda.worker.max.retries`                | `3`         | How many times a failed task is retried before it becomes an incident, the first run not counted                                 |
-| `camunda.worker.retry.timeout`              | `10000`     | Milliseconds before a failed task is retried                                                                                     |
+|                      Key                      |            Default            |                                                                                                                    Meaning                                                                                                                    |
+|-----------------------------------------------|-------------------------------|-----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|
+| `spring.application.name`                     | `pw-drakel`                   | The service name, also used as the OpenAPI name and title                                                                                                                                                                                     |
+| `server.port`                                 | `8081`                        | HTTP port of the service                                                                                                                                                                                                                      |
+| `config.operaton.base-url`                    |                               | Operaton's `/engine-rest`, which the external task client fetches and completes tasks against. Required                                                                                                                                       |
+| `camunda.bpm.client.async-response-timeout`   | `5000`                        | Milliseconds a fetch waits for a task to appear (long polling). Short, so a shutdown and a retried task are not held up for long                                                                                                              |
+| `camunda.bpm.client.backoff.initTime`         | `500`                         | Milliseconds the client waits after the first failed fetch                                                                                                                                                                                    |
+| `camunda.bpm.client.backoff.factor`           | `2`                           | What the wait is multiplied by for each further failed fetch in a row                                                                                                                                                                         |
+| `camunda.bpm.client.backoff.maxTime`          | `15000`                       | The longest wait in milliseconds between failed fetches                                                                                                                                                                                       |
+| `camunda.worker.max.retries`                  | `3`                           | How many times a failed task is retried before it becomes an incident, the first run not counted                                                                                                                                              |
+| `camunda.worker.retry.timeout`                | `10000`                       | Milliseconds before a failed task is retried                                                                                                                                                                                                  |
+| `config.operaton.token-uri`                   |                               | Token endpoint for the OAuth2 registration `operaton`. Required                                                                                                                                                                               |
+| `config.operaton.client-id`                   |                               | Client id of the registration `operaton`. Required                                                                                                                                                                                            |
+| `config.operaton.client-secret`               |                               | Client secret of the registration `operaton`. Required, secret                                                                                                                                                                                |
+| `integration.operaton.url`                    | `${config.operaton.base-url}` | Operaton's `/engine-rest`, which the deployment calls                                                                                                                                                                                         |
+| `integration.operaton.connectTimeout`         | `5`                           | Seconds                                                                                                                                                                                                                                       |
+| `integration.operaton.readTimeout`            | `20`                          | Seconds                                                                                                                                                                                                                                       |
+| `process-engine.deployment.autoDeployEnabled` | `true`                        | `false` deploys nothing at startup                                                                                                                                                                                                            |
+| `process-engine.deployment.processes`         | One entry                     | What is deployed: `name`, `tenant` (`DRAKEL`), and the resource patterns. `dmnResourcePattern` and `formResourcePattern` point at `classpath*:processmodels/*.dmn` and `*.form`, where no file may be kept: DMN is published from the modeler |
 
 A successful fetch, with or without tasks, resets the backoff, so the client only waits after errors.
 

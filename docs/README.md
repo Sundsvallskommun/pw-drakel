@@ -6,6 +6,7 @@ Getting started and configuration are in the [root README](../README.md). Change
 |                                                 Document                                                 |                                           Covers                                            |
 |----------------------------------------------------------------------------------------------------------|---------------------------------------------------------------------------------------------|
 | [architecture.md](architecture.md)                                                                       | Components, cross-cutting rules, the rules every DMN decision follows                       |
+| [operaton.md](operaton.md)                                                                               | Operaton: deployment of the models, authentication, configuration                           |
 | [dmn/rakel-ekonomiskt-bistand-decision.md](dmn/rakel-ekonomiskt-bistand-decision.md)                     | Income classification and threshold, expense rules, housing cost change, default caseworker |
 | [dmn/rakel-eb-ateransokan.md](dmn/rakel-eb-ateransokan.md)                                               | Warnings from a renewal application's answers and from the previous normberäkning           |
 | [dmn/rakel-eb-periodkontroll.md](dmn/rakel-eb-periodkontroll.md)                                         | The day check of day-benefit payments                                                       |
