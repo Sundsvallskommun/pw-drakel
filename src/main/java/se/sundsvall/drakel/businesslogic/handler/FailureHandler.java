@@ -74,9 +74,9 @@ public class FailureHandler {
 	}
 
 	/** A task that is gone was taken away by a cancellation or deletion; there is no failure to log. */
-	private static boolean tellEngineUnlessTaskGone(final ExternalTask externalTask, final Runnable tell) {
+	private static boolean tellEngineUnlessTaskGone(final ExternalTask externalTask, final Runnable engineCall) {
 		try {
-			tell.run();
+			engineCall.run();
 			return true;
 		} catch (final NotFoundException e) {
 			LOG.info(LOG_TASK_GONE, sanitizeForLogging(externalTask.getId()), sanitizeForLogging(externalTask.getProcessInstanceId()));

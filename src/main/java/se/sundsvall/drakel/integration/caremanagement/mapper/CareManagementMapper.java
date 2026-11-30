@@ -8,15 +8,16 @@ import java.util.Map;
 import java.util.Optional;
 import se.sundsvall.drakel.exception.NonRetryableException;
 
+import static se.sundsvall.drakel.Constants.PROCESS_VARIABLE_NOTIFICATION_SUB_TYPE;
+
 public final class CareManagementMapper {
 
-	static final String VARIABLE_TITLE = "title";
-	static final String VARIABLE_STATUS = "status";
-	static final String VARIABLE_DESCRIPTION = "description";
-	static final String VARIABLE_PRIORITY = "priority";
-	static final String VARIABLE_REPORTER_USER_ID = "reporterUserId";
-	static final String VARIABLE_ASSIGNED_USER_ID = "assignedUserId";
-	static final String VARIABLE_NOTIFICATION_SUB_TYPE = "notificationSubType";
+	static final String PROCESS_VARIABLE_TITLE = "title";
+	static final String PROCESS_VARIABLE_STATUS = "status";
+	static final String PROCESS_VARIABLE_DESCRIPTION = "description";
+	static final String PROCESS_VARIABLE_PRIORITY = "priority";
+	static final String PROCESS_VARIABLE_REPORTER_USER_ID = "reporterUserId";
+	static final String PROCESS_VARIABLE_ASSIGNED_USER_ID = "assignedUserId";
 
 	// Shown in Draken as the sender of the notification, as when api-service-operaton raised it.
 	static final String NOTIFICATION_CREATED_BY = "Rakel";
@@ -26,12 +27,12 @@ public final class CareManagementMapper {
 	/** The fields care-management lets a patch change, each taken from the process variable of the same name when set. */
 	public static PatchErrand toPatchErrand(final Map<String, Object> variables) {
 		return new PatchErrand()
-			.title(getTextVariable(variables, VARIABLE_TITLE))
-			.status(getTextVariable(variables, VARIABLE_STATUS))
-			.description(getTextVariable(variables, VARIABLE_DESCRIPTION))
-			.priority(getTextVariable(variables, VARIABLE_PRIORITY))
-			.reporterUserId(getTextVariable(variables, VARIABLE_REPORTER_USER_ID))
-			.assignedUserId(getTextVariable(variables, VARIABLE_ASSIGNED_USER_ID));
+			.title(getTextVariable(variables, PROCESS_VARIABLE_TITLE))
+			.status(getTextVariable(variables, PROCESS_VARIABLE_STATUS))
+			.description(getTextVariable(variables, PROCESS_VARIABLE_DESCRIPTION))
+			.priority(getTextVariable(variables, PROCESS_VARIABLE_PRIORITY))
+			.reporterUserId(getTextVariable(variables, PROCESS_VARIABLE_REPORTER_USER_ID))
+			.assignedUserId(getTextVariable(variables, PROCESS_VARIABLE_ASSIGNED_USER_ID));
 	}
 
 	public static ActualisationRequest toActualisationRequest(final String errandId, final String applicant, final String applicationMonth) {
@@ -63,7 +64,7 @@ public final class CareManagementMapper {
 		try {
 			return Notification.SubTypeEnum.fromValue(subType);
 		} catch (final IllegalArgumentException e) {
-			throw new NonRetryableException("Process variable '%s' is not a notification subtype: %s".formatted(VARIABLE_NOTIFICATION_SUB_TYPE, subType), e);
+			throw new NonRetryableException("Process variable '%s' is not a notification subtype: %s".formatted(PROCESS_VARIABLE_NOTIFICATION_SUB_TYPE, subType), e);
 		}
 	}
 

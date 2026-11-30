@@ -11,6 +11,7 @@ import se.sundsvall.drakel.service.ErrandService;
 import static se.sundsvall.dept44.util.LogUtils.sanitizeForLogging;
 import static se.sundsvall.drakel.Constants.PROCESS_VARIABLE_MUNICIPALITY_ID;
 import static se.sundsvall.drakel.Constants.PROCESS_VARIABLE_NAMESPACE;
+import static se.sundsvall.drakel.Constants.PROCESS_VARIABLE_NOTIFICATION_SUB_TYPE;
 
 /**
  * The notification's description and content are process variables, kept in the engine's history, so a model must put
@@ -22,7 +23,6 @@ public class CreateErrandNotificationWorker extends AbstractTaskWorker {
 
 	static final String PROCESS_VARIABLE_NOTIFICATION_DESCRIPTION = "notificationDescription";
 	static final String PROCESS_VARIABLE_NOTIFICATION_CONTENT = "notificationContent";
-	static final String PROCESS_VARIABLE_NOTIFICATION_SUB_TYPE = "notificationSubType";
 
 	private final ErrandService errandService;
 

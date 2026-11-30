@@ -12,6 +12,9 @@ public final class Constants {
 	public static final String PROCESS_VARIABLE_MUNICIPALITY_ID = "municipalityId";
 	public static final String PROCESS_VARIABLE_NAMESPACE = "namespace";
 	public static final String PROCESS_VARIABLE_REQUEST_ID = "requestId";
+	public static final String PROCESS_VARIABLE_APPLICANT = "applicant";
+	public static final String PROCESS_VARIABLE_APPLICATION_MONTH = "applicationMonth";
+	public static final String PROCESS_VARIABLE_NOTIFICATION_SUB_TYPE = "notificationSubType";
 
 	public static final String LOG_TASK_GONE = "Task {} of process instance {} is gone (cancelled, deleted or completed elsewhere)";
 

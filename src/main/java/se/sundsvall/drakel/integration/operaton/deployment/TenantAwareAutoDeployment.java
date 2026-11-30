@@ -33,29 +33,29 @@ public class TenantAwareAutoDeployment {
 	private static final String DEPLOYMENT_CONTENT_TYPE = "application/octet-stream";
 
 	private final OperatonClient operatonClient;
-	private final DeploymentProperties deployments;
+	private final DeploymentProperties deploymentProperties;
 	private final ResourcePatternResolver patternResolver;
 
-	TenantAwareAutoDeployment(final OperatonClient operatonClient, final DeploymentProperties deployments, final ResourcePatternResolver patternResolver) {
+	TenantAwareAutoDeployment(final OperatonClient operatonClient, final DeploymentProperties deploymentProperties, final ResourcePatternResolver patternResolver) {
 		this.operatonClient = operatonClient;
-		this.deployments = deployments;
+		this.deploymentProperties = deploymentProperties;
 		this.patternResolver = patternResolver;
 	}
 
 	@PostConstruct
 	public void deployProcessResources() {
-		if (isNull(deployments) || !deployments.isAutoDeployEnabled()) {
+		if (isNull(deploymentProperties) || !deploymentProperties.isAutoDeployEnabled()) {
 			return;
 		}
 
-		ofNullable(deployments.getProcesses()).orElse(emptyList()).forEach(processArchive -> {
+		ofNullable(deploymentProperties.getProcesses()).orElse(emptyList()).forEach(processArchive -> {
 			deployResources(processArchive, getResources(isNull(processArchive.bpmnResourcePattern()) ? DEFAULT_PATTERN_PREFIX + FILETYPE_BPMN : processArchive.bpmnResourcePattern()), FILETYPE_BPMN);
 			deployResources(processArchive, getResources(isNull(processArchive.dmnResourcePattern()) ? DEFAULT_PATTERN_PREFIX + FILETYPE_DMN : processArchive.dmnResourcePattern()), FILETYPE_DMN);
 			deployResources(processArchive, getResources(isNull(processArchive.formResourcePattern()) ? DEFAULT_PATTERN_PREFIX + FILETYPE_FORM : processArchive.formResourcePattern()), FILETYPE_FORM);
 		});
 	}
 
-	private void deployResources(final ProcessArchive processArchive, final List<Resource> resourcesToDeploy, final String type) {
+	private void deployResources(final ProcessArchive processArchive, final List<Resource> resourcesToDeploy, final String fileType) {
 		requireNotBlank(processArchive.name(), "Processname must be set");
 
 		for (final var processResource : resourcesToDeploy) {
@@ -74,7 +74,7 @@ public class TenantAwareAutoDeployment {
 					true, // duplicateFiltering
 					processArchive.name() + " (" + processArchive.tenant() + ") - " + processResource.getFilename(), // deploymentName
 					null,
-					new FormData(DEPLOYMENT_CONTENT_TYPE, getResourceFilename(processResource, type), content));
+					new FormData(DEPLOYMENT_CONTENT_TYPE, getResourceFilename(processResource, fileType), content));
 			} catch (final Exception e) {
 				throw new DeploymentException(e);
 			}
@@ -87,22 +87,22 @@ public class TenantAwareAutoDeployment {
 		}
 	}
 
-	private List<Resource> getResources(final String path) {
+	private List<Resource> getResources(final String pattern) {
 		try {
-			return Arrays.asList(ofNullable(patternResolver.getResources(path)).orElse(NO_RESOURCES));
+			return Arrays.asList(ofNullable(patternResolver.getResources(pattern)).orElse(NO_RESOURCES));
 		} catch (final IOException e) {
 			throw new DeploymentException(e);
 		}
 	}
 
-	private String getResourceFilename(final Resource processResource, final String type) throws IOException {
+	private String getResourceFilename(final Resource processResource, final String fileType) throws IOException {
 		if (processResource.getFilename() != null) {
 			return processResource.getFilename();
 		}
 
 		// DigestUtils does not close the stream it reads, so it has to be closed here
 		try (var inputStream = processResource.getInputStream()) {
-			return md5DigestAsHex(inputStream) + '.' + type;
+			return md5DigestAsHex(inputStream) + '.' + fileType;
 		}
 	}
 }

@@ -9,6 +9,8 @@ import se.sundsvall.drakel.businesslogic.handler.FailureHandler;
 import se.sundsvall.drakel.service.FinancialAssistanceService;
 
 import static se.sundsvall.dept44.util.LogUtils.sanitizeForLogging;
+import static se.sundsvall.drakel.Constants.PROCESS_VARIABLE_APPLICANT;
+import static se.sundsvall.drakel.Constants.PROCESS_VARIABLE_APPLICATION_MONTH;
 import static se.sundsvall.drakel.Constants.PROCESS_VARIABLE_ERRAND_ID;
 import static se.sundsvall.drakel.Constants.PROCESS_VARIABLE_MUNICIPALITY_ID;
 import static se.sundsvall.drakel.Constants.PROCESS_VARIABLE_NAMESPACE;
@@ -17,8 +19,6 @@ import static se.sundsvall.drakel.Constants.PROCESS_VARIABLE_NAMESPACE;
 @ExternalTaskSubscription(topicName = "CreateActualisationTask", lockDuration = AbstractTaskWorker.LOCK_DURATION_COVERING_TIMEOUTS_IN_MILLISECONDS)
 public class CreateActualisationWorker extends AbstractTaskWorker {
 
-	static final String PROCESS_VARIABLE_APPLICANT = "applicant";
-	static final String PROCESS_VARIABLE_APPLICATION_MONTH = "applicationMonth";
 	static final String PROCESS_VARIABLE_ACTUALISATION_ID = "actualisationId";
 
 	private final FinancialAssistanceService financialAssistanceService;

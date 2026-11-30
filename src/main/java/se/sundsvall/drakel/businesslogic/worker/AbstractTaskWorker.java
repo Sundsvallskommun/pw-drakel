@@ -72,8 +72,8 @@ public abstract class AbstractTaskWorker implements ExternalTaskHandler {
 		}
 	}
 
-	protected void logInfo(final String msg, final Object... arguments) {
-		logger.info(msg, arguments);
+	protected void logInfo(final String message, final Object... arguments) {
+		logger.info(message, arguments);
 	}
 
 	protected void logException(final ExternalTask externalTask, final Exception exception) {

@@ -11,6 +11,8 @@ import se.sundsvall.drakel.service.FinancialAssistanceService;
 
 import static java.lang.Boolean.TRUE;
 import static se.sundsvall.dept44.util.LogUtils.sanitizeForLogging;
+import static se.sundsvall.drakel.Constants.PROCESS_VARIABLE_APPLICANT;
+import static se.sundsvall.drakel.Constants.PROCESS_VARIABLE_APPLICATION_MONTH;
 import static se.sundsvall.drakel.Constants.PROCESS_VARIABLE_MUNICIPALITY_ID;
 import static se.sundsvall.drakel.Constants.PROCESS_VARIABLE_NAMESPACE;
 
@@ -19,8 +21,6 @@ import static se.sundsvall.drakel.Constants.PROCESS_VARIABLE_NAMESPACE;
 @ExternalTaskSubscription(topicName = "CheckPaymentStatusTask")
 public class CheckPaymentStatusWorker extends AbstractTaskWorker {
 
-	static final String PROCESS_VARIABLE_APPLICANT = "applicant";
-	static final String PROCESS_VARIABLE_APPLICATION_MONTH = "applicationMonth";
 	static final String PROCESS_VARIABLE_PAYMENT_EFFECTUATED = "paymentEffectuated";
 	static final String PROCESS_VARIABLE_PAYMENT_STATUS_DETAIL = "paymentStatusDetail";
 	static final String PROCESS_VARIABLE_PAYMENT_OVERDUE = "paymentOverdue";

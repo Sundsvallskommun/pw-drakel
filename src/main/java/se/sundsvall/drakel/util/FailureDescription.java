@@ -21,7 +21,7 @@ public final class FailureDescription {
 	// keys sorted, so the status they wrote is the one followed by the title or the end.
 	private static final Pattern CLIENT_ID = Pattern.compile("^([a-z][a-z-]*) error: ");
 	private static final Pattern REMOTE_STATUS_BEFORE_TITLE = Pattern.compile("status=(\\d{3}) [^,}]*, title=");
-	private static final Pattern REMOTE_STATUS_LAST = Pattern.compile("status=(\\d{3}) [^,}]*}$");
+	private static final Pattern REMOTE_STATUS_AT_END = Pattern.compile("status=(\\d{3}) [^,}]*}$");
 
 	private FailureDescription() {}
 
@@ -57,7 +57,7 @@ public final class FailureDescription {
 		if (clientId.find()) {
 			description.append(" from ").append(clientId.group(1));
 		}
-		Stream.of(REMOTE_STATUS_BEFORE_TITLE, REMOTE_STATUS_LAST)
+		Stream.of(REMOTE_STATUS_BEFORE_TITLE, REMOTE_STATUS_AT_END)
 			.flatMap(pattern -> pattern.matcher(detail).results())
 			.map(result -> HttpStatus.resolve(Integer.parseInt(result.group(1))))
 			.filter(Objects::nonNull)
@@ -71,8 +71,8 @@ public final class FailureDescription {
 		return String.valueOf(problem.getStatusCode().value());
 	}
 
-	private static String withDetail(final String prefix, final String text) {
-		return Optional.ofNullable(text)
+	private static String withDetail(final String prefix, final String detail) {
+		return Optional.ofNullable(detail)
 			.map(value -> prefix + ": " + value)
 			.orElse(prefix);
 	}

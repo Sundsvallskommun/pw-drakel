@@ -18,13 +18,13 @@ public class OperatonConfiguration {
 	public static final String CLIENT_ID = "operaton";
 
 	@Bean
-	FeignBuilderCustomizer feignBuilderCustomizer(final ClientRegistrationRepository clientRepository, final OperatonProperties properties) {
+	FeignBuilderCustomizer feignBuilderCustomizer(final ClientRegistrationRepository clientRegistrationRepository, final OperatonProperties properties) {
 		return FeignMultiCustomizer.create()
 			// 400 keeps its status for the correlation, where a message that matches no wait state is an answer. The calls
 			// Support Management waits for turn it back into a gateway fault in OperatonIntegration.
 			.withErrorDecoder(new JsonPathErrorDecoder(CLIENT_ID, List.of(BAD_REQUEST.value()), new JsonPathSetup("$.type", "$.message")))
 			.withRequestTimeoutsInSeconds(properties.connectTimeout(), properties.readTimeout())
-			.withRetryableOAuth2InterceptorForClientRegistration(clientRepository.findByRegistrationId(CLIENT_ID))
+			.withRetryableOAuth2InterceptorForClientRegistration(clientRegistrationRepository.findByRegistrationId(CLIENT_ID))
 			.composeCustomizersToOne();
 	}
 }
