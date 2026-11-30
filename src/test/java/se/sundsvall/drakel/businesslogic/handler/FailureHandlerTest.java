@@ -173,4 +173,18 @@ class FailureHandlerTest {
 
 		assertThat(logAppender.list).extracting(ILoggingEvent::getLevel).containsExactly(Level.INFO);
 	}
+
+	/** With three new attempts the fourth run is the last: its failure leaves no retry. */
+	@ParameterizedTest
+	@CsvSource(nullValues = "null", value = {
+		"null, false",
+		"3, false",
+		"2, false",
+		"1, true",
+	})
+	void isLastAttemptWhenAFailureWouldLeaveNoRetry(final Integer retries, final boolean lastAttempt) {
+		when(externalTaskMock.getRetries()).thenReturn(retries);
+
+		assertThat(failureHandler.isLastAttempt(externalTaskMock)).isEqualTo(lastAttempt);
+	}
 }

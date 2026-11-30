@@ -91,6 +91,11 @@ public class FailureHandler {
 		return NOT_RETRIED_FAILURE.formatted(description, attemptOf(externalTask), RequestId.get());
 	}
 
+	/** Whether a failure now would raise the incident, so a step can settle for less instead of failing for good. */
+	public boolean isLastAttempt(final ExternalTask externalTask) {
+		return retriesLeftAfterThisFailure(externalTask) == 0;
+	}
+
 	/**
 	 * The engine holds no retries before the first failure and the retries left after it. Clamped, since a max.retries
 	 * changed while a task is failing would otherwise count past the end.
