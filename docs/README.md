@@ -13,5 +13,7 @@ Getting started and configuration are in the [root README](../README.md). Change
 | [adr/0001-bpmn-in-repository-dmn-in-modeler.md](adr/0001-bpmn-in-repository-dmn-in-modeler.md)               | BPMN lives here and deploys at startup, DMN is edited in the modeler                    |
 | [adr/0002-tenant-drakel.md](adr/0002-tenant-drakel.md)                                                       | Processes and decisions deploy under tenant `DRAKEL`                                    |
 | [adr/0003-own-workers-and-topic-names.md](adr/0003-own-workers-and-topic-names.md)                           | This service runs the five workers, with topic names of its own                         |
+| [adr/0004-processes-started-through-this-service.md](adr/0004-processes-started-through-this-service.md)     | caremanagement sends errand events, this service starts and steers the processes        |
+| [adr/0005-oauth2-to-the-engine.md](adr/0005-oauth2-to-the-engine.md)                                         | OAuth2 client credentials to the engine, on its internal host in Drakel                 |
 
 Ownership, environments and contacts: Confluence. TODO: link to the service page.

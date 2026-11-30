@@ -6,10 +6,11 @@ counterpart of pw-alkt, which does the same for alcohol and tobacco permits.
 Today the service is an external task client against Operaton's `/engine-rest` and a base class for workers. It has
 no REST endpoints, deploys no process models and runs no workers yet.
 
-TODO: confirm the intended flow, taken from pw-alkt and not yet in this code. Support Management owns the errand and
-sends errand events to this service. The service starts and correlates processes in the process engine under its own
-tenant, and its workers read and write the errand in Support Management and call other services. Name the tenant and
-the namespace.
+The intended flow, decided but not yet in this code: api-service-caremanagement owns the errand and sends errand
+events to this service. The service deploys its models, starts and correlates processes in tenant `DRAKEL` through
+the engine's `/engine-rest`, and its workers read and write the errand in api-service-caremanagement. See
+[adr/0002](adr/0002-tenant-drakel.md), [adr/0004](adr/0004-processes-started-through-this-service.md) and
+[adr/0005](adr/0005-oauth2-to-the-engine.md).
 
 ## Layers
 
