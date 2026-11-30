@@ -7,7 +7,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 class DeploymentExceptionTest {
 
 	@Test
-	void testInheritance() {
+	void isARuntimeExceptionCarryingItsCause() {
 		assertThat(DeploymentException.class).hasSuperclass(RuntimeException.class);
 	}
 }

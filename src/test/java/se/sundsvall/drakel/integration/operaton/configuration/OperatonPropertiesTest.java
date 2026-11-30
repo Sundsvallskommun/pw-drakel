@@ -17,7 +17,7 @@ class OperatonPropertiesTest {
 	private OperatonProperties properties;
 
 	@Test
-	void testProperties() {
+	void readsTheTimeoutsFromTheConfiguration() {
 		assertThat(properties.connectTimeout()).isEqualTo(5);
 		assertThat(properties.readTimeout()).isEqualTo(20);
 	}

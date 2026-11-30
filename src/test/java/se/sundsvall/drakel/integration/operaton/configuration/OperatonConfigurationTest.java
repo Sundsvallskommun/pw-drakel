@@ -52,7 +52,7 @@ class OperatonConfigurationTest {
 	private OperatonConfiguration configuration;
 
 	@Test
-	void testFeignBuilderCustomizer() {
+	void customizerSetsDecoderTimeoutsAndToken() {
 
 		final var connectTimeout = 123;
 		final var readTimeout = 321;

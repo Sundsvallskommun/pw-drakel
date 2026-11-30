@@ -64,7 +64,7 @@ class AbstractTaskWorkerTest {
 	}
 
 	@Test
-	void getProcessVariables() {
+	void readsMunicipalityNamespaceAndErrandFromTheTask() {
 		// Setup
 		final var municipalityId = "2281";
 		final var namespace = "FINANCIAL_ASSISTANCE";

@@ -16,7 +16,7 @@ class BackoffPropertiesTest {
 	private BackoffProperties properties;
 
 	@Test
-	void testProperties() {
+	void readsTheBackoffFromTheConfiguration() {
 		assertThat(properties.initTime()).isEqualTo(500);
 		assertThat(properties.factor()).isEqualTo(2);
 		assertThat(properties.maxTime()).isEqualTo(15000);

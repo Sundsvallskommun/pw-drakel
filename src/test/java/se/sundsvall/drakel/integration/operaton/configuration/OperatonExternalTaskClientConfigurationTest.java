@@ -17,7 +17,7 @@ class OperatonExternalTaskClientConfigurationTest {
 		.withBean(OAuth2AuthorizedClientService.class, () -> mock(OAuth2AuthorizedClientService.class));
 
 	@Test
-	void interceptorRegistered() {
+	void registersOneRequestInterceptor() {
 		contextRunner.run(context -> assertThat(context).hasSingleBean(ClientRequestInterceptor.class));
 	}
 }

@@ -21,13 +21,13 @@ class DeploymentPropertiesTest {
 	private DeploymentProperties deploymentProperties;
 
 	@Test
-	void testAnnotation() {
+	void bindsUnderProcessEngineDeployment() {
 		assertThat(DeploymentProperties.class).hasAnnotation(ConfigurationProperties.class);
 		assertThat(DeploymentProperties.class.getAnnotation(ConfigurationProperties.class).value()).isEqualTo("process-engine.deployment");
 	}
 
 	@Test
-	void emptyDeploymentProperties() {
+	void hasNoProcessesUnlessConfigured() {
 		final DeploymentProperties props = new DeploymentProperties();
 
 		assertThat(props.getProcesses())
@@ -35,7 +35,7 @@ class DeploymentPropertiesTest {
 	}
 
 	@Test
-	void verifyExternalConfiguration() {
+	void readsTheProcessesFromTheConfiguration() {
 		assertThat(deploymentProperties.isAutoDeployEnabled()).isFalse();
 		assertThat(deploymentProperties.getProcesses()).hasSize(2)
 			.extracting(
@@ -60,7 +60,7 @@ class DeploymentPropertiesTest {
 	}
 
 	@Test
-	void withDeploymentProperties() {
+	void keepsWhatIsSet() {
 		final var autoDeploy = false;
 		final var name = "name";
 		final var tenant = "tenant";
@@ -80,7 +80,7 @@ class DeploymentPropertiesTest {
 	}
 
 	@Test
-	void emptyProcessArchive() {
+	void allowsAnEmptyProcessArchive() {
 		assertThat(new ProcessArchive(null, null, null, null, null)).hasAllNullFieldsOrProperties();
 	}
 }

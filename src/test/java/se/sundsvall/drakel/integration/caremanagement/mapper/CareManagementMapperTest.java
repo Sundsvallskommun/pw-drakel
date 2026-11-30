@@ -63,7 +63,7 @@ class CareManagementMapperTest {
 	}
 
 	@Test
-	void toPaymentStatusRequest() {
+	void toPaymentStatusRequestNamesErrandApplicantAndMonth() {
 		assertThat(CareManagementMapper.toPaymentStatusRequest("errand-id", "party-id", "2026-11"))
 			.isEqualTo(new PaymentStatusRequest().errandId("errand-id").applicant("party-id").applicationMonth("2026-11"));
 	}

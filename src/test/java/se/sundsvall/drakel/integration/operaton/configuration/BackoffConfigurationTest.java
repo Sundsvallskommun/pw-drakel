@@ -18,7 +18,7 @@ class BackoffConfigurationTest {
 	private BackoffStrategy backoffStrategy;
 
 	@Test
-	void testConfiguration() {
+	void backsOffExponentiallyAsConfigured() {
 		assertThat(backoffStrategy).isInstanceOf(ExponentialErrorBackoffStrategy.class);
 		assertThat(backoffStrategy).hasFieldOrPropertyWithValue("initTime", 500L);
 		assertThat(backoffStrategy).hasFieldOrPropertyWithValue("factor", 2F);

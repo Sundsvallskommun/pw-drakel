@@ -48,7 +48,7 @@ class CareManagementConfigurationTest {
 	private CareManagementConfiguration configuration;
 
 	@Test
-	void testFeignBuilderCustomizer() {
+	void customizerSetsDecoderTimeoutsTokenAndActor() {
 
 		final var connectTimeout = 123;
 		final var readTimeout = 321;
