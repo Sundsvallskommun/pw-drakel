@@ -6,8 +6,8 @@ runs the external tasks of the processes in tenant `DRAKEL`.
 ## Used by
 
 - `TenantAwareAutoDeployment`, at startup, to deploy the models. See [architecture.md](architecture.md).
-- The external task client, which fetches and completes the workers' tasks. See
-  [architecture.md](architecture.md#when-a-worker-fails).
+- The external task client, which fetches and completes the workers' tasks. `TenantAwareSubscriptions` scopes every
+  subscription to tenant `DRAKEL`. See [architecture.md](architecture.md#when-a-worker-fails).
 
 ## Calls
 
@@ -20,15 +20,19 @@ library, not by `OperatonClient`.
 
 ## Authentication
 
-OAuth2 client credentials, registration `operaton`, on `OperatonClient`. The engine on its internal host ignores the
-token, but the service fetches one anyway, so the same configuration works behind WSO2. See
-[adr/0005](adr/0005-oauth2-to-the-engine.md). TODO: the external task client sends no token yet.
+OAuth2 client credentials, registration `operaton`, on both clients: `OperatonConfiguration` for `OperatonClient`,
+and `OperatonExternalTaskAuthInterceptor` for every request of the external task client. The engine on its internal
+host ignores the token, but the service fetches one anyway, so the same configuration works behind WSO2. See
+[adr/0005](adr/0005-oauth2-to-the-engine.md).
 
 ## Code and configuration
 
 - Client: `src/main/java/se/sundsvall/drakel/integration/operaton/OperatonClient.java`, models generated from
   `src/main/resources/integrations/operaton-openapi.json` (the same specification as pw-alkt's).
 - Deployment: `src/main/java/se/sundsvall/drakel/integration/operaton/deployment/TenantAwareAutoDeployment.java`.
+- Tenant filter: `src/main/java/se/sundsvall/drakel/integration/operaton/TenantAwareSubscriptions.java`.
+- Token on external tasks:
+  `src/main/java/se/sundsvall/drakel/integration/operaton/configuration/OperatonExternalTaskClientConfiguration.java`.
 - Configuration: `integration.operaton`, `process-engine.deployment`, the `operaton` OAuth2 registration and circuit
   breaker in `application.yaml`. What each key means is in the root README.
 
@@ -42,6 +46,11 @@ token, but the service fetches one anyway, so the same configuration works behin
   [adr/0001](adr/0001-bpmn-in-repository-dmn-in-modeler.md). A `.dmn` put there would be deployed.
 - `OperatonConfiguration` keeps a 400 from the engine as a 400, and its comment speaks of correlation and Support
   Management. Both are pw-alkt's; this service does not correlate yet.
+- The tenant filter keeps this service's workers to tasks in `DRAKEL`. It does not keep other workers away:
+  api-service-operaton's workers fetch from every tenant, so this service's topics have names of their own, see
+  [adr/0003](adr/0003-own-workers-and-topic-names.md).
+- Every external task request fetches a new token, since WSO2 can reject a token before it expires and the client never
+  sees the 401. A token that cannot be fetched fails the request with an error naming the registration.
 - A client error (4xx) does not count against the `operaton` circuit breaker. The circuit breaker does not take effect,
   since AspectJ is not on the classpath. That is as in pw-alkt, by decision.
 
