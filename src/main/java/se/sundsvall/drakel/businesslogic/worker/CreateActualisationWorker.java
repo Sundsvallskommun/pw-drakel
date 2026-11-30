@@ -1,0 +1,48 @@
+package se.sundsvall.drakel.businesslogic.worker;
+
+import java.util.Map;
+import org.camunda.bpm.client.spring.annotation.ExternalTaskSubscription;
+import org.camunda.bpm.client.task.ExternalTask;
+import org.camunda.bpm.client.task.ExternalTaskService;
+import org.springframework.stereotype.Component;
+import se.sundsvall.drakel.businesslogic.handler.FailureHandler;
+import se.sundsvall.drakel.service.FinancialAssistanceService;
+
+import static se.sundsvall.dept44.util.LogUtils.sanitizeForLogging;
+import static se.sundsvall.drakel.Constants.PROCESS_VARIABLE_ERRAND_ID;
+import static se.sundsvall.drakel.Constants.PROCESS_VARIABLE_MUNICIPALITY_ID;
+import static se.sundsvall.drakel.Constants.PROCESS_VARIABLE_NAMESPACE;
+
+@Component
+@ExternalTaskSubscription(topicName = "CreateActualisationTask", lockDuration = AbstractTaskWorker.LOCK_DURATION_COVERING_TIMEOUTS_IN_MILLISECONDS)
+public class CreateActualisationWorker extends AbstractTaskWorker {
+
+	static final String PROCESS_VARIABLE_APPLICANT = "applicant";
+	static final String PROCESS_VARIABLE_APPLICATION_MONTH = "applicationMonth";
+	static final String PROCESS_VARIABLE_ACTUALISATION_ID = "actualisationId";
+
+	private final FinancialAssistanceService financialAssistanceService;
+
+	CreateActualisationWorker(final FailureHandler failureHandler, final FinancialAssistanceService financialAssistanceService) {
+		super(failureHandler);
+		this.financialAssistanceService = financialAssistanceService;
+	}
+
+	@Override
+	protected Map<String, Object> executeBusinessLogic(final ExternalTask externalTask, final ExternalTaskService externalTaskService) {
+		// The errand is required: care-management finds an actualisation already created for it only through its id.
+		final var errandId = getRequiredVariable(externalTask, PROCESS_VARIABLE_ERRAND_ID);
+		final var actualisationId = financialAssistanceService.createActualisation(
+			getRequiredVariable(externalTask, PROCESS_VARIABLE_MUNICIPALITY_ID),
+			getRequiredVariable(externalTask, PROCESS_VARIABLE_NAMESPACE),
+			errandId,
+			getRequiredVariable(externalTask, PROCESS_VARIABLE_APPLICANT),
+			getRequiredVariable(externalTask, PROCESS_VARIABLE_APPLICATION_MONTH));
+
+		logInfo("Actualisation {} created for errand {}", actualisationId.orElse(null), sanitizeForLogging(errandId));
+
+		return actualisationId
+			.<Map<String, Object>>map(id -> Map.of(PROCESS_VARIABLE_ACTUALISATION_ID, id))
+			.orElseGet(Map::of);
+	}
+}

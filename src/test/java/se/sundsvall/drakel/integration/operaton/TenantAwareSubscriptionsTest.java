@@ -26,6 +26,8 @@ class TenantAwareSubscriptionsTest {
 		final var subscriptions = ((ExternalTaskClientImpl) client).getTopicSubscriptionManager().getSubscriptions();
 
 		assertThat(subscriptions).extracting(TopicSubscription::getTopicName).containsExactlyInAnyOrder(
+			"CheckPaymentStatusTask",
+			"CreateActualisationTask",
 			"UpdateErrandTask");
 		assertThat(subscriptions).allSatisfy(subscription -> assertThat(subscription.getTenantIdIn())
 			.as("tenant filter for topic '%s'", subscription.getTopicName())
