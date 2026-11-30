@@ -3,27 +3,45 @@
 pw-drakel will run the BPMN processes behind financial assistance (ekonomiskt bistånd) errands. It is the
 counterpart of pw-alkt, which does the same for alcohol and tobacco permits.
 
-TODO: the code is still the template-camunda starting point. It has the demo process
-`src/main/resources/processmodels/template-process.bpmn`, the worker `MyWorker` and the start and update endpoints of
-`ProcessResource`. Replace this note with the real components as they are built.
+Today the service is an external task client against Operaton's `/engine-rest` and a base class for workers. It has
+no REST endpoints, deploys no process models and runs no workers yet.
 
 TODO: confirm the intended flow, taken from pw-alkt and not yet in this code. Support Management owns the errand and
 sends errand events to this service. The service starts and correlates processes in the process engine under its own
-tenant, and its workers read and write the errand in Support Management and call other services. Name the engine
-(the template uses Camunda, pw-alkt uses Operaton), the tenant and the namespace.
+tenant, and its workers read and write the errand in Support Management and call other services. Name the tenant and
+the namespace.
 
 ## Layers
 
-|    Layer     |          Package           |                                   Role                                   |
-|--------------|----------------------------|--------------------------------------------------------------------------|
-| API          | `api`                      | REST resources and the public model                                      |
-| Service      | `service`                  | Starts and updates process instances                                     |
-| Workers      | `businesslogic/worker`     | One external task worker per BPMN topic                                  |
-| Handlers     | `businesslogic/handler`    | What a worker does when its task fails                                   |
-| Integration  | `integration`              | One package per external system, the process engine included             |
+|    Layer    |         Package         |                                        Role                                        |
+|-------------|-------------------------|------------------------------------------------------------------------------------|
+| Workers     | `businesslogic/worker`  | `AbstractTaskWorker`, the base of every external task worker, one worker per topic |
+| Handlers    | `businesslogic/handler` | `FailureHandler`, what the engine is told when a worker fails                      |
+| Exceptions  | `exception`             | The exceptions a worker throws to pick a failure path                              |
+| Integration | `integration/operaton`  | Configuration of the external task client against Operaton                         |
 
-The packages sit under `src/main/java/se/sundsvall/workflow/`. TODO: the template's package name; update when the
-service gets its own.
+The packages sit under `src/main/java/se/sundsvall/drakel/`.
+
+## When a worker fails
+
+`AbstractTaskWorker` runs each task under the request id in the process variable `requestId`, or a new one when the
+process has none. A worker returns the variables to complete the task with. What it throws decides what happens:
+
+|    The worker throws    |                                                                                           What the engine is told                                                                                            |
+|-------------------------|--------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|
+| `StepSkippedException`  | The BPMN error `step_skipped` with the exception's message. A boundary event in the model takes the process past the step                                                                                    |
+| `NonRetryableException` | A failure with no retries left, so the engine raises an incident at once                                                                                                                                     |
+| Any other exception     | A failure with one retry fewer. The first failure leaves `camunda.worker.max.retries` minus one, and the engine waits `camunda.worker.retry.timeout` before the next run. At 0 the engine raises an incident |
+
+With the defaults a task runs three times, ten seconds apart, before it becomes an incident. The failure message is
+the incident's text in the engine: the exception's message, the attempt number and the request id, such as
+`party not found. Attempt 2 of 3, x-request-id 0b6c2f6e-4c9d-4f7a-9a43-1f0e2d8b7c51`. The service logs an incident at
+error level and sends no alert.
+
+When the engine answers that the task is gone at completion, because the process was cancelled or another worker
+took the task after the lock ran out, the worker logs it and does nothing more.
+
+The client backs off only after a failed fetch, exponentially, as configured under `camunda.bpm.client.backoff`.
 
 ## DMN decisions
 
@@ -49,3 +67,4 @@ give back. These rules hold for every decision:
 - **Strings are compared exactly, case and spelling included.** SSBTEK benefit names reach the tables as SSBTEK
   sends them, so a table row must use SSBTEK's spelling.
 - **Expressions are FEEL**, the engine's default. No file sets `expressionLanguage`.
+
