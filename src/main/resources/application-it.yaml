@@ -19,3 +19,9 @@ camunda:
   bpm:
     client:
       base-url: http://replaced_by_test:8080
+config:
+  operaton:
+    base-url: http://replaced_by_test:8080
+    token-uri: http://localhost:${wiremock.server.port:}/api-gateway/token
+    client-id: client.id
+    client-secret: client.secret

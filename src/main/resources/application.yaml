@@ -3,6 +3,18 @@ server:
 spring:
   application:
     name: pw-drakel
+  security:
+    oauth2:
+      client:
+        provider:
+          operaton:
+            token-uri: ${config.operaton.token-uri}
+        registration:
+          operaton:
+            authorization-grant-type: client_credentials
+            provider: operaton
+            client-id: ${config.operaton.client-id}
+            client-secret: ${config.operaton.client-secret}
 #----------------------------------------
 # Open API
 #----------------------------------------
@@ -28,3 +40,23 @@ camunda:
       retries: 3
     retry:
       timeout: 10000
+
+process-engine:
+  deployment:
+    processes:
+      - name: Drakel processes
+        tenant: DRAKEL
+        bpmnResourcePattern: classpath*:processmodels/*.bpmn
+        dmnResourcePattern: classpath*:processmodels/*.dmn
+        formResourcePattern: classpath*:processmodels/*.form
+
+integration:
+  operaton:
+    url: ${config.operaton.base-url}
+    connectTimeout: 5
+    readTimeout: 20
+
+resilience4j.circuitbreaker:
+  instances:
+    operaton:
+      ignoreExceptions: se.sundsvall.dept44.exception.ClientProblem
