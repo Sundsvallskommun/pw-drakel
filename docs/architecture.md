@@ -20,6 +20,7 @@ the engine's `/engine-rest`, and its workers read and write the errand in api-se
 | Handlers    | `businesslogic/handler` | `FailureHandler`, what the engine is told when a worker fails                      |
 | Exceptions  | `exception`             | The exceptions a worker throws to pick a failure path                              |
 | Integration | `integration/operaton`  | Configuration of the external task client against Operaton                         |
+| Util        | `util`                  | `FailureDescription`, the text of a failure without other services' answers        |
 
 The packages sit under `src/main/java/se/sundsvall/drakel/`.
 
@@ -28,19 +29,26 @@ The packages sit under `src/main/java/se/sundsvall/drakel/`.
 `AbstractTaskWorker` runs each task under the request id in the process variable `requestId`, or a new one when the
 process has none. A worker returns the variables to complete the task with. What it throws decides what happens:
 
-|    The worker throws    |                                                                                           What the engine is told                                                                                            |
-|-------------------------|--------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|
-| `StepSkippedException`  | The BPMN error `step_skipped` with the exception's message. A boundary event in the model takes the process past the step                                                                                    |
-| `NonRetryableException` | A failure with no retries left, so the engine raises an incident at once                                                                                                                                     |
-| Any other exception     | A failure with one retry fewer. The first failure leaves `camunda.worker.max.retries` minus one, and the engine waits `camunda.worker.retry.timeout` before the next run. At 0 the engine raises an incident |
+|    The worker throws    |                                                                                      What the engine is told                                                                                       |
+|-------------------------|----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|
+| `StepSkippedException`  | The BPMN error `step_skipped` with the exception's message. A boundary event in the model takes the process past the step                                                                          |
+| `NonRetryableException` | A failure with no retries left, so the engine raises an incident at once                                                                                                                           |
+| Any other exception     | A failure with one retry fewer. The first failure leaves `camunda.worker.max.retries`, and the engine waits `camunda.worker.retry.timeout` before the next run. At 0 the engine raises an incident |
 
-With the defaults a task runs three times, ten seconds apart, before it becomes an incident. The failure message is
-the incident's text in the engine: the exception's message, the attempt number and the request id, such as
-`party not found. Attempt 2 of 3, x-request-id 0b6c2f6e-4c9d-4f7a-9a43-1f0e2d8b7c51`. The service logs an incident at
-error level and sends no alert.
+With the defaults a task runs four times, ten seconds apart, before it becomes an incident. The failure message is
+the incident's text in the engine: a description of the failure, the attempt number and the request id, such as
+`ServerProblem 502 from care-management (remote 503 Service Unavailable). Attempt 2 of 4, x-request-id 0b6c2f6e-…`.
+`FailureDescription` builds the description. It keeps the text of our own exceptions but leaves out what another
+service answered, since there is no telling what that holds. The service logs an incident at error level and sends
+no alert.
 
-When the engine answers that the task is gone at completion, because the process was cancelled or another worker
-took the task after the lock ran out, the worker logs it and does nothing more.
+When the engine answers that the task is gone, at completion or when it is told about a failure or a skipped step,
+because the process was cancelled or another worker took the task after the lock ran out, the service logs it and
+does nothing more.
+
+A worker whose step writes outside the process subscribes with the lock duration
+`AbstractTaskWorker.LOCK_DURATION_COVERING_TIMEOUTS_IN_MILLISECONDS` (15 minutes), so the lock covers every call of the
+run timing out and another pod cannot run the step a second time.
 
 The client backs off only after a failed fetch, exponentially, as configured under `camunda.bpm.client.backoff`.
 
