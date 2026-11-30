@@ -1,6 +1,7 @@
 package se.sundsvall.drakel.businesslogic.handler;
 
 import java.util.Optional;
+import org.camunda.bpm.client.exception.NotFoundException;
 import org.camunda.bpm.client.task.ExternalTask;
 import org.camunda.bpm.client.task.ExternalTaskService;
 import org.slf4j.Logger;
@@ -9,9 +10,18 @@ import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Component;
 import se.sundsvall.dept44.requestid.RequestId;
 
+import static se.sundsvall.dept44.util.LogUtils.sanitizeForLogging;
+import static se.sundsvall.drakel.Constants.LOG_TASK_GONE;
+
+/**
+ * Reports a failed or skipped external task back to the engine, and logs a failure that becomes an incident. The
+ * description of the failure becomes the incident message once the retries are exhausted, so it carries the attempt and
+ * the request id as well.
+ */
 @Component
 public class FailureHandler {
 
+	// Must match the errorCode of the bpmn:error that the boundary event of a skippable step catches.
 	static final String BPMN_ERROR_STEP_SKIPPED = "step_skipped";
 
 	private static final Logger LOG = LoggerFactory.getLogger(FailureHandler.class);
@@ -21,42 +31,79 @@ public class FailureHandler {
 
 	private final int maxRetries;
 
-	private final long retryTimeout;
+	private final long retryTimeoutInMilliseconds;
 
-	public FailureHandler(@Value("${camunda.worker.max.retries}") final int maxRetries, @Value("${camunda.worker.retry.timeout}") final long retryTimeout) {
+	FailureHandler(
+		@Value("${camunda.worker.max.retries}") final int maxRetries,
+		@Value("${camunda.worker.retry.timeout}") final long retryTimeoutInMilliseconds) {
 		this.maxRetries = maxRetries;
-		this.retryTimeout = retryTimeout;
+		this.retryTimeoutInMilliseconds = retryTimeoutInMilliseconds;
 	}
 
 	public void handleException(final ExternalTaskService externalTaskService, final ExternalTask externalTask, final String description) {
-		final var message = RETRIED_FAILURE.formatted(description, attemptOf(externalTask), maxRetries, RequestId.get());
-		failTask(externalTaskService, externalTask, message, calculateRetries(externalTask));
+		handleFailure(externalTaskService, externalTask, describe(externalTask, description, true), calculateRetries(externalTask));
 	}
 
+	/** For a failure no retry can fix: the incident is raised on the first attempt. */
 	public void handleIncident(final ExternalTaskService externalTaskService, final ExternalTask externalTask, final String description) {
-		final var message = UNRETRIED_FAILURE.formatted(description, attemptOf(externalTask), RequestId.get());
-		failTask(externalTaskService, externalTask, message, 0);
+		handleFailure(externalTaskService, externalTask, describe(externalTask, description, false), 0);
 	}
 
-	public void handleSkipped(final ExternalTaskService externalTaskService, final ExternalTask externalTask, final String description) {
-		externalTaskService.handleBpmnError(externalTask, BPMN_ERROR_STEP_SKIPPED, description);
+	/**
+	 * For a step with nothing to do for this errand: the error is thrown into the model, where a boundary event takes the
+	 * process past the step. Returns true when it was thrown.
+	 */
+	public boolean handleSkipped(final ExternalTaskService externalTaskService, final ExternalTask externalTask, final String description) {
+		final var message = "%s, x-request-id %s".formatted(description, RequestId.get());
+		return tellEngine(externalTask, () -> externalTaskService.handleBpmnError(externalTask, BPMN_ERROR_STEP_SKIPPED, message));
 	}
 
-	private void failTask(final ExternalTaskService externalTaskService, final ExternalTask externalTask, final String message, final int retries) {
-		externalTaskService.handleFailure(externalTask.getId(), message, null, retries, retryTimeout);
+	private void handleFailure(final ExternalTaskService externalTaskService, final ExternalTask externalTask, final String message, final int retries) {
+		if (!tellEngine(externalTask, () -> externalTaskService.handleFailure(externalTask.getId(),
+			message, // errorMessage - surfaces as the incident message
+			null, // errorDetails
+			retries,
+			retryTimeoutInMilliseconds))) {
+			return;
+		}
+
 		if (retries == 0) {
-			LOG.error("Incident in task {} of process instance {}, retries {}: {}", externalTask.getId(), externalTask.getProcessInstanceId(), retries, message);
+			LOG.error("Incident in task {} of process instance {}: {}", sanitizeForLogging(externalTask.getId()), sanitizeForLogging(externalTask.getProcessInstanceId()),
+				sanitizeForLogging(message));
 		}
 	}
 
+	/** A task that is gone was taken away by a cancellation or deletion; there is no failure to log. */
+	private static boolean tellEngine(final ExternalTask externalTask, final Runnable tell) {
+		try {
+			tell.run();
+			return true;
+		} catch (final NotFoundException e) {
+			LOG.info(LOG_TASK_GONE, sanitizeForLogging(externalTask.getId()), sanitizeForLogging(externalTask.getProcessInstanceId()));
+			return false;
+		}
+	}
+
+	private String describe(final ExternalTask externalTask, final String description, final boolean retryable) {
+		if (retryable) {
+			return RETRIED_FAILURE.formatted(description, attemptOf(externalTask), maxRetries + 1, RequestId.get());
+		}
+		return UNRETRIED_FAILURE.formatted(description, attemptOf(externalTask), RequestId.get());
+	}
+
+	/**
+	 * The engine holds no retries before the first failure and the retries left after it. Clamped, since a max.retries
+	 * changed while a task is failing would otherwise count past the end.
+	 */
 	private int attemptOf(final ExternalTask externalTask) {
 		return Optional.ofNullable(externalTask.getRetries())
-			.map(retries -> maxRetries - retries + 1)
+			.map(retries -> Math.clamp(maxRetries - retries + 2L, 1, maxRetries + 1))
 			.orElse(1);
 	}
 
 	private int calculateRetries(final ExternalTask externalTask) {
 		return Optional.ofNullable(externalTask.getRetries())
-			.orElse(maxRetries) - 1;
+			.map(retries -> retries - 1)
+			.orElse(maxRetries);
 	}
 }

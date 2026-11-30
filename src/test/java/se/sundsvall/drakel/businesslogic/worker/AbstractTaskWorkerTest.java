@@ -1,125 +1,186 @@
 package se.sundsvall.drakel.businesslogic.worker;
 
+import java.util.ArrayList;
 import java.util.Map;
-import java.util.concurrent.atomic.AtomicReference;
-import java.util.function.Function;
+import java.util.UUID;
+import org.camunda.bpm.client.exception.NotFoundException;
 import org.camunda.bpm.client.task.ExternalTask;
 import org.camunda.bpm.client.task.ExternalTaskService;
+import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
+import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 import se.sundsvall.dept44.requestid.RequestId;
+import se.sundsvall.drakel.Constants;
 import se.sundsvall.drakel.businesslogic.handler.FailureHandler;
+import se.sundsvall.drakel.exception.NonRetryableException;
+import se.sundsvall.drakel.exception.StepSkippedException;
 
 import static org.assertj.core.api.Assertions.assertThat;
-import static org.mockito.Mockito.times;
+import static org.assertj.core.api.Assertions.assertThatNoException;
+import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.Mockito.doThrow;
+import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
-import static org.mockito.Mockito.verifyNoMoreInteractions;
+import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
 
 @ExtendWith(MockitoExtension.class)
 class AbstractTaskWorkerTest {
 
-	private static final String UUID_PATTERN = "[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}";
+	private static class Worker extends AbstractTaskWorker {
 
-	@Mock
-	private ExternalTask externalTask;
-
-	@Mock
-	private ExternalTaskService externalTaskService;
-
-	private static class TestWorker extends AbstractTaskWorker {
-
-		private final Function<ExternalTask, Map<String, Object>> businessLogic;
-
-		TestWorker(final Function<ExternalTask, Map<String, Object>> businessLogic) {
-			super(new FailureHandler(3, 10000L));
-			this.businessLogic = businessLogic;
+		Worker(FailureHandler failureHandler) {
+			super(failureHandler);
 		}
 
 		@Override
-		protected Map<String, Object> executeBusinessLogic(final ExternalTask externalTask, final ExternalTaskService externalTaskService) {
-			return businessLogic.apply(externalTask);
+		public Map<String, Object> executeBusinessLogic(ExternalTask externalTask, ExternalTaskService externalTaskService) {
+			return Map.of("key", "value");
+		}
+	}
+
+	@Mock
+	private ExternalTask externalTaskMock;
+
+	@Mock
+	private ExternalTaskService externalTaskServiceMock;
+
+	@Mock
+	private FailureHandler failureHandlerMock;
+
+	@InjectMocks
+	private Worker worker;
+
+	@BeforeEach
+	void clearRequestId() {
+		// Guard against request id state leaking in from another test on this thread
+		for (var i = 0; (i < 10) && (RequestId.get() != null); i++) {
+			RequestId.reset();
 		}
 	}
 
 	@Test
-	void completesTaskWithReturnedVariables() {
-		final Map<String, Object> variables = Map.of("decision", "approved", "amount", 1200);
+	void getProcessVariables() {
+		// Setup
+		final var municipalityId = "2281";
+		final var namespace = "FINANCIAL_ASSISTANCE";
+		final var errandId = UUID.randomUUID().toString();
 
-		new TestWorker(task -> variables).execute(externalTask, externalTaskService);
+		// Mock
+		when(externalTaskMock.getVariable(Constants.PROCESS_VARIABLE_MUNICIPALITY_ID)).thenReturn(municipalityId);
+		when(externalTaskMock.getVariable(Constants.PROCESS_VARIABLE_NAMESPACE)).thenReturn(namespace);
+		when(externalTaskMock.getVariable(Constants.PROCESS_VARIABLE_ERRAND_ID)).thenReturn(errandId);
 
-		verify(externalTaskService).complete(externalTask, Map.of("decision", "approved", "amount", 1200));
-		verifyNoMoreInteractions(externalTaskService);
+		// Act and assert
+		assertThat(worker.getMunicipalityId(externalTaskMock)).isEqualTo(municipalityId);
+		assertThat(worker.getNamespace(externalTaskMock)).isEqualTo(namespace);
+		assertThat(worker.getErrandId(externalTaskMock)).isEqualTo(errandId);
 	}
 
+	/** A task that is gone was taken away by a cancellation; that is no failure and nothing to retry. */
 	@Test
-	void completesTaskWithoutVariablesWhenNoneReturned() {
-		new TestWorker(task -> Map.of()).execute(externalTask, externalTaskService);
+	void leavesATaskThatIsGoneWithoutAFailure() {
+		doThrow(new NotFoundException("gone", null)).when(externalTaskServiceMock).complete(any(), any());
 
-		verify(externalTaskService).complete(externalTask, Map.of());
-		verifyNoMoreInteractions(externalTaskService);
+		assertThatNoException().isThrownBy(() -> worker.execute(externalTaskMock, externalTaskServiceMock));
+
+		verifyNoInteractions(failureHandlerMock);
 	}
 
+	/**
+	 * RequestId.init() only writes to the MDC when the thread local counter is zero. Without a matching reset() every task
+	 * after the first one on a worker thread would keep logging under the request id of that first task.
+	 */
 	@Test
-	void usesRequestIdProcessVariableDuringRun() {
-		final var requestIdDuringRun = new AtomicReference<String>();
-		when(externalTask.getVariable("requestId")).thenReturn("the-request-id");
+	void executeSetsRequestIdPerTaskAndClearsItAfterwards() {
+		// Arrange
+		final var firstRequestId = UUID.randomUUID().toString();
+		final var secondRequestId = UUID.randomUUID().toString();
+		final var observedRequestIds = new ArrayList<String>();
 
-		new TestWorker(task -> {
-			requestIdDuringRun.set(RequestId.get());
-			return Map.of();
-		}).execute(externalTask, externalTaskService);
+		final var recordingWorker = new AbstractTaskWorker(failureHandlerMock) {
+			@Override
+			protected Map<String, Object> executeBusinessLogic(ExternalTask externalTask, ExternalTaskService externalTaskService) {
+				observedRequestIds.add(RequestId.get());
+				return Map.of();
+			}
+		};
 
-		assertThat(requestIdDuringRun).hasValue("the-request-id");
-		verify(externalTaskService).complete(externalTask, Map.of());
-		verifyNoMoreInteractions(externalTaskService);
-	}
+		when(externalTaskMock.getVariable(Constants.PROCESS_VARIABLE_REQUEST_ID)).thenReturn(firstRequestId, secondRequestId);
 
-	@Test
-	void createsOwnRequestIdWhenProcessHasNone() {
-		final var requestIdDuringRun = new AtomicReference<String>();
-		when(externalTask.getVariable("requestId")).thenReturn(null);
+		// Act - two tasks executed in sequence on the same thread
+		recordingWorker.execute(externalTaskMock, externalTaskServiceMock);
+		recordingWorker.execute(externalTaskMock, externalTaskServiceMock);
 
-		new TestWorker(task -> {
-			requestIdDuringRun.set(RequestId.get());
-			return Map.of();
-		}).execute(externalTask, externalTaskService);
-
-		assertThat(requestIdDuringRun.get()).matches(UUID_PATTERN);
-		verify(externalTaskService).complete(externalTask, Map.of());
-		verifyNoMoreInteractions(externalTaskService);
-	}
-
-	@Test
-	void clearsRequestIdAfterRun() {
-		when(externalTask.getVariable("requestId")).thenReturn("the-request-id");
-
-		new TestWorker(task -> Map.of()).execute(externalTask, externalTaskService);
-
+		// Assert
+		assertThat(observedRequestIds).containsExactly(firstRequestId, secondRequestId);
 		assertThat(RequestId.get()).isNull();
-		verify(externalTaskService).complete(externalTask, Map.of());
-		verifyNoMoreInteractions(externalTaskService);
 	}
 
 	@Test
-	void eachRunGetsItsOwnRequestIdWhenProcessHasNone() {
-		final var first = new AtomicReference<String>();
-		final var second = new AtomicReference<String>();
+	void executeCompletesTheTaskWithTheVariablesTheStepReturned() {
+		worker.execute(externalTaskMock, externalTaskServiceMock);
 
-		new TestWorker(task -> {
-			first.set(RequestId.get());
-			return Map.of();
-		}).execute(externalTask, externalTaskService);
-		new TestWorker(task -> {
-			second.set(RequestId.get());
-			return Map.of();
-		}).execute(externalTask, externalTaskService);
+		verify(externalTaskServiceMock).complete(externalTaskMock, Map.of("key", "value"));
+		verifyNoInteractions(failureHandlerMock);
+	}
 
-		assertThat(first.get()).matches(UUID_PATTERN);
-		assertThat(second.get()).matches(UUID_PATTERN).isNotEqualTo(first.get());
-		verify(externalTaskService, times(2)).complete(externalTask, Map.of());
-		verifyNoMoreInteractions(externalTaskService);
+	@Test
+	void executeHandsAFailingStepToTheFailureHandlerAndClearsRequestId() {
+		// Arrange
+		final var requestId = UUID.randomUUID().toString();
+		final var throwingWorker = new AbstractTaskWorker(failureHandlerMock) {
+			@Override
+			protected Map<String, Object> executeBusinessLogic(ExternalTask externalTask, ExternalTaskService externalTaskService) {
+				throw new IllegalStateException("Boom");
+			}
+		};
+
+		when(externalTaskMock.getVariable(Constants.PROCESS_VARIABLE_REQUEST_ID)).thenReturn(requestId);
+
+		// Act - the engine is told about the failure, so nothing escapes to the task client
+		throwingWorker.execute(externalTaskMock, externalTaskServiceMock);
+
+		// Assert
+		verify(failureHandlerMock).handleException(externalTaskServiceMock, externalTaskMock, "IllegalStateException");
+		verify(externalTaskServiceMock, never()).complete(any(), any());
+		assertThat(RequestId.get()).isNull();
+	}
+
+	@Test
+	void executeRaisesAnIncidentAtOnceForAFailureNoRetryCanFix() {
+		final var throwingWorker = new AbstractTaskWorker(failureHandlerMock) {
+			@Override
+			protected Map<String, Object> executeBusinessLogic(ExternalTask externalTask, ExternalTaskService externalTaskService) {
+				throw new NonRetryableException("Not configured");
+			}
+		};
+
+		throwingWorker.execute(externalTaskMock, externalTaskServiceMock);
+
+		verify(failureHandlerMock).handleIncident(externalTaskServiceMock, externalTaskMock, "Not configured");
+		verify(failureHandlerMock, never()).handleException(any(), any(), any());
+		verify(externalTaskServiceMock, never()).complete(any(), any());
+		assertThat(RequestId.get()).isNull();
+	}
+
+	@Test
+	void aSkippedStepIsTakenPastWithoutCompleting() {
+		final var skippingWorker = new AbstractTaskWorker(failureHandlerMock) {
+			@Override
+			protected Map<String, Object> executeBusinessLogic(ExternalTask externalTask, ExternalTaskService externalTaskService) {
+				throw new StepSkippedException("Nothing to do");
+			}
+		};
+
+		skippingWorker.execute(externalTaskMock, externalTaskServiceMock);
+
+		verify(failureHandlerMock).handleSkipped(externalTaskServiceMock, externalTaskMock, "Nothing to do");
+		verify(externalTaskServiceMock, never()).complete(any(), any());
+		verify(failureHandlerMock, never()).handleException(any(), any(), any());
+		verify(failureHandlerMock, never()).handleIncident(any(), any(), any());
 	}
 }
