@@ -4,9 +4,10 @@ pw-drakel runs the external task workers behind the processes for financial assi
 in the process engine Operaton. It is the counterpart of pw-alkt, which does the same for alcohol and tobacco permits.
 
 The service has no REST endpoints of its own. At startup it deploys the BPMN models under `processmodels/` to Operaton
-under tenant `DRAKEL`, see [docs/operaton.md](docs/operaton.md). It polls Operaton's `/engine-rest` for external
-tasks, runs the worker that subscribes to the task's topic, and completes the task or reports the failure.
-How workers retry, raise incidents and skip steps is described in [docs/architecture.md](docs/architecture.md).
+under tenant `DRAKEL`, see [docs/operaton/deployment.md](docs/operaton/deployment.md). It polls Operaton's
+`/engine-rest` for external tasks, runs the worker that subscribes to the task's topic, and completes the task or
+reports the failure. How tasks are fetched and locked, and how workers retry, raise incidents and skip steps, is in
+[docs/operaton/external-tasks.md](docs/operaton/external-tasks.md).
 
 ## Run it locally
 

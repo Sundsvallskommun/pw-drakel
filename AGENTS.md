@@ -11,7 +11,10 @@ holds. The usual cases:
 - A worker added or removed, or its topic or the calls it makes changed → the process documents that use it.
 - A DMN decision evaluated for the first time or no longer, or the inputs it is given or the outputs read from it
   changed → `docs/dmn/<deployment-name>.md`.
-- An integration added or removed, or its calls or authentication changed → `docs/integrations/<integration>.md`.
+- How models are deployed, how the service authenticates to Operaton, or how external tasks are fetched, locked or
+  failed, changed → `docs/operaton/<topic>.md`.
+- An integration other than Operaton added or removed, or its calls or authentication changed →
+  `docs/integrations/<integration>.md`.
 - An endpoint added or removed, or what it does to a process changed → `docs/architecture.md`.
 - A rule that holds across the service added or changed, such as how a failing worker is retried →
   `docs/architecture.md`.

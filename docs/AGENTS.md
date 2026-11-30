@@ -10,7 +10,8 @@ docs/
   architecture.md    components, cross-cutting rules, which endpoint does what to a process
   processes/         one file per BPMN process
   dmn/               the contract each DMN deployment must meet, one file per deployment
-  integrations/      one file per external system
+  operaton/          how the service uses the engine: deployment, authentication, external tasks
+  integrations/      one file per external system other than Operaton
   adr/               decision records, created with the first record
   todo/              known work not done yet, one file per kind
 ```
@@ -25,6 +26,10 @@ docs/
   name, type and allowed values), **Rows** (how many rows the caller reads) and **When it fails** (what the caller
   does when the decision is missing, the result is empty or an output is missing). Rules that hold for every decision
   are in `architecture.md`.
+- Operaton is the service's runtime, not one integration among others, so it has a directory of its own with one file
+  per topic: `deployment.md` (how models reach the engine), `authentication.md` (how the service proves itself to it),
+  `external-tasks.md` (how tasks are fetched, locked and run, and what a failing worker does). A new topic gets a file
+  of its own there. Operaton has no file under `integrations/`.
 - An integration file is named after the integration's key under `integration:` in
   `src/main/resources/application.yaml`. It has these sections: **Used by**, **Calls**, **Authentication**,
   **Code and configuration**, **Behaviour worth knowing**.
@@ -38,16 +43,17 @@ docs/
 
 Each fact has one home. The documentation links to the others instead of restating them.
 
-|                            Knowledge                            |                                            Home                                             |
-|-----------------------------------------------------------------|---------------------------------------------------------------------------------------------|
-| The map: what talks to what, knowledge spanning several classes | `docs/`                                                                                     |
-| A process's steps and the workers behind them                   | `docs/processes/`. The BPMN model in `src/main/resources/processmodels/` is the truth       |
-| What a DMN decision must take in and give back                  | `docs/dmn/`. The rules themselves live in the modeler and the engine                        |
-| A complex case in a single class the code cannot make clear     | A short comment in that class, see Code conventions in the root `AGENTS.md`                 |
-| What a configuration property means                             | Its row under Configuration in the root `README.md`. `application.yaml` carries no comments |
-| Work known but not done yet                                     | `docs/todo/`                                                                                |
-| Request and response fields                                     | The OpenAPI specification                                                                   |
-| Ownership, environments, contacts, operations                   | Confluence, linked from `docs/README.md`                                                    |
+|                             Knowledge                             |                                            Home                                             |
+|-------------------------------------------------------------------|---------------------------------------------------------------------------------------------|
+| The map: what talks to what, knowledge spanning several classes   | `docs/`                                                                                     |
+| A process's steps and the workers behind them                     | `docs/processes/`. The BPMN model in `src/main/resources/processmodels/` is the truth       |
+| What a DMN decision must take in and give back                    | `docs/dmn/`. The rules themselves live in the modeler and the engine                        |
+| How the service deploys to, authenticates with and polls Operaton | `docs/operaton/`                                                                            |
+| A complex case in a single class the code cannot make clear       | A short comment in that class, see Code conventions in the root `AGENTS.md`                 |
+| What a configuration property means                               | Its row under Configuration in the root `README.md`. `application.yaml` carries no comments |
+| Work known but not done yet                                       | `docs/todo/`                                                                                |
+| Request and response fields                                       | The OpenAPI specification                                                                   |
+| Ownership, environments, contacts, operations                     | Confluence, linked from `docs/README.md`                                                    |
 
 ## Writing
 
