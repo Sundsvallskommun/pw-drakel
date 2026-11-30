@@ -1,0 +1,352 @@
+package se.sundsvall.drakel.service;
+
+import generated.se.sundsvall.caremanagement.CalculationRequest;
+import generated.se.sundsvall.caremanagement.HouseholdChild;
+import generated.se.sundsvall.caremanagement.HouseholdIdentifiers;
+import java.math.BigDecimal;
+import java.time.LocalDate;
+import java.time.YearMonth;
+import java.util.List;
+import java.util.Map;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.extension.ExtendWith;
+import org.mockito.ArgumentCaptor;
+import org.mockito.Mock;
+import org.mockito.junit.jupiter.MockitoExtension;
+import se.sundsvall.drakel.integration.caremanagement.CareManagementIntegration;
+import se.sundsvall.drakel.integration.financialaid.FinancialAidIntegration;
+import se.sundsvall.drakel.service.incomerules.AgencyAnswer;
+import se.sundsvall.drakel.service.incomerules.ApplicantRole;
+import se.sundsvall.drakel.service.incomerules.ChangeWarning;
+import se.sundsvall.drakel.service.incomerules.ClassifiedAgencyAnswer;
+import se.sundsvall.drakel.service.incomerules.ClassifiedIncome;
+import se.sundsvall.drakel.service.incomerules.IncomeRulesEvaluator;
+import se.sundsvall.drakel.service.incomerules.IncomeRulesResult;
+import se.sundsvall.drakel.service.incomerules.SsbtekIncome;
+import tools.jackson.databind.json.JsonMapper;
+
+import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
+import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.eq;
+import static org.mockito.Mockito.lenient;
+import static org.mockito.Mockito.never;
+import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.verifyNoInteractions;
+import static org.mockito.Mockito.when;
+
+@ExtendWith(MockitoExtension.class)
+class IncomeBasisServiceTest {
+
+	private static final String MUNICIPALITY_ID = "2281";
+	private static final String NAMESPACE = "FINANCIAL_ASSISTANCE";
+	private static final String ERRAND_ID = "3ddab9bd-2913-479c-bcba-2bdedc372d0b";
+	private static final String APPLICANT_PARTY_ID = "cbfdcea3-72d9-40ee-ad9c-4472b6b37bd1";
+	private static final String APPLICANT_PNR = "199001011234";
+	private static final String CO_APPLICANT_PNR = "198505050505";
+	private static final String CHILD_PNR = "201001010003";
+	private static final YearMonth JUNE = YearMonth.of(2026, 6);
+	private static final YearMonth OCTOBER = YearMonth.of(2026, 10);
+
+	@Mock
+	private CareManagementIntegration careManagementIntegrationMock;
+
+	@Mock
+	private FinancialAidIntegration financialAidIntegrationMock;
+
+	@Mock
+	private IncomeRulesEvaluator incomeRulesEvaluatorMock;
+
+	private IncomeBasisService incomeBasisService;
+
+	@BeforeEach
+	void setUp() {
+		incomeBasisService = new IncomeBasisService(careManagementIntegrationMock, financialAidIntegrationMock, incomeRulesEvaluatorMock, JsonMapper.builder().build());
+	}
+
+	private boolean prepareJune(final boolean lastAttempt) {
+		return incomeBasisService.prepareIncomeBasis(MUNICIPALITY_ID, NAMESPACE, ERRAND_ID, APPLICANT_PARTY_ID, null, JUNE, "2026-04-01", "2026-06-30", lastAttempt);
+	}
+
+	private boolean prepareOctober() {
+		return incomeBasisService.prepareIncomeBasis(MUNICIPALITY_ID, NAMESPACE, ERRAND_ID, APPLICANT_PARTY_ID, null, OCTOBER, "2026-08-01", "2026-10-31", false);
+	}
+
+	private void household(final String applicantPnr, final String coApplicantPnr, final HouseholdChild... children) {
+		when(careManagementIntegrationMock.getHouseholdIdentifiers(MUNICIPALITY_ID, NAMESPACE, ERRAND_ID))
+			.thenReturn(new HouseholdIdentifiers().errandNumber("EB-26060001").applicantPersonId(applicantPnr).coApplicantPersonId(coApplicantPnr).children(List.of(children)));
+	}
+
+	private void basisInJune(final String personalNumber, final Map<String, Map<String, Object>> basis) {
+		lenient().when(financialAidIntegrationMock.getFinancialAidBasis(MUNICIPALITY_ID, personalNumber, "2026-04-01", "2026-06-30")).thenReturn(basis);
+	}
+
+	private void noRulesFire() {
+		when(incomeRulesEvaluatorMock.evaluate(any(), any(), any())).thenReturn(new IncomeRulesResult(List.of(), List.of()));
+	}
+
+	private static Map<String, Map<String, Object>> basis() {
+		return Map.of("fk", Map.of("utlamnare", List.of()));
+	}
+
+	private static Map<String, Map<String, Object>> agencyError() {
+		return Map.of("fk", Map.of("error", Map.of("kalla", "financial-aid")));
+	}
+
+	private CalculationRequest captureRequest() {
+		final var captor = ArgumentCaptor.forClass(CalculationRequest.class);
+		verify(careManagementIntegrationMock).prepareCalculation(eq(MUNICIPALITY_ID), eq(NAMESPACE), captor.capture());
+		return captor.getValue();
+	}
+
+	@Test
+	void resolvesTheHouseholdFromCareManagementAndReadsBothMembers() {
+		household(APPLICANT_PNR, CO_APPLICANT_PNR);
+		basisInJune(APPLICANT_PNR, basis());
+		basisInJune(CO_APPLICANT_PNR, basis());
+		when(incomeRulesEvaluatorMock.evaluate(any(), any(), any())).thenReturn(new IncomeRulesResult(
+			List.of(new ClassifiedIncome(new SsbtekIncome("Bostadsbidrag", null, null, BigDecimal.valueOf(4500), null, null, null, null, null), "TA_MED", "Bostadsbidrag", false, "Ta med")),
+			List.of(new ChangeWarning("Bostadsbidrag", BigDecimal.valueOf(23), null, null, "Kontrollera summan"))));
+
+		assertThat(incomeBasisService.prepareIncomeBasis(MUNICIPALITY_ID, NAMESPACE, ERRAND_ID, APPLICANT_PARTY_ID, "co-party-id", JUNE, "2026-04-01", "2026-06-30", false))
+			.isFalse();
+
+		final var request = captureRequest();
+		assertThat(request.getErrandId()).isEqualTo(ERRAND_ID);
+		assertThat(request.getApplicant()).isEqualTo(APPLICANT_PARTY_ID);
+		assertThat(request.getCoApplicant()).isEqualTo("co-party-id");
+		assertThat(request.getApplicationMonth()).isEqualTo("2026-06");
+		assertThat(request.getSsbtekError()).isFalse();
+		assertThat(request.getClassifiedIncomes()).contains("Bostadsbidrag");
+		assertThat(request.getChangeWarnings()).containsExactly("Bostadsbidrag: 23% – Kontrollera summan");
+	}
+
+	/** No co-applicant means no second disclosure of anyone's agency data. */
+	@Test
+	void readsOnlyTheApplicantWhenThereIsNoCoApplicant() {
+		household(APPLICANT_PNR, null);
+		basisInJune(APPLICANT_PNR, basis());
+		noRulesFire();
+
+		prepareJune(false);
+
+		verify(financialAidIntegrationMock).getFinancialAidBasis(MUNICIPALITY_ID, APPLICANT_PNR, "2026-04-01", "2026-06-30");
+		verify(financialAidIntegrationMock, never()).getFinancialAidBasis(eq(MUNICIPALITY_ID), eq(CO_APPLICANT_PNR), any(), any());
+	}
+
+	/** The applicant's AF decision and FK days travel to the day check; an unread AF stays unread, not "no decision". */
+	@Test
+	void sendsTheApplicantsDayCheckBasis() {
+		household(APPLICANT_PNR, CO_APPLICANT_PNR);
+		basisInJune(APPLICANT_PNR, Map.of(
+			"fk", Map.of("formansinformation", Map.of("programjobdagar", List.of(Map.of("antalForbrukade", 212, "harForbrukatMaxAntal", false))))));
+		basisInJune(CO_APPLICANT_PNR, Map.of(
+			"af", Map.of("Svar", Map.of("BeslutInfo", Map.of("EkonomiskaBeslut", Map.of("Beslut", Map.of("BeslutFrom", "2026-05-01")))))));
+		noRulesFire();
+
+		prepareJune(false);
+
+		final var dayCheckBasis = captureRequest().getDayCheckBasis();
+		assertThat(dayCheckBasis.getEconomicDecisionPeriods()).isNull();
+		assertThat(dayCheckBasis.getConsumedDays()).isEqualTo(212);
+		assertThat(dayCheckBasis.getAllDaysConsumed()).isFalse();
+	}
+
+	@Test
+	void sendsTheApplicantsEconomicDecisionPeriods() {
+		household(APPLICANT_PNR, null);
+		basisInJune(APPLICANT_PNR, Map.of(
+			"af", Map.of("Svar", Map.of("BeslutInfo", Map.of("EkonomiskaBeslut", Map.of("Beslut", Map.of("BeslutFrom", "2026-05-01", "BeslutTom", "2026-06-30")))))));
+		noRulesFire();
+
+		prepareJune(false);
+
+		final var dayCheckBasis = captureRequest().getDayCheckBasis();
+		assertThat(dayCheckBasis.getEconomicDecisionPeriods()).singleElement().satisfies(period -> {
+			assertThat(period.getFromDate()).isEqualTo(LocalDate.of(2026, 5, 1));
+			assertThat(period.getToDate()).isEqualTo(LocalDate.of(2026, 6, 30));
+		});
+		assertThat(dayCheckBasis.getConsumedDays()).isNull();
+		assertThat(dayCheckBasis.getAllDaysConsumed()).isNull();
+	}
+
+	/**
+	 * Running the rules over a basis we know we could not read would report an income we never saw as one the applicant
+	 * lacks.
+	 */
+	@Test
+	void skipsTheRulesAndReportsAReadFailureWhenAnAgencyCouldNotAnswer() {
+		household(APPLICANT_PNR, null);
+		basisInJune(APPLICANT_PNR, agencyError());
+
+		assertThat(prepareJune(false)).isTrue();
+
+		final var request = captureRequest();
+		assertThat(request.getSsbtekError()).isTrue();
+		// Blank, not an empty list: care-management reads an empty list as "this month has no incomes" and would clear
+		// the rows the previous run transferred.
+		assertThat(request.getClassifiedIncomes()).isEmpty();
+		assertThat(request.getChangeWarnings()).isEmpty();
+		verifyNoInteractions(incomeRulesEvaluatorMock);
+	}
+
+	/** A downstream blip rides the retries rather than degrading a recoverable outage into a warning. */
+	@Test
+	void rethrowsWhenTheReadFailsAndRetriesRemain() {
+		household(APPLICANT_PNR, null);
+		when(financialAidIntegrationMock.getFinancialAidBasis(any(), any(), any(), any())).thenThrow(new IllegalStateException("gateway down"));
+
+		assertThatThrownBy(() -> prepareJune(false)).isInstanceOf(IllegalStateException.class).hasMessage("gateway down");
+
+		verify(careManagementIntegrationMock, never()).prepareCalculation(any(), any(), any());
+	}
+
+	@Test
+	void reportsAReadFailureWhenTheReadFailsOnTheLastAttempt() {
+		household(APPLICANT_PNR, null);
+		when(financialAidIntegrationMock.getFinancialAidBasis(any(), any(), any(), any())).thenThrow(new IllegalStateException("gateway down"));
+
+		assertThat(prepareJune(true)).isTrue();
+		assertThat(captureRequest().getSsbtekError()).isTrue();
+	}
+
+	/**
+	 * An applicant we cannot name was never asked: reporting a read failure would blame SSBTEK for a fault on the errand.
+	 */
+	@Test
+	void failsRatherThanDegradingWhenTheApplicantHasNoPersonalNumber() {
+		household(null, null);
+
+		assertThatThrownBy(() -> prepareJune(true))
+			.isInstanceOf(IllegalStateException.class)
+			.hasMessageContaining("No personal number could be resolved for the applicant")
+			.hasMessageContaining(ERRAND_ID);
+
+		verifyNoInteractions(financialAidIntegrationMock, incomeRulesEvaluatorMock);
+	}
+
+	@Test
+	void readsTheWiderWindowForTheSeasonalStudiehjalpRuleInOctober() {
+		household(APPLICANT_PNR, null);
+		lenient().when(financialAidIntegrationMock.getFinancialAidBasis(MUNICIPALITY_ID, APPLICANT_PNR, "2026-08-01", "2026-10-31")).thenReturn(basis());
+		lenient().when(financialAidIntegrationMock.getFinancialAidBasis(MUNICIPALITY_ID, APPLICANT_PNR, "2026-06-01", "2026-10-31")).thenReturn(basis());
+		noRulesFire();
+
+		prepareOctober();
+
+		verify(financialAidIntegrationMock).getFinancialAidBasis(MUNICIPALITY_ID, APPLICANT_PNR, "2026-06-01", "2026-10-31");
+	}
+
+	/** Eleven months a year the rule cannot fire, and an extra disclosure to ask it anyway is not worth paying. */
+	@Test
+	void doesNotReadTheWiderWindowOutsideOctober() {
+		household(APPLICANT_PNR, null);
+		basisInJune(APPLICANT_PNR, basis());
+		noRulesFire();
+
+		prepareJune(false);
+
+		verify(financialAidIntegrationMock).getFinancialAidBasis(MUNICIPALITY_ID, APPLICANT_PNR, "2026-04-01", "2026-06-30");
+		verify(financialAidIntegrationMock, never()).getFinancialAidBasis(eq(MUNICIPALITY_ID), eq(APPLICANT_PNR), eq("2026-06-01"), any());
+	}
+
+	/** The caseworker loses one warning, which the next daily run raises, rather than an otherwise complete calculation. */
+	@Test
+	void preparesAnywayWhenTheSeasonalReadFails() {
+		household(APPLICANT_PNR, null);
+		lenient().when(financialAidIntegrationMock.getFinancialAidBasis(MUNICIPALITY_ID, APPLICANT_PNR, "2026-08-01", "2026-10-31")).thenReturn(basis());
+		lenient().when(financialAidIntegrationMock.getFinancialAidBasis(MUNICIPALITY_ID, APPLICANT_PNR, "2026-06-01", "2026-10-31")).thenThrow(new IllegalStateException("wider read down"));
+		noRulesFire();
+
+		assertThat(prepareOctober()).isFalse();
+		assertThat(captureRequest().getSsbtekError()).isFalse();
+	}
+
+	/** Phrased as a statement about our check, never about the applicant, and never read as "this person has nothing". */
+	@Test
+	void surfacesAnUnverifiableAgencyAnswerAsUnhandled() {
+		household(APPLICANT_PNR, null);
+		basisInJune(APPLICANT_PNR, basis());
+		when(incomeRulesEvaluatorMock.evaluate(any(), any(), any())).thenReturn(new IncomeRulesResult(List.of(), List.of(), List.of(
+			new ClassifiedAgencyAnswer(new AgencyAnswer("so", "Unionens a-kassa", "okänd", false, false), "EJ_KONTROLLERBAR", "Kunde inte tolkas"),
+			new ClassifiedAgencyAnswer(new AgencyAnswer("so", null, "okänd", false, false), "EJ_KONTROLLERBAR", null),
+			new ClassifiedAgencyAnswer(new AgencyAnswer("so", "Svarande", "ok", true, true), "SVARAT", null))));
+
+		prepareJune(false);
+
+		assertThat(captureRequest().getUnhandledIncomes()).containsExactlyInAnyOrder(
+			"A-kassa Unionens a-kassa: kunde inte kontrolleras – Kunde inte tolkas",
+			"A-kassa (okänd organisation): kunde inte kontrolleras");
+	}
+
+	@Test
+	void rendersTwoSumsWhenThereIsNoComparisonPercentage() {
+		household(APPLICANT_PNR, null);
+		basisInJune(APPLICANT_PNR, basis());
+		when(incomeRulesEvaluatorMock.evaluate(any(), any(), any())).thenReturn(new IncomeRulesResult(List.of(), List.of(
+			new ChangeWarning("Bostadsbidrag", null, BigDecimal.ZERO, BigDecimal.valueOf(4500), null))));
+
+		prepareJune(false);
+
+		assertThat(captureRequest().getChangeWarnings()).containsExactly("Bostadsbidrag: 0 kr → 4500 kr");
+	}
+
+	private static Map<String, Map<String, Object>> childPension() {
+		return Map.of("fk", Map.of("formansinformation", Map.of("utbetalningsuppgift", List.of(Map.of(
+			"nettobelopp", Map.of("summa", 1200),
+			"formansfamilj", Map.of("beskrivning", "Barnpension"),
+			"datum", "2026-06-25")))));
+	}
+
+	/**
+	 * A child's incomes go through the same rules as the adults', tagged with the child, and a child not read is reported.
+	 */
+	@Test
+	@SuppressWarnings("unchecked")
+	void readsEachHouseholdChildAndTagsTheirIncomesWithTheChildsPartyId() {
+		household(APPLICANT_PNR, null,
+			new HouseholdChild().partyId("child-1").personId(CHILD_PNR),
+			new HouseholdChild().partyId("child-2"),
+			new HouseholdChild().personId("201202020004"));
+		basisInJune(APPLICANT_PNR, basis());
+		basisInJune(CHILD_PNR, childPension());
+		noRulesFire();
+
+		prepareJune(false);
+
+		final ArgumentCaptor<List<SsbtekIncome>> incomes = ArgumentCaptor.forClass(List.class);
+		verify(incomeRulesEvaluatorMock).evaluate(incomes.capture(), any(), any());
+		assertThat(incomes.getValue()).singleElement().satisfies(income -> {
+			assertThat(income.benefit()).isEqualTo("Barnpension");
+			assertThat(income.role()).isEqualTo(ApplicantRole.CHILD);
+			assertThat(income.partyId()).isEqualTo("child-1");
+		});
+		verify(financialAidIntegrationMock, never()).getFinancialAidBasis(eq(MUNICIPALITY_ID), eq("201202020004"), any(), any());
+		assertThat(captureRequest().getUnhandledIncomes()).containsExactly(IncomeBasisService.UNREADABLE_CHILDREN.formatted(1));
+	}
+
+	@Test
+	void reportsAReadFailureWhenAChildsAgencyCouldNotAnswer() {
+		household(APPLICANT_PNR, null, new HouseholdChild().partyId("child-1").personId(CHILD_PNR));
+		basisInJune(APPLICANT_PNR, basis());
+		basisInJune(CHILD_PNR, agencyError());
+
+		assertThat(prepareJune(false)).isTrue();
+		assertThat(captureRequest().getSsbtekError()).isTrue();
+		verifyNoInteractions(incomeRulesEvaluatorMock);
+	}
+
+	/** Studiehjälp is a youth's income, so the seasonal rule reads each child's wider window too. */
+	@Test
+	void readsTheWiderStudiehjalpWindowForEachChildInOctober() {
+		household(APPLICANT_PNR, null, new HouseholdChild().partyId("child-1").personId(CHILD_PNR));
+		lenient().when(financialAidIntegrationMock.getFinancialAidBasis(eq(MUNICIPALITY_ID), any(), any(), any())).thenReturn(basis());
+		noRulesFire();
+
+		prepareOctober();
+
+		verify(financialAidIntegrationMock).getFinancialAidBasis(MUNICIPALITY_ID, APPLICANT_PNR, "2026-06-01", "2026-10-31");
+		verify(financialAidIntegrationMock).getFinancialAidBasis(MUNICIPALITY_ID, CHILD_PNR, "2026-06-01", "2026-10-31");
+	}
+}

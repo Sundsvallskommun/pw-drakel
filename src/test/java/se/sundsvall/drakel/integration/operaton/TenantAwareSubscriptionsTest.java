@@ -29,6 +29,7 @@ class TenantAwareSubscriptionsTest {
 			"CheckPaymentStatusTask",
 			"CreateActualisationTask",
 			"CreateErrandNotificationTask",
+			"PrepareIncomeBasisTask",
 			"UpdateErrandTask");
 		assertThat(subscriptions).allSatisfy(subscription -> assertThat(subscription.getTenantIdIn())
 			.as("tenant filter for topic '%s'", subscription.getTopicName())

@@ -1,0 +1,103 @@
+package se.sundsvall.drakel.businesslogic.worker;
+
+import java.time.YearMonth;
+import java.util.HashMap;
+import java.util.Map;
+import org.camunda.bpm.client.spring.annotation.ExternalTaskSubscription;
+import org.camunda.bpm.client.task.ExternalTask;
+import org.camunda.bpm.client.task.ExternalTaskService;
+import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.extension.ExtendWith;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.ValueSource;
+import org.mockito.InjectMocks;
+import org.mockito.Mock;
+import org.mockito.junit.jupiter.MockitoExtension;
+import se.sundsvall.drakel.businesslogic.handler.FailureHandler;
+import se.sundsvall.drakel.exception.NonRetryableException;
+import se.sundsvall.drakel.service.IncomeBasisService;
+
+import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
+import static org.mockito.Mockito.lenient;
+import static org.mockito.Mockito.verifyNoInteractions;
+import static org.mockito.Mockito.when;
+import static se.sundsvall.drakel.Constants.PROCESS_VARIABLE_APPLICANT;
+import static se.sundsvall.drakel.Constants.PROCESS_VARIABLE_APPLICATION_MONTH;
+import static se.sundsvall.drakel.Constants.PROCESS_VARIABLE_ERRAND_ID;
+import static se.sundsvall.drakel.Constants.PROCESS_VARIABLE_MUNICIPALITY_ID;
+import static se.sundsvall.drakel.Constants.PROCESS_VARIABLE_NAMESPACE;
+
+@ExtendWith(MockitoExtension.class)
+class PrepareIncomeBasisWorkerTest {
+
+	private static final Map<String, String> VARIABLES = Map.of(
+		PROCESS_VARIABLE_MUNICIPALITY_ID, "2281",
+		PROCESS_VARIABLE_NAMESPACE, "FINANCIAL_ASSISTANCE",
+		PROCESS_VARIABLE_ERRAND_ID, "errand-id",
+		PROCESS_VARIABLE_APPLICANT, "party-id",
+		PROCESS_VARIABLE_APPLICATION_MONTH, "2026-06",
+		"fromDate", "2026-04-01",
+		"toDate", "2026-06-30");
+
+	@Mock
+	private FailureHandler failureHandlerMock;
+
+	@Mock
+	private IncomeBasisService incomeBasisServiceMock;
+
+	@Mock
+	private ExternalTask externalTaskMock;
+
+	@Mock
+	private ExternalTaskService externalTaskServiceMock;
+
+	@InjectMocks
+	private PrepareIncomeBasisWorker worker;
+
+	/** The agency data leaves as an HTTP body; the only thing the process keeps is whether it could be read. */
+	@Test
+	void writesNothingButTheSsbtekErrorFlagToTheProcess() {
+		VARIABLES.forEach((name, value) -> when(externalTaskMock.getVariable(name)).thenReturn(value));
+		when(externalTaskMock.getVariable("coApplicant")).thenReturn("co-party-id");
+		when(incomeBasisServiceMock.prepareIncomeBasis("2281", "FINANCIAL_ASSISTANCE", "errand-id", "party-id", "co-party-id", YearMonth.of(2026, 6),
+			"2026-04-01", "2026-06-30", false)).thenReturn(true);
+
+		assertThat(worker.executeBusinessLogic(externalTaskMock, externalTaskServiceMock)).isEqualTo(Map.of("ssbtekError", true));
+	}
+
+	@Test
+	void tellsTheServiceWhenTheRunIsTheLastAttempt() {
+		VARIABLES.forEach((name, value) -> when(externalTaskMock.getVariable(name)).thenReturn(value));
+		when(externalTaskMock.getVariable("coApplicant")).thenReturn(null);
+		when(failureHandlerMock.isLastAttempt(externalTaskMock)).thenReturn(true);
+		when(incomeBasisServiceMock.prepareIncomeBasis("2281", "FINANCIAL_ASSISTANCE", "errand-id", "party-id", null, YearMonth.of(2026, 6),
+			"2026-04-01", "2026-06-30", true)).thenReturn(false);
+
+		assertThat(worker.executeBusinessLogic(externalTaskMock, externalTaskServiceMock)).isEqualTo(Map.of("ssbtekError", false));
+	}
+
+	@ParameterizedTest
+	@ValueSource(strings = {
+		PROCESS_VARIABLE_MUNICIPALITY_ID, PROCESS_VARIABLE_NAMESPACE, PROCESS_VARIABLE_ERRAND_ID, PROCESS_VARIABLE_APPLICANT, PROCESS_VARIABLE_APPLICATION_MONTH,
+		"fromDate", "toDate"
+	})
+	void raisesAnIncidentWithoutReadingAnythingWhenAVariableIsMissing(final String missing) {
+		final var present = new HashMap<>(VARIABLES);
+		present.remove(missing);
+		present.forEach((name, value) -> lenient().when(externalTaskMock.getVariable(name)).thenReturn(value));
+
+		assertThatThrownBy(() -> worker.executeBusinessLogic(externalTaskMock, externalTaskServiceMock))
+			.isInstanceOf(NonRetryableException.class)
+			.hasMessage("Process variable '%s' is missing".formatted(missing));
+		verifyNoInteractions(incomeBasisServiceMock);
+	}
+
+	@Test
+	void subscribesToItsOwnTopicWithTheLockThatCoversTheTimeouts() {
+		final var subscription = PrepareIncomeBasisWorker.class.getAnnotation(ExternalTaskSubscription.class);
+
+		assertThat(subscription.topicName()).isEqualTo("PrepareIncomeBasisTask");
+		assertThat(subscription.lockDuration()).isEqualTo(AbstractTaskWorker.LOCK_DURATION_COVERING_TIMEOUTS_IN_MILLISECONDS);
+	}
+}

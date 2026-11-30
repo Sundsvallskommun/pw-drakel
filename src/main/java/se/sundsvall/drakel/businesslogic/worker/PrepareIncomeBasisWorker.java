@@ -1,0 +1,57 @@
+package se.sundsvall.drakel.businesslogic.worker;
+
+import java.time.YearMonth;
+import java.util.Map;
+import org.camunda.bpm.client.spring.annotation.ExternalTaskSubscription;
+import org.camunda.bpm.client.task.ExternalTask;
+import org.camunda.bpm.client.task.ExternalTaskService;
+import org.springframework.stereotype.Component;
+import se.sundsvall.drakel.businesslogic.handler.FailureHandler;
+import se.sundsvall.drakel.service.IncomeBasisService;
+
+import static se.sundsvall.dept44.util.LogUtils.sanitizeForLogging;
+import static se.sundsvall.drakel.Constants.PROCESS_VARIABLE_APPLICANT;
+import static se.sundsvall.drakel.Constants.PROCESS_VARIABLE_APPLICATION_MONTH;
+import static se.sundsvall.drakel.Constants.PROCESS_VARIABLE_ERRAND_ID;
+import static se.sundsvall.drakel.Constants.PROCESS_VARIABLE_MUNICIPALITY_ID;
+import static se.sundsvall.drakel.Constants.PROCESS_VARIABLE_NAMESPACE;
+
+/**
+ * Prepares the income basis of a renewal. Writes no agency data to the process: only ssbtekError, which the daily loop
+ * branches on, since the engine cannot store the data and should not keep it.
+ */
+@Component
+@ExternalTaskSubscription(topicName = "PrepareIncomeBasisTask", lockDuration = AbstractTaskWorker.LOCK_DURATION_COVERING_TIMEOUTS_IN_MILLISECONDS)
+public class PrepareIncomeBasisWorker extends AbstractTaskWorker {
+
+	static final String PROCESS_VARIABLE_CO_APPLICANT = "coApplicant";
+	static final String PROCESS_VARIABLE_FROM_DATE = "fromDate";
+	static final String PROCESS_VARIABLE_TO_DATE = "toDate";
+	static final String PROCESS_VARIABLE_SSBTEK_ERROR = "ssbtekError";
+
+	private final IncomeBasisService incomeBasisService;
+
+	PrepareIncomeBasisWorker(final FailureHandler failureHandler, final IncomeBasisService incomeBasisService) {
+		super(failureHandler);
+		this.incomeBasisService = incomeBasisService;
+	}
+
+	@Override
+	protected Map<String, Object> executeBusinessLogic(final ExternalTask externalTask, final ExternalTaskService externalTaskService) {
+		final var errandId = getRequiredVariable(externalTask, PROCESS_VARIABLE_ERRAND_ID);
+		final var ssbtekError = incomeBasisService.prepareIncomeBasis(
+			getRequiredVariable(externalTask, PROCESS_VARIABLE_MUNICIPALITY_ID),
+			getRequiredVariable(externalTask, PROCESS_VARIABLE_NAMESPACE),
+			errandId,
+			getRequiredVariable(externalTask, PROCESS_VARIABLE_APPLICANT),
+			externalTask.getVariable(PROCESS_VARIABLE_CO_APPLICANT),
+			YearMonth.parse(getRequiredVariable(externalTask, PROCESS_VARIABLE_APPLICATION_MONTH)),
+			getRequiredVariable(externalTask, PROCESS_VARIABLE_FROM_DATE),
+			getRequiredVariable(externalTask, PROCESS_VARIABLE_TO_DATE),
+			failureHandler.isLastAttempt(externalTask));
+
+		logInfo("Income basis of errand {} prepared (SSBTEK error: {})", sanitizeForLogging(errandId), ssbtekError);
+
+		return Map.of(PROCESS_VARIABLE_SSBTEK_ERROR, ssbtekError);
+	}
+}
