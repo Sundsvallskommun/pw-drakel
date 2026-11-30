@@ -1,12 +1,14 @@
 package se.sundsvall.drakel.businesslogic.worker;
 
 import java.util.Map;
+import java.util.Optional;
 import org.camunda.bpm.client.exception.NotFoundException;
 import org.camunda.bpm.client.task.ExternalTask;
 import org.camunda.bpm.client.task.ExternalTaskHandler;
 import org.camunda.bpm.client.task.ExternalTaskService;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
+import org.springframework.util.StringUtils;
 import se.sundsvall.dept44.requestid.RequestId;
 import se.sundsvall.drakel.businesslogic.handler.FailureHandler;
 import se.sundsvall.drakel.exception.NonRetryableException;
@@ -89,5 +91,25 @@ public abstract class AbstractTaskWorker implements ExternalTaskHandler {
 
 	protected String getErrandId(final ExternalTask externalTask) {
 		return externalTask.getVariable(PROCESS_VARIABLE_ERRAND_ID);
+	}
+
+	/** A variable the model does not map, or maps to something else than a string, is wrong on every retry. */
+	protected String getRequiredVariable(final ExternalTask externalTask, final String name) {
+		final Object value = externalTask.getVariable(name);
+		if (value == null) {
+			throw new NonRetryableException("Process variable '%s' is missing".formatted(name));
+		}
+		if (!(value instanceof final String text)) {
+			throw new NonRetryableException("Process variable '%s' is not a string".formatted(name));
+		}
+		return text;
+	}
+
+	/** The errand of a step that maps no errandId is the process's business key. */
+	protected String getErrandIdOrBusinessKey(final ExternalTask externalTask) {
+		return Optional.ofNullable(getErrandId(externalTask))
+			.or(() -> Optional.ofNullable(externalTask.getBusinessKey()))
+			.filter(StringUtils::hasText)
+			.orElseThrow(() -> new NonRetryableException("Process variable '%s' is missing and the process has no business key".formatted(PROCESS_VARIABLE_ERRAND_ID)));
 	}
 }

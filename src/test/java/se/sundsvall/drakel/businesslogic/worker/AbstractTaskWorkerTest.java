@@ -20,6 +20,7 @@ import se.sundsvall.drakel.exception.StepSkippedException;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatNoException;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.doThrow;
 import static org.mockito.Mockito.never;
@@ -182,5 +183,51 @@ class AbstractTaskWorkerTest {
 		verify(externalTaskServiceMock, never()).complete(any(), any());
 		verify(failureHandlerMock, never()).handleException(any(), any(), any());
 		verify(failureHandlerMock, never()).handleIncident(any(), any(), any());
+	}
+
+	@Test
+	void getRequiredVariableAnswersTheValue() {
+		when(externalTaskMock.getVariable("applicant")).thenReturn("party-id");
+
+		assertThat(worker.getRequiredVariable(externalTaskMock, "applicant")).isEqualTo("party-id");
+	}
+
+	@Test
+	void getRequiredVariableRaisesAnIncidentForAMissingVariable() {
+		assertThatThrownBy(() -> worker.getRequiredVariable(externalTaskMock, "applicant"))
+			.isInstanceOf(NonRetryableException.class)
+			.hasMessage("Process variable 'applicant' is missing");
+	}
+
+	@Test
+	void getRequiredVariableRaisesAnIncidentForAVariableThatIsNotAString() {
+		when(externalTaskMock.getVariable("applicant")).thenReturn(42);
+
+		assertThatThrownBy(() -> worker.getRequiredVariable(externalTaskMock, "applicant"))
+			.isInstanceOf(NonRetryableException.class)
+			.hasMessage("Process variable 'applicant' is not a string");
+	}
+
+	@Test
+	void getErrandIdOrBusinessKeyPrefersTheVariable() {
+		when(externalTaskMock.getVariable(Constants.PROCESS_VARIABLE_ERRAND_ID)).thenReturn("errand-id");
+
+		assertThat(worker.getErrandIdOrBusinessKey(externalTaskMock)).isEqualTo("errand-id");
+	}
+
+	@Test
+	void getErrandIdOrBusinessKeyFallsBackOnTheBusinessKey() {
+		when(externalTaskMock.getBusinessKey()).thenReturn("business-key");
+
+		assertThat(worker.getErrandIdOrBusinessKey(externalTaskMock)).isEqualTo("business-key");
+	}
+
+	@Test
+	void getErrandIdOrBusinessKeyRaisesAnIncidentWithNeither() {
+		when(externalTaskMock.getBusinessKey()).thenReturn(" ");
+
+		assertThatThrownBy(() -> worker.getErrandIdOrBusinessKey(externalTaskMock))
+			.isInstanceOf(NonRetryableException.class)
+			.hasMessage("Process variable 'errandId' is missing and the process has no business key");
 	}
 }
