@@ -24,7 +24,11 @@ import se.sundsvall.drakel.exception.StepSkippedException;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.tuple;
 import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.anyInt;
+import static org.mockito.ArgumentMatchers.anyLong;
 import static org.mockito.ArgumentMatchers.anyMap;
+import static org.mockito.ArgumentMatchers.anyString;
+import static org.mockito.ArgumentMatchers.isNull;
 import static org.mockito.Mockito.doThrow;
 import static org.mockito.Mockito.lenient;
 import static org.mockito.Mockito.verify;
@@ -183,5 +187,47 @@ class AbstractTaskWorkerFailureTest {
 			.extracting(ILoggingEvent::getLevel, ILoggingEvent::getFormattedMessage)
 			.containsExactly(tuple(Level.INFO, "Task task-1 of process instance process-instance-1 is gone, it was cancelled or taken by another worker"));
 		assertThat(failureHandlerLog.list).isEmpty();
+	}
+
+	@Test
+	void taskGoneWhenReportingFailureIsLoggedAndNothingElseHappens() {
+		when(externalTask.getRetries()).thenReturn(3);
+		doThrow(new NotFoundException("gone", null)).when(externalTaskService).handleFailure(anyString(), anyString(), isNull(), anyInt(), anyLong());
+
+		new TestWorker(throwing(new IllegalStateException("careM is down"))).execute(externalTask, externalTaskService);
+
+		verify(externalTaskService).handleFailure(TASK_ID, "careM is down. Attempt 3 of 5, x-request-id req-1", null, 2, RETRY_TIMEOUT);
+		verifyNoMoreInteractions(externalTaskService);
+		assertTaskGoneLogged();
+	}
+
+	@Test
+	void taskGoneWhenReportingIncidentIsLoggedAndNothingElseHappens() {
+		when(externalTask.getRetries()).thenReturn(3);
+		doThrow(new NotFoundException("gone", null)).when(externalTaskService).handleFailure(anyString(), anyString(), isNull(), anyInt(), anyLong());
+
+		new TestWorker(throwing(new NonRetryableException("errandId is missing"))).execute(externalTask, externalTaskService);
+
+		verify(externalTaskService).handleFailure(TASK_ID, "errandId is missing. Attempt 3, not retried, x-request-id req-1", null, 0, RETRY_TIMEOUT);
+		verifyNoMoreInteractions(externalTaskService);
+		assertTaskGoneLogged();
+		assertThat(errorsFromFailureHandler()).isEmpty();
+	}
+
+	@Test
+	void taskGoneWhenReportingSkippedStepIsLoggedAndNothingElseHappens() {
+		doThrow(new NotFoundException("gone", null)).when(externalTaskService).handleBpmnError(any(ExternalTask.class), anyString(), anyString());
+
+		new TestWorker(throwing(new StepSkippedException("nothing to check this month"))).execute(externalTask, externalTaskService);
+
+		verify(externalTaskService).handleBpmnError(externalTask, "step_skipped", "nothing to check this month");
+		verifyNoMoreInteractions(externalTaskService);
+		assertTaskGoneLogged();
+	}
+
+	private void assertTaskGoneLogged() {
+		assertThat(workerLog.list)
+			.extracting(ILoggingEvent::getLevel, ILoggingEvent::getFormattedMessage)
+			.containsExactly(tuple(Level.INFO, "Task task-1 of process instance process-instance-1 is gone, it was cancelled or taken by another worker"));
 	}
 }

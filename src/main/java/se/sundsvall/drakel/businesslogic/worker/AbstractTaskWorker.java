@@ -30,17 +30,25 @@ public abstract class AbstractTaskWorker implements ExternalTaskHandler {
 	public void execute(final ExternalTask externalTask, final ExternalTaskService externalTaskService) {
 		RequestId.init(externalTask.getVariable(PROCESS_VARIABLE_REQUEST_ID));
 		try {
-			externalTaskService.complete(externalTask, executeBusinessLogic(externalTask, externalTaskService));
+			runAndTellEngine(externalTask, externalTaskService);
 		} catch (final NotFoundException e) {
 			logger.info("Task {} of process instance {} is gone, it was cancelled or taken by another worker", externalTask.getId(), externalTask.getProcessInstanceId());
+		} finally {
+			RequestId.reset();
+		}
+	}
+
+	private void runAndTellEngine(final ExternalTask externalTask, final ExternalTaskService externalTaskService) {
+		try {
+			externalTaskService.complete(externalTask, executeBusinessLogic(externalTask, externalTaskService));
+		} catch (final NotFoundException e) {
+			throw e;
 		} catch (final StepSkippedException e) {
 			failureHandler.handleSkipped(externalTaskService, externalTask, e.getMessage());
 		} catch (final NonRetryableException e) {
 			failureHandler.handleIncident(externalTaskService, externalTask, e.getMessage());
 		} catch (final Exception e) {
 			failureHandler.handleException(externalTaskService, externalTask, e.getMessage());
-		} finally {
-			RequestId.reset();
 		}
 	}
 }
