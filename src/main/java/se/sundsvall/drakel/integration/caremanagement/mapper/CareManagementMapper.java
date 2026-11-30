@@ -6,7 +6,6 @@ import generated.se.sundsvall.caremanagement.PatchErrand;
 import generated.se.sundsvall.caremanagement.PaymentStatusRequest;
 import java.util.Map;
 import java.util.Optional;
-import java.util.function.Consumer;
 import se.sundsvall.drakel.exception.NonRetryableException;
 
 public final class CareManagementMapper {
@@ -26,14 +25,13 @@ public final class CareManagementMapper {
 
 	/** The fields care-management lets a patch change, each taken from the process variable of the same name when set. */
 	public static PatchErrand toPatchErrand(final Map<String, Object> variables) {
-		final var patchErrand = new PatchErrand();
-		setFromVariable(variables, VARIABLE_TITLE, patchErrand::setTitle);
-		setFromVariable(variables, VARIABLE_STATUS, patchErrand::setStatus);
-		setFromVariable(variables, VARIABLE_DESCRIPTION, patchErrand::setDescription);
-		setFromVariable(variables, VARIABLE_PRIORITY, patchErrand::setPriority);
-		setFromVariable(variables, VARIABLE_REPORTER_USER_ID, patchErrand::setReporterUserId);
-		setFromVariable(variables, VARIABLE_ASSIGNED_USER_ID, patchErrand::setAssignedUserId);
-		return patchErrand;
+		return new PatchErrand()
+			.title(toText(variables, VARIABLE_TITLE))
+			.status(toText(variables, VARIABLE_STATUS))
+			.description(toText(variables, VARIABLE_DESCRIPTION))
+			.priority(toText(variables, VARIABLE_PRIORITY))
+			.reporterUserId(toText(variables, VARIABLE_REPORTER_USER_ID))
+			.assignedUserId(toText(variables, VARIABLE_ASSIGNED_USER_ID));
 	}
 
 	public static ActualisationRequest toActualisationRequest(final String errandId, final String applicant, final String applicationMonth) {
@@ -69,13 +67,12 @@ public final class CareManagementMapper {
 		}
 	}
 
-	// A value of the wrong type comes from the model, so no retry can fix it.
-	private static void setFromVariable(final Map<String, Object> variables, final String name, final Consumer<String> setter) {
-		Optional.ofNullable(variables.get(name)).ifPresent(value -> {
-			if (!(value instanceof final String text)) {
-				throw new NonRetryableException("Process variable '%s' is not a string".formatted(name));
-			}
-			setter.accept(text);
-		});
+	/** Null for a variable the step does not set. A value of another type comes from the model, so no retry can fix it. */
+	private static String toText(final Map<String, Object> variables, final String name) {
+		final var value = variables.get(name);
+		if (value == null || value instanceof String) {
+			return (String) value;
+		}
+		throw new NonRetryableException("Process variable '%s' is not a string".formatted(name));
 	}
 }
