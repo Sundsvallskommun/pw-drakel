@@ -27,7 +27,7 @@ public class FailureHandler {
 	private static final Logger LOG = LoggerFactory.getLogger(FailureHandler.class);
 
 	private static final String RETRIED_FAILURE = "%s. Attempt %d of %d, x-request-id %s";
-	private static final String UNRETRIED_FAILURE = "%s. Attempt %d, not retried, x-request-id %s";
+	private static final String NOT_RETRIED_FAILURE = "%s. Attempt %d, not retried, x-request-id %s";
 
 	private final int maxRetries;
 
@@ -88,7 +88,7 @@ public class FailureHandler {
 		if (retryable) {
 			return RETRIED_FAILURE.formatted(description, attemptOf(externalTask), maxRetries + 1, RequestId.get());
 		}
-		return UNRETRIED_FAILURE.formatted(description, attemptOf(externalTask), RequestId.get());
+		return NOT_RETRIED_FAILURE.formatted(description, attemptOf(externalTask), RequestId.get());
 	}
 
 	/**
