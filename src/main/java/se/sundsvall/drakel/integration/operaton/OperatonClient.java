@@ -2,8 +2,13 @@ package se.sundsvall.drakel.integration.operaton;
 
 import feign.form.FormData;
 import generated.se.sundsvall.operaton.DeploymentWithDefinitionsDto;
+import generated.se.sundsvall.operaton.EvaluateDecisionDto;
+import generated.se.sundsvall.operaton.VariableValueDto;
 import io.github.resilience4j.circuitbreaker.annotation.CircuitBreaker;
 import java.time.OffsetDateTime;
+import java.util.List;
+import java.util.Map;
+import java.util.Optional;
 import org.springframework.cloud.openfeign.FeignClient;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
@@ -20,6 +25,10 @@ import static se.sundsvall.drakel.integration.operaton.configuration.OperatonCon
 	dismiss404 = true)
 @CircuitBreaker(name = CLIENT_ID)
 public interface OperatonClient {
+
+	/** Empty when the tenant has no decision with the key, which is what dismiss404 turns the 404 into. */
+	@PostMapping(path = "decision-definition/key/{key}/tenant-id/{tenantId}/evaluate", produces = APPLICATION_JSON_VALUE, consumes = APPLICATION_JSON_VALUE)
+	Optional<List<Map<String, VariableValueDto>>> evaluateDecision(@PathVariable String key, @PathVariable String tenantId, EvaluateDecisionDto evaluateDecisionDto);
 
 	@PostMapping(path = "deployment/create", produces = APPLICATION_JSON_VALUE, consumes = MULTIPART_FORM_DATA_VALUE)
 	DeploymentWithDefinitionsDto deploy(
