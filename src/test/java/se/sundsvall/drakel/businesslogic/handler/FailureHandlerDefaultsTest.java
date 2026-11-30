@@ -13,6 +13,7 @@ import se.sundsvall.drakel.Application;
 
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.verifyNoMoreInteractions;
 import static org.mockito.Mockito.when;
 
 @SpringBootTest(classes = Application.class)
@@ -44,5 +45,6 @@ class FailureHandlerDefaultsTest {
 		failureHandler.handleException(externalTaskService, externalTask, "boom");
 
 		verify(externalTaskService).handleFailure("task-1", "boom. Attempt 1 of 3, x-request-id req-1", null, 2, 10000L);
+		verifyNoMoreInteractions(externalTaskService);
 	}
 }

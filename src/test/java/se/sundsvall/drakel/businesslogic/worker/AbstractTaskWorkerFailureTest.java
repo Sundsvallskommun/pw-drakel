@@ -136,6 +136,7 @@ class AbstractTaskWorkerFailureTest {
 		new TestWorker(throwing(new IllegalArgumentException("party not found"))).execute(externalTask, externalTaskService);
 
 		verify(externalTaskService).handleFailure(TASK_ID, "party not found. Attempt 3 of 5, x-request-id req-1", null, 2, RETRY_TIMEOUT);
+		verifyNoMoreInteractions(externalTaskService);
 	}
 
 	@Test

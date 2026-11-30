@@ -13,6 +13,7 @@ import se.sundsvall.dept44.requestid.RequestId;
 import se.sundsvall.drakel.businesslogic.handler.FailureHandler;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.verifyNoMoreInteractions;
 import static org.mockito.Mockito.when;
@@ -72,6 +73,8 @@ class AbstractTaskWorkerTest {
 		}).execute(externalTask, externalTaskService);
 
 		assertThat(requestIdDuringRun).hasValue("the-request-id");
+		verify(externalTaskService).complete(externalTask, Map.of());
+		verifyNoMoreInteractions(externalTaskService);
 	}
 
 	@Test
@@ -85,6 +88,8 @@ class AbstractTaskWorkerTest {
 		}).execute(externalTask, externalTaskService);
 
 		assertThat(requestIdDuringRun.get()).matches(UUID_PATTERN);
+		verify(externalTaskService).complete(externalTask, Map.of());
+		verifyNoMoreInteractions(externalTaskService);
 	}
 
 	@Test
@@ -94,6 +99,8 @@ class AbstractTaskWorkerTest {
 		new TestWorker(task -> Map.of()).execute(externalTask, externalTaskService);
 
 		assertThat(RequestId.get()).isNull();
+		verify(externalTaskService).complete(externalTask, Map.of());
+		verifyNoMoreInteractions(externalTaskService);
 	}
 
 	@Test
@@ -112,5 +119,7 @@ class AbstractTaskWorkerTest {
 
 		assertThat(first.get()).matches(UUID_PATTERN);
 		assertThat(second.get()).matches(UUID_PATTERN).isNotEqualTo(first.get());
+		verify(externalTaskService, times(2)).complete(externalTask, Map.of());
+		verifyNoMoreInteractions(externalTaskService);
 	}
 }

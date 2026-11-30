@@ -12,9 +12,6 @@ import se.sundsvall.drakel.Application;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
-/**
- * The values application.yaml gives the client when nothing overrides them.
- */
 @SpringBootTest(classes = Application.class)
 @ActiveProfiles("junit")
 class DefaultClientConfigurationTest {
