@@ -1,20 +1,30 @@
 package se.sundsvall.drakel.integration.caremanagement;
 
+import generated.se.sundsvall.caremanagement.ActualisationRequest;
+import generated.se.sundsvall.caremanagement.ActualisationResponse;
+import generated.se.sundsvall.caremanagement.Errand;
+import generated.se.sundsvall.caremanagement.Notification;
 import generated.se.sundsvall.caremanagement.PatchErrand;
+import generated.se.sundsvall.caremanagement.PaymentStatusRequest;
+import generated.se.sundsvall.caremanagement.PaymentStatusResponse;
 import java.util.UUID;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
+import org.springframework.http.ResponseEntity;
 import se.sundsvall.dept44.exception.ClientProblem;
 import se.sundsvall.dept44.exception.ServerProblem;
+import se.sundsvall.dept44.problem.ThrowableProblem;
 import se.sundsvall.drakel.exception.NonRetryableException;
 
+import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.Mockito.doThrow;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.verifyNoMoreInteractions;
+import static org.mockito.Mockito.when;
 import static org.springframework.http.HttpStatus.BAD_GATEWAY;
 
 @ExtendWith(MockitoExtension.class)
@@ -23,6 +33,8 @@ class CareManagementIntegrationTest {
 	private static final String MUNICIPALITY_ID = "2281";
 	private static final String NAMESPACE = "FINANCIAL_ASSISTANCE";
 	private static final String ERRAND_ID = UUID.randomUUID().toString();
+	private static final ClientProblem NOT_FOUND = new ClientProblem(BAD_GATEWAY,
+		"care-management error: {detail=Errand for 199001012385 not found, status=404 Not Found, title=Not Found}");
 
 	@Mock
 	private CareManagementClient careManagementClientMock;
@@ -44,15 +56,13 @@ class CareManagementIntegrationTest {
 	@Test
 	void updateErrandRaisesAnIncidentWhenCareManagementRefusesIt() {
 		final var patchErrand = new PatchErrand().status("GRANTED");
-		final var refusal = new ClientProblem(BAD_GATEWAY,
-			"care-management error: {detail=Errand for 199001012385 not found, status=404 Not Found, title=Not Found}");
-		doThrow(refusal).when(careManagementClientMock).updateErrand(MUNICIPALITY_ID, NAMESPACE, ERRAND_ID, patchErrand);
+		doThrow(NOT_FOUND).when(careManagementClientMock).updateErrand(MUNICIPALITY_ID, NAMESPACE, ERRAND_ID, patchErrand);
 
 		assertThatThrownBy(() -> careManagementIntegration.updateErrand(MUNICIPALITY_ID, NAMESPACE, ERRAND_ID, patchErrand))
 			.isInstanceOf(NonRetryableException.class)
 			.hasMessage("Care management refused the update of errand '%s': ClientProblem 502 from care-management (remote 404 Not Found)".formatted(ERRAND_ID))
 			.hasMessageNotContaining("199001012385")
-			.hasCause(refusal);
+			.hasCause(NOT_FOUND);
 	}
 
 	@Test
@@ -63,5 +73,104 @@ class CareManagementIntegrationTest {
 
 		assertThatThrownBy(() -> careManagementIntegration.updateErrand(MUNICIPALITY_ID, NAMESPACE, ERRAND_ID, patchErrand))
 			.isSameAs(serverError);
+	}
+
+	@Test
+	void getErrandAnswersTheErrand() {
+		final var errand = new Errand().assignedUserId("caseworker");
+		when(careManagementClientMock.getErrand(MUNICIPALITY_ID, NAMESPACE, ERRAND_ID)).thenReturn(ResponseEntity.ok(errand));
+
+		assertThat(careManagementIntegration.getErrand(MUNICIPALITY_ID, NAMESPACE, ERRAND_ID)).isSameAs(errand);
+	}
+
+	@Test
+	void getErrandWithoutContentIsAGatewayFaultToBeRetried() {
+		when(careManagementClientMock.getErrand(MUNICIPALITY_ID, NAMESPACE, ERRAND_ID)).thenReturn(ResponseEntity.ok().build());
+
+		assertThatThrownBy(() -> careManagementIntegration.getErrand(MUNICIPALITY_ID, NAMESPACE, ERRAND_ID))
+			.isInstanceOf(ThrowableProblem.class)
+			.hasMessageContaining("Errand '%s' came back without content".formatted(ERRAND_ID));
+	}
+
+	@Test
+	void getErrandRaisesAnIncidentWhenCareManagementRefusesIt() {
+		when(careManagementClientMock.getErrand(MUNICIPALITY_ID, NAMESPACE, ERRAND_ID)).thenThrow(NOT_FOUND);
+
+		assertThatThrownBy(() -> careManagementIntegration.getErrand(MUNICIPALITY_ID, NAMESPACE, ERRAND_ID))
+			.isInstanceOf(NonRetryableException.class)
+			.hasMessageStartingWith("Care management refused the read of errand '%s'".formatted(ERRAND_ID))
+			.hasMessageNotContaining("199001012385");
+	}
+
+	@Test
+	void createNotificationSendsTheNotification() {
+		final var notification = new Notification().ownerId("caseworker");
+
+		careManagementIntegration.createNotification(MUNICIPALITY_ID, NAMESPACE, ERRAND_ID, notification);
+
+		verify(careManagementClientMock).createNotification(MUNICIPALITY_ID, NAMESPACE, ERRAND_ID, notification);
+	}
+
+	@Test
+	void createNotificationRaisesAnIncidentWhenCareManagementRefusesIt() {
+		final var notification = new Notification().ownerId("caseworker");
+		when(careManagementClientMock.createNotification(MUNICIPALITY_ID, NAMESPACE, ERRAND_ID, notification)).thenThrow(NOT_FOUND);
+
+		assertThatThrownBy(() -> careManagementIntegration.createNotification(MUNICIPALITY_ID, NAMESPACE, ERRAND_ID, notification))
+			.isInstanceOf(NonRetryableException.class)
+			.hasMessageStartingWith("Care management refused the notification on errand '%s'".formatted(ERRAND_ID));
+	}
+
+	@Test
+	void createActualisationAnswersTheActualisationId() {
+		final var request = new ActualisationRequest().errandId(ERRAND_ID);
+		when(careManagementClientMock.createActualisation(MUNICIPALITY_ID, NAMESPACE, request)).thenReturn(ResponseEntity.ok(new ActualisationResponse().actualisationId(4711)));
+
+		assertThat(careManagementIntegration.createActualisation(MUNICIPALITY_ID, NAMESPACE, request)).contains(4711);
+	}
+
+	@Test
+	void createActualisationAnswersNothingWithoutABody() {
+		final var request = new ActualisationRequest().errandId(ERRAND_ID);
+		when(careManagementClientMock.createActualisation(MUNICIPALITY_ID, NAMESPACE, request)).thenReturn(ResponseEntity.ok().build());
+
+		assertThat(careManagementIntegration.createActualisation(MUNICIPALITY_ID, NAMESPACE, request)).isEmpty();
+	}
+
+	@Test
+	void createActualisationRaisesAnIncidentWhenCareManagementRefusesIt() {
+		final var request = new ActualisationRequest().errandId(ERRAND_ID);
+		when(careManagementClientMock.createActualisation(MUNICIPALITY_ID, NAMESPACE, request)).thenThrow(NOT_FOUND);
+
+		assertThatThrownBy(() -> careManagementIntegration.createActualisation(MUNICIPALITY_ID, NAMESPACE, request))
+			.isInstanceOf(NonRetryableException.class)
+			.hasMessageStartingWith("Care management refused the actualisation for errand '%s'".formatted(ERRAND_ID));
+	}
+
+	@Test
+	void checkPaymentStatusAnswersTheStatus() {
+		final var request = new PaymentStatusRequest().errandId(ERRAND_ID);
+		final var status = new PaymentStatusResponse().effectuated(true);
+		when(careManagementClientMock.checkPaymentStatus(MUNICIPALITY_ID, NAMESPACE, request)).thenReturn(ResponseEntity.ok(status));
+
+		assertThat(careManagementIntegration.checkPaymentStatus(MUNICIPALITY_ID, NAMESPACE, request)).contains(status);
+	}
+
+	@Test
+	void checkPaymentStatusAnswersNothingWithoutABody() {
+		final var request = new PaymentStatusRequest().errandId(ERRAND_ID);
+		when(careManagementClientMock.checkPaymentStatus(MUNICIPALITY_ID, NAMESPACE, request)).thenReturn(ResponseEntity.ok().build());
+
+		assertThat(careManagementIntegration.checkPaymentStatus(MUNICIPALITY_ID, NAMESPACE, request)).isEmpty();
+	}
+
+	@Test
+	void checkPaymentStatusRaisesAnIncidentWhenCareManagementRefusesIt() {
+		final var request = new PaymentStatusRequest().errandId(ERRAND_ID);
+		when(careManagementClientMock.checkPaymentStatus(MUNICIPALITY_ID, NAMESPACE, request)).thenThrow(NOT_FOUND);
+
+		assertThatThrownBy(() -> careManagementIntegration.checkPaymentStatus(MUNICIPALITY_ID, NAMESPACE, request))
+			.isInstanceOf(NonRetryableException.class)
+			.hasMessageStartingWith("Care management refused the payment status of errand '%s'".formatted(ERRAND_ID));
 	}
 }

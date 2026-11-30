@@ -1,6 +1,9 @@
 package se.sundsvall.drakel.integration.caremanagement.mapper;
 
+import generated.se.sundsvall.caremanagement.ActualisationRequest;
+import generated.se.sundsvall.caremanagement.Notification;
 import generated.se.sundsvall.caremanagement.PatchErrand;
+import generated.se.sundsvall.caremanagement.PaymentStatusRequest;
 import java.util.Map;
 import java.util.Optional;
 import java.util.function.Consumer;
@@ -14,6 +17,10 @@ public final class CareManagementMapper {
 	static final String VARIABLE_PRIORITY = "priority";
 	static final String VARIABLE_REPORTER_USER_ID = "reporterUserId";
 	static final String VARIABLE_ASSIGNED_USER_ID = "assignedUserId";
+	static final String VARIABLE_NOTIFICATION_SUB_TYPE = "notificationSubType";
+
+	// Shown in Draken as the sender of the notification, as when api-service-operaton raised it.
+	static final String NOTIFICATION_CREATED_BY = "Rakel";
 
 	private CareManagementMapper() {}
 
@@ -27,6 +34,39 @@ public final class CareManagementMapper {
 		setFromVariable(variables, VARIABLE_REPORTER_USER_ID, patchErrand::setReporterUserId);
 		setFromVariable(variables, VARIABLE_ASSIGNED_USER_ID, patchErrand::setAssignedUserId);
 		return patchErrand;
+	}
+
+	public static ActualisationRequest toActualisationRequest(final String errandId, final String applicant, final String applicationMonth) {
+		return new ActualisationRequest()
+			.errandId(errandId)
+			.applicant(applicant)
+			.applicationMonth(applicationMonth);
+	}
+
+	public static PaymentStatusRequest toPaymentStatusRequest(final String errandId, final String applicant, final String applicationMonth) {
+		return new PaymentStatusRequest()
+			.errandId(errandId)
+			.applicant(applicant)
+			.applicationMonth(applicationMonth);
+	}
+
+	/** A subtype care-management does not know comes from the model, so no retry can fix it. Without one it is SYSTEM. */
+	public static Notification toNotification(final String ownerId, final String description, final String content, final String subType) {
+		return new Notification()
+			.ownerId(ownerId)
+			.createdBy(NOTIFICATION_CREATED_BY)
+			.type(Notification.TypeEnum.CREATE)
+			.subType(Optional.ofNullable(subType).map(CareManagementMapper::toSubType).orElse(Notification.SubTypeEnum.SYSTEM))
+			.description(description)
+			.content(content);
+	}
+
+	private static Notification.SubTypeEnum toSubType(final String subType) {
+		try {
+			return Notification.SubTypeEnum.fromValue(subType);
+		} catch (final IllegalArgumentException e) {
+			throw new NonRetryableException("Process variable '%s' is not a notification subtype: %s".formatted(VARIABLE_NOTIFICATION_SUB_TYPE, subType), e);
+		}
 	}
 
 	// A value of the wrong type comes from the model, so no retry can fix it.

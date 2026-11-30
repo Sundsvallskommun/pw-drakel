@@ -1,6 +1,9 @@
 package se.sundsvall.drakel.integration.caremanagement.mapper;
 
+import generated.se.sundsvall.caremanagement.ActualisationRequest;
+import generated.se.sundsvall.caremanagement.Notification;
 import generated.se.sundsvall.caremanagement.PatchErrand;
+import generated.se.sundsvall.caremanagement.PaymentStatusRequest;
 import java.util.Map;
 import org.junit.jupiter.api.Test;
 import se.sundsvall.drakel.exception.NonRetryableException;
@@ -51,5 +54,43 @@ class CareManagementMapperTest {
 		assertThatThrownBy(() -> CareManagementMapper.toPatchErrand(variables))
 			.isInstanceOf(NonRetryableException.class)
 			.hasMessage("Process variable 'status' is not a string");
+	}
+
+	@Test
+	void toActualisationRequestNamesTheErrandSoCareManagementCreatesNoSecond() {
+		assertThat(CareManagementMapper.toActualisationRequest("errand-id", "party-id", "2026-11"))
+			.isEqualTo(new ActualisationRequest().errandId("errand-id").applicant("party-id").applicationMonth("2026-11"));
+	}
+
+	@Test
+	void toPaymentStatusRequest() {
+		assertThat(CareManagementMapper.toPaymentStatusRequest("errand-id", "party-id", "2026-11"))
+			.isEqualTo(new PaymentStatusRequest().errandId("errand-id").applicant("party-id").applicationMonth("2026-11"));
+	}
+
+	@Test
+	void toNotificationIsRaisedByRakelForTheOwner() {
+		assertThat(CareManagementMapper.toNotification("caseworker", "Utbetalning dröjer", "Kontrollera utbetalningen", "ERRAND"))
+			.isEqualTo(new Notification()
+				.ownerId("caseworker")
+				.createdBy("Rakel")
+				.type(Notification.TypeEnum.CREATE)
+				.subType(Notification.SubTypeEnum.ERRAND)
+				.description("Utbetalning dröjer")
+				.content("Kontrollera utbetalningen"));
+	}
+
+	@Test
+	void toNotificationIsASystemNotificationWithoutASubtype() {
+		assertThat(CareManagementMapper.toNotification("caseworker", "Utbetalning dröjer", null, null))
+			.extracting(Notification::getSubType, Notification::getContent)
+			.containsExactly(Notification.SubTypeEnum.SYSTEM, null);
+	}
+
+	@Test
+	void toNotificationRefusesASubtypeCareManagementDoesNotKnow() {
+		assertThatThrownBy(() -> CareManagementMapper.toNotification("caseworker", "Utbetalning dröjer", null, "PAYMENT"))
+			.isInstanceOf(NonRetryableException.class)
+			.hasMessage("Process variable 'notificationSubType' is not a notification subtype: PAYMENT");
 	}
 }

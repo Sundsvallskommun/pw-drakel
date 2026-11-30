@@ -1,11 +1,19 @@
 package se.sundsvall.drakel.integration.caremanagement;
 
+import generated.se.sundsvall.caremanagement.ActualisationRequest;
+import generated.se.sundsvall.caremanagement.ActualisationResponse;
+import generated.se.sundsvall.caremanagement.Errand;
+import generated.se.sundsvall.caremanagement.Notification;
 import generated.se.sundsvall.caremanagement.PatchErrand;
+import generated.se.sundsvall.caremanagement.PaymentStatusRequest;
+import generated.se.sundsvall.caremanagement.PaymentStatusResponse;
 import io.github.resilience4j.circuitbreaker.annotation.CircuitBreaker;
 import org.springframework.cloud.openfeign.FeignClient;
 import org.springframework.http.ResponseEntity;
+import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PatchMapping;
 import org.springframework.web.bind.annotation.PathVariable;
+import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import se.sundsvall.drakel.integration.caremanagement.configuration.CareManagementConfiguration;
 
@@ -17,10 +25,36 @@ import static se.sundsvall.drakel.integration.caremanagement.configuration.CareM
 @CircuitBreaker(name = CLIENT_ID)
 public interface CareManagementClient {
 
+	@GetMapping(path = "/{municipalityId}/{namespace}/errands/{errandId}", produces = APPLICATION_JSON_VALUE)
+	ResponseEntity<Errand> getErrand(
+		@PathVariable String municipalityId,
+		@PathVariable String namespace,
+		@PathVariable String errandId);
+
 	@PatchMapping(path = "/{municipalityId}/{namespace}/errands/{errandId}", consumes = APPLICATION_JSON_VALUE, produces = ALL_VALUE)
 	ResponseEntity<Void> updateErrand(
 		@PathVariable String municipalityId,
 		@PathVariable String namespace,
 		@PathVariable String errandId,
 		@RequestBody PatchErrand patchErrand);
+
+	@PostMapping(path = "/{municipalityId}/{namespace}/errands/{errandId}/notifications", consumes = APPLICATION_JSON_VALUE, produces = ALL_VALUE)
+	ResponseEntity<Void> createNotification(
+		@PathVariable String municipalityId,
+		@PathVariable String namespace,
+		@PathVariable String errandId,
+		@RequestBody Notification notification);
+
+	/** Answers the actualisation already recorded on the errand, if there is one, rather than creating a second. */
+	@PostMapping(path = "/{municipalityId}/{namespace}/errands/financial-assistance/actualisation", consumes = APPLICATION_JSON_VALUE, produces = APPLICATION_JSON_VALUE)
+	ResponseEntity<ActualisationResponse> createActualisation(
+		@PathVariable String municipalityId,
+		@PathVariable String namespace,
+		@RequestBody ActualisationRequest actualisationRequest);
+
+	@PostMapping(path = "/{municipalityId}/{namespace}/errands/financial-assistance/payment-status", consumes = APPLICATION_JSON_VALUE, produces = APPLICATION_JSON_VALUE)
+	ResponseEntity<PaymentStatusResponse> checkPaymentStatus(
+		@PathVariable String municipalityId,
+		@PathVariable String namespace,
+		@RequestBody PaymentStatusRequest paymentStatusRequest);
 }
