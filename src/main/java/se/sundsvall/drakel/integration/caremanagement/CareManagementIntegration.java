@@ -8,8 +8,6 @@ import generated.se.sundsvall.caremanagement.PatchErrand;
 import generated.se.sundsvall.caremanagement.PaymentStatusRequest;
 import generated.se.sundsvall.caremanagement.PaymentStatusResponse;
 import java.util.Optional;
-import java.util.function.Supplier;
-import org.springframework.http.ResponseEntity;
 import org.springframework.stereotype.Component;
 import se.sundsvall.dept44.exception.ClientProblem;
 import se.sundsvall.dept44.problem.Problem;
@@ -32,38 +30,46 @@ public class CareManagementIntegration {
 	}
 
 	public Errand getErrand(final String municipalityId, final String namespace, final String errandId) {
-		final var response = refusedAsIncident("read of errand '%s'".formatted(errandId), () -> careManagementClient.getErrand(municipalityId, namespace, errandId));
-		return Optional.ofNullable(response.getBody())
-			.orElseThrow(() -> Problem.valueOf(BAD_GATEWAY, "Errand '%s' came back without content".formatted(errandId)));
+		try {
+			return Optional.ofNullable(careManagementClient.getErrand(municipalityId, namespace, errandId).getBody())
+				.orElseThrow(() -> Problem.valueOf(BAD_GATEWAY, "Errand '%s' came back without content".formatted(errandId)));
+		} catch (final ClientProblem e) {
+			throw new NonRetryableException("Care management refused the read of errand '%s': %s".formatted(errandId, describe(e)), e);
+		}
 	}
 
 	public void updateErrand(final String municipalityId, final String namespace, final String errandId, final PatchErrand patchErrand) {
-		refusedAsIncident("update of errand '%s'".formatted(errandId), () -> careManagementClient.updateErrand(municipalityId, namespace, errandId, patchErrand));
+		try {
+			careManagementClient.updateErrand(municipalityId, namespace, errandId, patchErrand);
+		} catch (final ClientProblem e) {
+			throw new NonRetryableException("Care management refused the update of errand '%s': %s".formatted(errandId, describe(e)), e);
+		}
 	}
 
 	public void createNotification(final String municipalityId, final String namespace, final String errandId, final Notification notification) {
-		refusedAsIncident("notification on errand '%s'".formatted(errandId), () -> careManagementClient.createNotification(municipalityId, namespace, errandId, notification));
+		try {
+			careManagementClient.createNotification(municipalityId, namespace, errandId, notification);
+		} catch (final ClientProblem e) {
+			throw new NonRetryableException("Care management refused the notification on errand '%s': %s".formatted(errandId, describe(e)), e);
+		}
 	}
 
 	/** Empty when care-management answers without an actualisation id. */
 	public Optional<Integer> createActualisation(final String municipalityId, final String namespace, final ActualisationRequest actualisationRequest) {
-		final var response = refusedAsIncident("actualisation for errand '%s'".formatted(actualisationRequest.getErrandId()),
-			() -> careManagementClient.createActualisation(municipalityId, namespace, actualisationRequest));
-		return Optional.ofNullable(response.getBody()).map(ActualisationResponse::getActualisationId);
+		try {
+			return Optional.ofNullable(careManagementClient.createActualisation(municipalityId, namespace, actualisationRequest).getBody())
+				.map(ActualisationResponse::getActualisationId);
+		} catch (final ClientProblem e) {
+			throw new NonRetryableException("Care management refused the actualisation for errand '%s': %s".formatted(actualisationRequest.getErrandId(), describe(e)), e);
+		}
 	}
 
 	/** Empty when care-management answers without a body. */
 	public Optional<PaymentStatusResponse> checkPaymentStatus(final String municipalityId, final String namespace, final PaymentStatusRequest paymentStatusRequest) {
-		final var response = refusedAsIncident("payment status of errand '%s'".formatted(paymentStatusRequest.getErrandId()),
-			() -> careManagementClient.checkPaymentStatus(municipalityId, namespace, paymentStatusRequest));
-		return Optional.ofNullable(response.getBody());
-	}
-
-	private static <T> ResponseEntity<T> refusedAsIncident(final String request, final Supplier<ResponseEntity<T>> call) {
 		try {
-			return call.get();
+			return Optional.ofNullable(careManagementClient.checkPaymentStatus(municipalityId, namespace, paymentStatusRequest).getBody());
 		} catch (final ClientProblem e) {
-			throw new NonRetryableException("Care management refused the %s: %s".formatted(request, describe(e)), e);
+			throw new NonRetryableException("Care management refused the payment status of errand '%s': %s".formatted(paymentStatusRequest.getErrandId(), describe(e)), e);
 		}
 	}
 }
