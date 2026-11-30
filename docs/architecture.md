@@ -4,8 +4,9 @@ pw-drakel will run the BPMN processes behind financial assistance (ekonomiskt bi
 counterpart of pw-alkt, which does the same for alcohol and tobacco permits.
 
 Today the service deploys the models in `processmodels/` under tenant `DRAKEL` at startup and is an external task
-client against Operaton's `/engine-rest`. Its one worker so far, `UpdateErrandWorker`, updates errands in
-api-service-caremanagement. It has no REST endpoints and no models yet. How it uses Operaton is in [operaton/](operaton/): [deployment](operaton/deployment.md),
+client against Operaton's `/engine-rest`. Its four workers so far update an errand, create its actualisation, check
+its payments and notify its caseworker, all through api-service-caremanagement, see
+[care-management.md](care-management.md). It has no REST endpoints and no models yet. How it uses Operaton is in [operaton/](operaton/): [deployment](operaton/deployment.md),
 [authentication](operaton/authentication.md) and [external tasks](operaton/external-tasks.md), where also what
 happens when a worker fails.
 

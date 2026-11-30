@@ -4,6 +4,9 @@ Every change to the service, newest date first. One short line per change.
 
 ## 2026-11-30
 
+- Notify the errand's caseworker from the process, topic CreateErrandNotificationTask.
+- Check whether the errand's payments have gone out, topic CheckPaymentStatusTask.
+- Create the errand's actualisation in Lifecare through api-service-caremanagement, topic CreateActualisationTask.
 - Update the errand in api-service-caremanagement from the process, topic UpdateErrandTask.
 - Fetch external tasks only in tenant DRAKEL, with an OAuth2 token on every request.
 - Deploy the BPMN models under processmodels/ to Operaton under tenant DRAKEL at startup.
