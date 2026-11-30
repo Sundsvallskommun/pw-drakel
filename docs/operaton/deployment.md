@@ -40,9 +40,14 @@ entry leaves the pattern out. Our entry therefore sets `dmnResourcePattern` and 
 `classpath*:processmodels/*.dmn` and `*.form`, and `processmodels/` must hold no such file. A `.dmn` put there is
 deployed at the next start.
 
-The callers evaluate a decision by key, in its latest version, without naming a tenant. So:
+This service evaluates its three decisions by key in tenant `DRAKEL`, in their latest version there. A decision it
+cannot find in `DRAKEL` raises an incident on the step. careM evaluates the others by key without naming a tenant,
+in their latest version. So:
 
-- A key must exist in one tenant only.
+- `Decision_inkomstRalista`, `Decision_inkomstTroskel` and `Decision_ssbtekSvarKvalitet` must be published under
+  `DRAKEL`. Until they are, every run of `PrepareIncomeBasisTask` ends in an incident, see
+  [todo-deploy.md](../todo-deploy.md).
+- A key must exist in one tenant only, or careM's evaluation without a tenant fails.
 - Removing a decision from a file and publishing again does not remove it from the engine. The older deployment keeps
   it as the latest version of that key.
 
@@ -51,12 +56,17 @@ without a tenant.
 
 ## The client
 
-`OperatonClient` is a Feign client to `/engine-rest` with one call, `deploy`, and models generated from
-`src/main/resources/integrations/operaton-openapi.json`, the same specification pw-alkt uses. How it authenticates is
-in [authentication.md](authentication.md).
+`OperatonClient` is a Feign client to `/engine-rest` with two calls, `deploy` and `evaluateDecision`, and models
+generated from `src/main/resources/integrations/operaton-openapi.json`, the same specification pw-alkt uses. How it
+authenticates is in [authentication.md](authentication.md).
+
+- `OperatonIntegration.evaluateDecision` sends every input with its type. Untyped, the engine would guess a JSON
+  number's type from how it is written, so `855` and `855.5` would reach a table as different types. A `BigDecimal`
+  goes as `Double`. The engine's 404 for a key the tenant lacks reaches it as no answer, and raises an incident.
 
 - `OperatonConfiguration` keeps a 400 from the engine as a 400. Its comment speaks of correlation and Support
   Management; both are pw-alkt's, and this service does not correlate yet.
+
 - A client error (4xx) does not count against the `operaton` circuit breaker. The circuit breaker does not take
   effect at all, since AspectJ is not on the classpath. That is as in pw-alkt, by decision.
 
@@ -64,6 +74,7 @@ in [authentication.md](authentication.md).
 
 - `src/main/java/se/sundsvall/drakel/integration/operaton/deployment/TenantAwareAutoDeployment.java`
 - `src/main/java/se/sundsvall/drakel/integration/operaton/OperatonClient.java`
+- `src/main/java/se/sundsvall/drakel/integration/operaton/OperatonIntegration.java`
 - `process-engine.deployment`, `integration.operaton` and the `operaton` circuit breaker in `application.yaml`. What
   each key means is in the root README.
 

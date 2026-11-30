@@ -5,24 +5,28 @@ behalf. The process reaches it through this service's workers.
 
 ## Used by
 
-|              Worker              |             Topic              |                        What it does                        |                            Writes                             |
-|----------------------------------|--------------------------------|------------------------------------------------------------|---------------------------------------------------------------|
-| `UpdateErrandWorker`             | `UpdateErrandTask`             | Patches the errand with the fields the step sets           | –                                                             |
-| `CreateActualisationWorker`      | `CreateActualisationTask`      | Creates the errand's actualisation in Lifecare             | `actualisationId`, when care-management answers one           |
-| `CheckPaymentStatusWorker`       | `CheckPaymentStatusTask`       | Reads whether the errand's Lifecare payments have gone out | `paymentEffectuated`, `paymentStatusDetail`, `paymentOverdue` |
-| `CreateErrandNotificationWorker` | `CreateErrandNotificationTask` | Notifies the errand's caseworker                           | –                                                             |
+|              Worker              |             Topic              |                                What it does                                |                            Writes                             |
+|----------------------------------|--------------------------------|----------------------------------------------------------------------------|---------------------------------------------------------------|
+| `UpdateErrandWorker`             | `UpdateErrandTask`             | Patches the errand with the fields the step sets                           | –                                                             |
+| `CreateActualisationWorker`      | `CreateActualisationTask`      | Creates the errand's actualisation in Lifecare                             | `actualisationId`, when care-management answers one           |
+| `CheckPaymentStatusWorker`       | `CheckPaymentStatusTask`       | Reads whether the errand's Lifecare payments have gone out                 | `paymentEffectuated`, `paymentStatusDetail`, `paymentOverdue` |
+| `CreateErrandNotificationWorker` | `CreateErrandNotificationTask` | Notifies the errand's caseworker                                           | –                                                             |
+| `PrepareIncomeBasisWorker`       | `PrepareIncomeBasisTask`       | Reads the household, and posts the income basis to the calculation prepare | `ssbtekError`                                                 |
 
-The workers go through `ErrandService` or `FinancialAssistanceService`, which go through `CareManagementIntegration`.
+The workers go through `ErrandService`, `FinancialAssistanceService` or `IncomeBasisService`, which go through
+`CareManagementIntegration`.
 
 ## Calls
 
-|                                       Call                                       |                    Purpose                    |
-|----------------------------------------------------------------------------------|-----------------------------------------------|
-| `GET /{municipalityId}/{namespace}/errands/{errandId}`                           | Read the errand's caseworker before notifying |
-| `PATCH /{municipalityId}/{namespace}/errands/{errandId}`                         | Update an errand                              |
-| `POST /{municipalityId}/{namespace}/errands/{errandId}/notifications`            | Notify a caseworker                           |
-| `POST /{municipalityId}/{namespace}/errands/financial-assistance/actualisation`  | Create the actualisation in Lifecare          |
-| `POST /{municipalityId}/{namespace}/errands/financial-assistance/payment-status` | Read the payment status in Lifecare           |
+|                                               Call                                                |                             Purpose                              |
+|---------------------------------------------------------------------------------------------------|------------------------------------------------------------------|
+| `GET /{municipalityId}/{namespace}/errands/{errandId}`                                            | Read the errand's caseworker before notifying                    |
+| `PATCH /{municipalityId}/{namespace}/errands/{errandId}`                                          | Update an errand                                                 |
+| `POST /{municipalityId}/{namespace}/errands/{errandId}/notifications`                             | Notify a caseworker                                              |
+| `POST /{municipalityId}/{namespace}/errands/financial-assistance/actualisation`                   | Create the actualisation in Lifecare                             |
+| `POST /{municipalityId}/{namespace}/errands/financial-assistance/payment-status`                  | Read the payment status in Lifecare                              |
+| `GET /{municipalityId}/{namespace}/errands/financial-assistance/{errandId}/household-identifiers` | Read the personal numbers of the household before reading SSBTEK |
+| `POST /{municipalityId}/{namespace}/errands/financial-assistance/calculation/prepare`             | Post the classified incomes, warnings and day-check facts        |
 
 ## Authentication
 
@@ -60,9 +64,11 @@ type=processEngine`, which care-management records as the actor in the errand's 
   the process waited is followed. An errand without a caseworker raises an incident at once. The notification is sent
   as created by `Rakel`, as it was from api-service-operaton. Description and content are process variables kept in
   the engine's history, so a model must put no personal data or case content in them.
+- `PrepareIncomeBasisTask` is described with its other integration in [financial-aid.md](financial-aid.md). The
+  household is read on every run and never becomes a process variable.
 - A client error (4xx) from care-management raises an incident at once: a retry would get the same answer. The
   incident names the errand and the status, not care-management's text, see `FailureDescription`. A server error,
   including care-management's 502 when Lifecare fails, or a timeout is retried, see
-  [operaton/external-tasks.md](operaton/external-tasks.md#when-a-worker-fails).
+  [operaton/external-tasks.md](../operaton/external-tasks.md#when-a-worker-fails).
 - A client error does not count against the `care-management` circuit breaker.
 

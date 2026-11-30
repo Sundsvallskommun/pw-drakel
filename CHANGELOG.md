@@ -4,6 +4,7 @@ Every change to the service, newest date first. One short line per change.
 
 ## 2026-11-30
 
+- Prepare the income basis from SSBTEK through the process, topic PrepareIncomeBasisTask.
 - Notify the errand's caseworker from the process, topic CreateErrandNotificationTask.
 - Check whether the errand's payments have gone out, topic CheckPaymentStatusTask.
 - Create the errand's actualisation in Lifecare through api-service-caremanagement, topic CreateActualisationTask.

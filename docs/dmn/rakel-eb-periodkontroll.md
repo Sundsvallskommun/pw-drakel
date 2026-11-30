@@ -14,8 +14,8 @@ decision are in [architecture.md](../architecture.md#dmn-decisions).
 month is the month before the application month. Once per day-benefit payment in it, or once with
 `utbetalningFinns = false` when there is none.
 
-The day facts (`afEkonomisktBeslut`, `allaDagarForbrukade`) come from the `prepare-income-basis` worker, which reads
-them from SSBTEK for the applicant and sends them to careM.
+The day facts (`afEkonomisktBeslut`, `allaDagarForbrukade`) come from this service's `PrepareIncomeBasisTask`, which
+reads them from SSBTEK for the applicant and sends them to careM.
 
 ### Inputs
 

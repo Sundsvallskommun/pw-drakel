@@ -6,7 +6,9 @@ Getting started and configuration are in the [root README](../README.md). Change
 |                                                 Document                                                 |                                           Covers                                            |
 |----------------------------------------------------------------------------------------------------------|---------------------------------------------------------------------------------------------|
 | [architecture.md](architecture.md)                                                                       | Components, cross-cutting rules, the rules every DMN decision follows                       |
-| [care-management.md](care-management.md)                                                                 | api-service-caremanagement: the four workers' calls, authentication, the actor header       |
+| [integrations/care-management.md](integrations/care-management.md)                                       | api-service-caremanagement: the five workers' calls, authentication, the actor header       |
+| [integrations/financial-aid.md](integrations/financial-aid.md)                                           | api-service-financial-aid: reading SSBTEK, and how the income basis is prepared             |
+| [todo-deploy.md](todo-deploy.md)                                                                         | Deployment work not done yet: the income decisions under tenant `DRAKEL`                    |
 | [operaton/deployment.md](operaton/deployment.md)                                                         | How the BPMN models reach the engine, and how the DMN decisions do                          |
 | [operaton/authentication.md](operaton/authentication.md)                                                 | The OAuth2 token on both clients, and which route to the engine                             |
 | [operaton/external-tasks.md](operaton/external-tasks.md)                                                 | Long polling, the fetch loop, locks, backoff, tenant filter, and what a failing worker does |

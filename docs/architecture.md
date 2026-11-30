@@ -4,9 +4,11 @@ pw-drakel will run the BPMN processes behind financial assistance (ekonomiskt bi
 counterpart of pw-alkt, which does the same for alcohol and tobacco permits.
 
 Today the service deploys the models in `processmodels/` under tenant `DRAKEL` at startup and is an external task
-client against Operaton's `/engine-rest`. Its four workers so far update an errand, create its actualisation, check
-its payments and notify its caseworker, all through api-service-caremanagement, see
-[care-management.md](care-management.md). It has no REST endpoints and no models yet. How it uses Operaton is in [operaton/](operaton/): [deployment](operaton/deployment.md),
+client against Operaton's `/engine-rest`. Its five workers update an errand, create its actualisation, check its
+payments, notify its caseworker and prepare its income basis, through api-service-caremanagement and, for the income
+basis, api-service-financial-aid, see [integrations/care-management.md](integrations/care-management.md) and
+[integrations/financial-aid.md](integrations/financial-aid.md). It has no REST endpoints and no models yet. How it
+uses Operaton is in [operaton/](operaton/): [deployment](operaton/deployment.md),
 [authentication](operaton/authentication.md) and [external tasks](operaton/external-tasks.md), where also what
 happens when a worker fails.
 
@@ -18,15 +20,17 @@ the engine's `/engine-rest`, and its workers read and write the errand in api-se
 
 ## Layers
 
-|    Layer    |           Package            |                                                                  Role                                                                  |
-|-------------|------------------------------|----------------------------------------------------------------------------------------------------------------------------------------|
-| Workers     | `businesslogic/worker`       | `AbstractTaskWorker`, the base of every external task worker, one worker per topic, such as `UpdateErrandWorker`                       |
-| Service     | `service`                    | What a step does, between the worker and the integrations, such as `ErrandService`                                                     |
-| Handlers    | `businesslogic/handler`      | `FailureHandler`, what the engine is told when a worker fails                                                                          |
-| Exceptions  | `exception`                  | The exceptions a worker throws to pick a failure path                                                                                  |
-| Integration | `integration/operaton`       | The Feign client to Operaton, the deployment of the models, the tenant filter on subscriptions and the token on external task requests |
-| Integration | `integration/caremanagement` | The Feign client to api-service-caremanagement, see [care-management.md](care-management.md)                                           |
-| Util        | `util`                       | `FailureDescription`, the text of a failure without other services' answers                                                            |
+|    Layer    |           Package            |                                                                    Role                                                                    |
+|-------------|------------------------------|--------------------------------------------------------------------------------------------------------------------------------------------|
+| Workers     | `businesslogic/worker`       | `AbstractTaskWorker`, the base of every external task worker, one worker per topic, such as `UpdateErrandWorker`                           |
+| Service     | `service`                    | What a step does, between the worker and the integrations, such as `ErrandService`                                                         |
+| Rules       | `service/incomerules`        | Reading incomes out of SSBTEK and classifying them with the DMN decisions, for `IncomeBasisService`                                        |
+| Handlers    | `businesslogic/handler`      | `FailureHandler`, what the engine is told when a worker fails                                                                              |
+| Exceptions  | `exception`                  | The exceptions a worker throws to pick a failure path                                                                                      |
+| Integration | `integration/operaton`       | The Feign client to Operaton, the deployment of the models, DMN evaluation, the tenant filter on subscriptions and the external task token |
+| Integration | `integration/caremanagement` | The Feign client to api-service-caremanagement, see [integrations/care-management.md](integrations/care-management.md)                     |
+| Integration | `integration/financialaid`   | The Feign client to api-service-financial-aid, see [integrations/financial-aid.md](integrations/financial-aid.md)                          |
+| Util        | `util`                       | `FailureDescription`, the text of a failure without other services' answers                                                                |
 
 The packages sit under `src/main/java/se/sundsvall/drakel/`.
 
@@ -37,11 +41,11 @@ engine, so nothing in this repository builds or tests them. [dmn/](dmn/) states 
 give back. These rules hold for every decision:
 
 - **Code evaluates the decisions, not the models.** No BPMN model has a business rule task. The callers are
-  api-service-caremanagement and the `prepare-income-basis` worker, which runs in api-service-operaton today.
-- **A decision is found by key, in its latest version.** The callers name no tenant, so a key must exist in one
-  tenant only. The decisions belong in tenant `DRAKEL`, as the processes do. A key that is renamed or removed breaks
-  its callers. Removing a decision from a file and publishing again does not remove it from the engine: the older
-  deployment keeps it as the latest version of that key.
+  api-service-caremanagement and this service's `PrepareIncomeBasisTask`.
+- **A decision is found by key, in its latest version.** This service names tenant `DRAKEL`; careM names no tenant,
+  so a key must exist in one tenant only. The decisions belong in tenant `DRAKEL`, as the processes do. A key that is
+  renamed or removed breaks its callers. Removing a decision from a file and publishing again does not remove it from
+  the engine: the older deployment keeps it as the latest version of that key.
 - **Every decision has hit policy `FIRST`, and the callers read the first row only.** Under `COLLECT` or `RULE ORDER`
   the other rows are ignored. Under `UNIQUE` or `ANY` overlapping rules make the evaluation fail.
 - **Every table should end with a catch-all row.** What a caller does with an empty result differs from decision to

@@ -9,9 +9,8 @@ How far an organisation's answer in SSBTEK can be trusted. Rules for every decis
 
 ### Called by
 
-`IncomeRulesEvaluator.classifyAnswer` in api-service-operaton, under
-`operaton-workers-financialaid/src/main/java/se/sundsvall/operaton/workers/financialaid/rules/`, from the
-`prepare-income-basis` worker. Once per answering organisation for the applicant, the co-applicant and every child.
+`IncomeRulesEvaluator.classifyAnswer` in this service, under `src/main/java/se/sundsvall/drakel/service/incomerules/`,
+from `PrepareIncomeBasisTask`, in tenant `DRAKEL`. Once per answering organisation for the applicant, the co-applicant and every child.
 Today the only answers are from the a-kassor.
 
 ### Inputs
@@ -38,7 +37,7 @@ First row only.
 
 ### When it fails
 
-- Decision missing or evaluation error: the worker logs a warning and treats the answer as `EJ_KONTROLLERBAR` with the
-  text "Regelverket för svarskvalitet kunde inte utvärderas". The step goes on.
+- Decision missing in tenant `DRAKEL`, or any evaluation error: the service logs a warning and treats the
+  answer as `EJ_KONTROLLERBAR` with the text "Regelverket för svarskvalitet kunde inte utvärderas". The step goes on.
 - Empty result: `EJ_KONTROLLERBAR` without a rule text.
 

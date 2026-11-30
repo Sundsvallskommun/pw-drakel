@@ -6,15 +6,15 @@ The income classification, the income change threshold, the expense rules, the h
 caseworker. Rules for every decision are in [architecture.md](../architecture.md#dmn-decisions).
 
 Paths below are in api-service-caremanagement (careM) under
-`src/main/java/se/sundsvall/caremanagement/types/financialassistance/service/`, and in api-service-operaton under
-`operaton-workers-financialaid/src/main/java/se/sundsvall/operaton/workers/financialaid/rules/`.
+`src/main/java/se/sundsvall/caremanagement/types/financialassistance/service/`, and in this service under
+`src/main/java/se/sundsvall/drakel/service/incomerules/`.
 
 ## Decision_inkomstRalista
 
 ### Called by
 
-`IncomeRulesEvaluator.classify` in api-service-operaton, from the `prepare-income-basis` worker. Once per SSBTEK income
-to carry over, for the applicant, the co-applicant and every child, on each run of the step.
+`IncomeRulesEvaluator.classify` in this service, from `PrepareIncomeBasisTask`, in tenant `DRAKEL`. Once per SSBTEK
+income to carry over, for the applicant, the co-applicant and every child, on each run of the step.
 
 ### Inputs
 
@@ -47,7 +47,8 @@ First row only.
 
 ### When it fails
 
-- Decision missing or evaluation error: the step fails, is retried 5 times and becomes an incident.
+- Decision missing in tenant `DRAKEL`, or the engine refuses the evaluation: an incident at once.
+- Engine error or timeout: the step is retried, and becomes an incident after the fourth run.
 - Empty result: the income goes to careM with no `atgard` and is neither unhandled nor flagged. A catch-all row that
   answers `EJ_PA_LISTAN` prevents it.
 
@@ -57,8 +58,8 @@ First row only.
 
 Two callers, with different failure handling:
 
-1. `IncomeRulesEvaluator.thresholdFor` in api-service-operaton, from `prepare-income-basis`. Once per benefit that has
-   an income in the control period, counted across the household.
+1. `IncomeRulesEvaluator.getThreshold` in this service, from `PrepareIncomeBasisTask`, in tenant `DRAKEL`. Once per
+   benefit that has an income in the control period, counted across the household.
 2. `IncomeChangeFeeder.threshold` in careM, on every daily prepare. Once per Lifecare income type that is new or has
    changed amount since the previous normberäkning. Not called when there is no previous normberäkning.
 
@@ -84,10 +85,11 @@ First row only.
 
 ### When it fails
 
-- Decision missing or evaluation error: in api-service-operaton the step fails, is retried 5 times and becomes an
-  incident. careM logs a warning and compares with 12 %.
+- Decision missing or evaluation error: this service fails as for `Decision_inkomstRalista`. careM logs a warning and
+  compares with 12 %.
 - Empty result: both compare with 12 % and no rule text.
-- `troskelProcent` that is not a number: api-service-operaton fails the step as above. careM compares with 12 %.
+- `troskelProcent` that is not a number: this service fails the step, which is retried and then becomes an incident.
+  careM compares with 12 %.
 
 ## Expense decisions
 
