@@ -19,3 +19,4 @@ the external task client, as pw-alkt does. In the Drakel environment it uses the
   later. Only configuration changes between environments.
 - Every environment needs a token endpoint and client credentials, also where the engine ignores the token.
 - The public route's basic auth is not supported. Nothing in this service should be pointed at it.
+

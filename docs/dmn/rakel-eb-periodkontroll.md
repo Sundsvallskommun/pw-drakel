@@ -21,21 +21,21 @@ them from SSBTEK for the applicant and sends them to careM.
 
 `null` is a real value here: the table must handle it for every input marked nullable.
 
-|           Name            |  Type   | Nullable |                                                    Values                                                     |
-|---------------------------|---------|----------|---------------------------------------------------------------------------------------------------------------|
-| `afEkonomisktBeslut`      | boolean | yes      | Arbetsförmedlingen reports an ekonomiskt beslut for the control month. `null` when the facts could not be read |
-| `allaDagarForbrukade`     | boolean | yes      | Försäkringskassan reports all 450 days used, or 450 days or more are used. `null` when unknown                |
-| `utbetalningFinns`        | boolean | no       | `false` for the call that reports a missing payment                                                           |
-| `periodLasbar`            | boolean | yes      | The payment covers exactly one calendar month. `null` when there is no payment                                |
-| `uttagnaDagar`            | number  | yes      | Days paid, may be a half day. `null` when there is no payment                                                 |
+|           Name            |  Type   | Nullable |                                                        Values                                                         |
+|---------------------------|---------|----------|-----------------------------------------------------------------------------------------------------------------------|
+| `afEkonomisktBeslut`      | boolean | yes      | Arbetsförmedlingen reports an ekonomiskt beslut for the control month. `null` when the facts could not be read        |
+| `allaDagarForbrukade`     | boolean | yes      | Försäkringskassan reports all 450 days used, or 450 days or more are used. `null` when unknown                        |
+| `utbetalningFinns`        | boolean | no       | `false` for the call that reports a missing payment                                                                   |
+| `periodLasbar`            | boolean | yes      | The payment covers exactly one calendar month. `null` when there is no payment                                        |
+| `uttagnaDagar`            | number  | yes      | Days paid, may be a half day. `null` when there is no payment                                                         |
 | `ickeRodaDagar`           | integer | yes      | Days in the period that are neither a Saturday, a Sunday nor a public holiday. `null` unless `periodLasbar` is `true` |
-| `ickeRodaDagarAlternativ` | integer | yes      | An alternative count of the same. Equal to `ickeRodaDagar` today. `null` unless `periodLasbar` is `true`      |
+| `ickeRodaDagarAlternativ` | integer | yes      | An alternative count of the same. Equal to `ickeRodaDagar` today. `null` unless `periodLasbar` is `true`              |
 
 ### Outputs
 
-|   Name    |  Type   |                                       Meaning                                        |
-|-----------|---------|--------------------------------------------------------------------------------------|
-| `varning` | boolean | `true` gives an `SSBTEK_DAY_CHECK` warning                                           |
+|   Name    |  Type   |                                             Meaning                                              |
+|-----------|---------|--------------------------------------------------------------------------------------------------|
+| `varning` | boolean | `true` gives an `SSBTEK_DAY_CHECK` warning                                                       |
 | `regel`   | string  | The warning text, used as it is. Must be set on every row that warns: careM has no fallback text |
 
 ### Rows

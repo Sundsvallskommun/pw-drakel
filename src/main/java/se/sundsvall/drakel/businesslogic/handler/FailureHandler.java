@@ -16,6 +16,9 @@ public class FailureHandler {
 
 	private static final Logger LOG = LoggerFactory.getLogger(FailureHandler.class);
 
+	private static final String RETRIED_FAILURE = "%s. Attempt %d of %d, x-request-id %s";
+	private static final String UNRETRIED_FAILURE = "%s. Attempt %d, not retried, x-request-id %s";
+
 	private final int maxRetries;
 
 	private final long retryTimeout;
@@ -26,20 +29,20 @@ public class FailureHandler {
 	}
 
 	public void handleException(final ExternalTaskService externalTaskService, final ExternalTask externalTask, final String description) {
-		final var message = "%s. Attempt %d of %d, x-request-id %s".formatted(description, attemptOf(externalTask), maxRetries, RequestId.get());
-		handleFailure(externalTaskService, externalTask, message, calculateRetries(externalTask));
+		final var message = RETRIED_FAILURE.formatted(description, attemptOf(externalTask), maxRetries, RequestId.get());
+		failTask(externalTaskService, externalTask, message, calculateRetries(externalTask));
 	}
 
 	public void handleIncident(final ExternalTaskService externalTaskService, final ExternalTask externalTask, final String description) {
-		final var message = "%s. Attempt %d, not retried, x-request-id %s".formatted(description, attemptOf(externalTask), RequestId.get());
-		handleFailure(externalTaskService, externalTask, message, 0);
+		final var message = UNRETRIED_FAILURE.formatted(description, attemptOf(externalTask), RequestId.get());
+		failTask(externalTaskService, externalTask, message, 0);
 	}
 
 	public void handleSkipped(final ExternalTaskService externalTaskService, final ExternalTask externalTask, final String description) {
 		externalTaskService.handleBpmnError(externalTask, BPMN_ERROR_STEP_SKIPPED, description);
 	}
 
-	private void handleFailure(final ExternalTaskService externalTaskService, final ExternalTask externalTask, final String message, final int retries) {
+	private void failTask(final ExternalTaskService externalTaskService, final ExternalTask externalTask, final String message, final int retries) {
 		externalTaskService.handleFailure(externalTask.getId(), message, null, retries, retryTimeout);
 		if (retries == 0) {
 			LOG.error("Incident in task {} of process instance {}, retries {}: {}", externalTask.getId(), externalTask.getProcessInstanceId(), retries, message);

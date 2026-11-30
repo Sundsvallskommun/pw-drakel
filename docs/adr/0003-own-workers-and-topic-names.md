@@ -25,3 +25,4 @@ to `update-errand` would compete with them for the same tasks, in tenant `DRAKEL
   its topic.
 - The BPMN models taken over from api-team-overlamning get the new topic names when they move here.
 - api-service-operaton's financial assistance workers can go once no model uses their topics.
+

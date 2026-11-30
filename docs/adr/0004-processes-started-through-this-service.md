@@ -30,3 +30,4 @@ for its tenant.
 - api-service-caremanagement still evaluates the DMN decisions through api-service-operaton, without a tenant. A
   decision key must therefore exist in one tenant only: when the decisions are published under `DRAKEL`, the copies
   without a tenant must be removed in the same change.
+

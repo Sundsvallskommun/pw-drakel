@@ -17,23 +17,23 @@ one set of outputs and one failure handling, described at the end.
 
 ### Inputs
 
-|  Name   |  Type  |       Values       |
-|---------|--------|--------------------|
+|  Name   |  Type  |       Values        |
+|---------|--------|---------------------|
 | `fraga` | string | See the table below |
 | `svar`  | string | See the table below |
 
-|          `fraga`          |                                                                     `svar`                                                                     |
-|---------------------------|------------------------------------------------------------------------------------------------------------------------------------------------|
-| `BARN_BOENDE_OMFATTNING`  | `FULL_TIME`, `HALF_TIME`, `OTHER`. Once per child                                                                                              |
-| `BARN_BOENDE_ANDRAT`      | `JA`, `NEJ`                                                                                                                                    |
-| `BOENDESITUATION_ANDRAD`  | `JA`, `NEJ`                                                                                                                                    |
-| `INKOMST_TYP`             | `OTHER_INCOME`, `FINANCIAL_AID_OTHER_MUNICIPALITY`, `SALARY`, `SWISH_DEPOSITS`, `OCCUPATIONAL_PENSION_INSURANCE`, `CHILD_SUPPORT`, `RENT_SHARE_FROM_CHILD`. Once per income type in the application |
-| `NY_ERSATTNING_SOKT`      | `JA`, `NEJ`                                                                                                                                    |
-| `NYA_TILLGANGAR`          | `JA`, `NEJ`                                                                                                                                    |
-| `PLANERING`               | `WORK`, `JOBSEEKING`, `SICK_LEAVE`, `SFI`, `OTHER`. Once per planning                                                                          |
-| `SAMMA_UTBETALNINGSSATT`  | `JA`, `NEJ`. Once per person                                                                                                                   |
-| `BILAGOR`                 | `JA`, `NEJ`                                                                                                                                    |
-| `VISTELSE_SUNDSVALL`      | `JA`, `NEJ`                                                                                                                                    |
+|         `fraga`          |                                                                                               `svar`                                                                                                |
+|--------------------------|-----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|
+| `BARN_BOENDE_OMFATTNING` | `FULL_TIME`, `HALF_TIME`, `OTHER`. Once per child                                                                                                                                                   |
+| `BARN_BOENDE_ANDRAT`     | `JA`, `NEJ`                                                                                                                                                                                         |
+| `BOENDESITUATION_ANDRAD` | `JA`, `NEJ`                                                                                                                                                                                         |
+| `INKOMST_TYP`            | `OTHER_INCOME`, `FINANCIAL_AID_OTHER_MUNICIPALITY`, `SALARY`, `SWISH_DEPOSITS`, `OCCUPATIONAL_PENSION_INSURANCE`, `CHILD_SUPPORT`, `RENT_SHARE_FROM_CHILD`. Once per income type in the application |
+| `NY_ERSATTNING_SOKT`     | `JA`, `NEJ`                                                                                                                                                                                         |
+| `NYA_TILLGANGAR`         | `JA`, `NEJ`                                                                                                                                                                                         |
+| `PLANERING`              | `WORK`, `JOBSEEKING`, `SICK_LEAVE`, `SFI`, `OTHER`. Once per planning                                                                                                                               |
+| `SAMMA_UTBETALNINGSSATT` | `JA`, `NEJ`. Once per person                                                                                                                                                                        |
+| `BILAGOR`                | `JA`, `NEJ`                                                                                                                                                                                         |
+| `VISTELSE_SUNDSVALL`     | `JA`, `NEJ`                                                                                                                                                                                         |
 
 ### Placeholders careM fills in `regel`
 
@@ -56,13 +56,13 @@ either the application or the previous normberäkning.
 
 ### Inputs
 
-|       Name        |  Type   |                                       Values                                        |
-|-------------------|---------|-------------------------------------------------------------------------------------|
+|       Name        |  Type   |                                        Values                                        |
+|-------------------|---------|--------------------------------------------------------------------------------------|
 | `inkomstslag`     | string  | `SALARY`, `OCCUPATIONAL_PENSION_INSURANCE`, `CHILD_SUPPORT`, `RENT_SHARE_FROM_CHILD` |
 | `fannsForegaende` | boolean | The previous normberäkning had the type. `false` for all when Lifecare can't be read |
-| `finnsIAnsokan`   | boolean | The application has an income of the type                                          |
-| `summaForegaende` | number  | The previous amount. Can be `null`                                                  |
-| `summaAnsokan`    | number  | The applied amount, summed. Can be `null`                                           |
+| `finnsIAnsokan`   | boolean | The application has an income of the type                                            |
+| `summaForegaende` | number  | The previous amount. Can be `null`                                                   |
+| `summaAnsokan`    | number  | The applied amount, summed. Can be `null`                                            |
 
 Codes for `varningskod`: `INCOME_MISSING_VS_PREVIOUS_CALCULATION`, `INCOME_AMOUNT_MISMATCH_PREVIOUS_CALCULATION`.
 
@@ -79,10 +79,10 @@ a household. careM decides whether a comparison can be made:
 
 ### Inputs
 
-|         Name         |  Type   |                                      Values                                       |
-|----------------------|---------|-----------------------------------------------------------------------------------|
-| `jamforelse`         | string  | `BARN_PERSONNUMMER`, `ANTAL_I_BOSTADEN`, `NORM`                                   |
-| `sammaSomForegaende` | boolean | The children, the number of people or the norm is the same as last time           |
+|         Name         |  Type   |                                 Values                                  |
+|----------------------|---------|-------------------------------------------------------------------------|
+| `jamforelse`         | string  | `BARN_PERSONNUMMER`, `ANTAL_I_BOSTADEN`, `NORM`                         |
+| `sammaSomForegaende` | boolean | The children, the number of people or the norm is the same as last time |
 
 ### Placeholders careM fills in `regel`
 

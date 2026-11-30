@@ -18,12 +18,12 @@ to carry over, for the applicant, the co-applicant and every child, on each run 
 
 ### Inputs
 
-|     Name     |    Type    |                                                    Values                                                     |
-|--------------|------------|---------------------------------------------------------------------------------------------------------------|
-| `forman`     | string     | Never null. See the benefit names below                                                                       |
-| `delforman`  | string     | Never null. SSBTEK's sub-benefit, `""` for a-kassa or when the payment has no single detail row. Open set     |
-| `beloppstyp` | string     | Never null. SSBTEK's amount type, `""` for a-kassa or when the payment has no single detail row. Open set     |
-| `belopp`     | number     | The net amount. Never null today                                                                              |
+|     Name     |  Type  |                                                  Values                                                   |
+|--------------|--------|-----------------------------------------------------------------------------------------------------------|
+| `forman`     | string | Never null. See the benefit names below                                                                   |
+| `delforman`  | string | Never null. SSBTEK's sub-benefit, `""` for a-kassa or when the payment has no single detail row. Open set |
+| `beloppstyp` | string | Never null. SSBTEK's amount type, `""` for a-kassa or when the payment has no single detail row. Open set |
+| `belopp`     | number | The net amount. Never null today                                                                          |
 
 `forman` takes these values:
 
@@ -34,12 +34,12 @@ to carry over, for the applicant, the co-applicant and every child, on each run 
 
 ### Outputs
 
-|      Name       |  Type   |                                                Meaning                                                 |
-|-----------------|---------|--------------------------------------------------------------------------------------------------------|
-| `atgard`        | string  | `EJ_PA_LISTAN` marks the income as unhandled. Every other value is passed on to careM as it is         |
-| `normberakning` | string  | Passed on to careM as it is                                                                            |
-| `varning`       | boolean | `true` marks the income as unhandled                                                                   |
-| `regel`         | string  | Passed on to careM as it is                                                                            |
+|      Name       |  Type   |                                            Meaning                                             |
+|-----------------|---------|------------------------------------------------------------------------------------------------|
+| `atgard`        | string  | `EJ_PA_LISTAN` marks the income as unhandled. Every other value is passed on to careM as it is |
+| `normberakning` | string  | Passed on to careM as it is                                                                    |
+| `varning`       | boolean | `true` marks the income as unhandled                                                           |
+| `regel`         | string  | Passed on to careM as it is                                                                    |
 
 ### Rows
 
@@ -64,16 +64,16 @@ Two callers, with different failure handling:
 
 ### Inputs
 
-|   Name   |  Type  |                                                                         Values                                                                          |
-|----------|--------|---------------------------------------------------------------------------------------------------------------------------------------------------------|
+|   Name   |  Type  |                                                                        Values                                                                         |
+|----------|--------|-------------------------------------------------------------------------------------------------------------------------------------------------------|
 | `forman` | string | The same benefit names as in `Decision_inkomstRalista`. careM sends the first in sorted order of the names that fed the income type, without trimming |
 
 ### Outputs
 
-|       Name       |  Type   |                                                                    Meaning                                                                    |
-|------------------|---------|-----------------------------------------------------------------------------------------------------------------------------------------------|
+|       Name       |  Type   |                                                                   Meaning                                                                   |
+|------------------|---------|---------------------------------------------------------------------------------------------------------------------------------------------|
 | `troskelProcent` | integer | `< 0` (`-1`): do not compare, and careM does not report a new income either. `0`: warn on any difference. `> 0`: warn above this percentage |
-| `regel`          | string  | Appended to the warning text                                                                                                                  |
+| `regel`          | string  | Appended to the warning text                                                                                                                |
 
 Both callers default to 12 when `troskelProcent` is missing. Any other output, such as `riktning`, is not read. The
 callers compare the absolute change in either direction.
@@ -99,40 +99,40 @@ First row only.
 `ExpenseRulesService.verdict` in careM, once per cost in the application, on the daily prepare. Stops once the errand
 has a calculation saved in Lifecare. The key is chosen by the cost type:
 
-|          Cost type          |            Key             |
-|-----------------------------|----------------------------|
-| `RENT`                      | `Decision_hyra`            |
-| `HOME_INSURANCE`            | `Decision_hemforsakring`   |
-| `ELECTRICITY`               | `Decision_hushallsel`      |
-| `UNEMPLOYMENT_FUND`         | `Decision_akasseavgift`    |
-| `UNION_FEE`                 | `Decision_fackavgift`      |
-| `TRAVEL_APPROVED`           | `Decision_resor`           |
-| `TRAVEL_MEDICAL_TRANSPORT`  | `Decision_sjukresor`       |
-| `MEDICAL_CARE`              | `Decision_halsosjukvard`   |
-| `MEDICINE`                  | `Decision_medicin`         |
-| `OTHER`                     | `Decision_ovrigtBistand`   |
+|         Cost type          |           Key            |
+|----------------------------|--------------------------|
+| `RENT`                     | `Decision_hyra`          |
+| `HOME_INSURANCE`           | `Decision_hemforsakring` |
+| `ELECTRICITY`              | `Decision_hushallsel`    |
+| `UNEMPLOYMENT_FUND`        | `Decision_akasseavgift`  |
+| `UNION_FEE`                | `Decision_fackavgift`    |
+| `TRAVEL_APPROVED`          | `Decision_resor`         |
+| `TRAVEL_MEDICAL_TRANSPORT` | `Decision_sjukresor`     |
+| `MEDICAL_CARE`             | `Decision_halsosjukvard` |
+| `MEDICINE`                 | `Decision_medicin`       |
+| `OTHER`                    | `Decision_ovrigtBistand` |
 
 ### Inputs
 
 Every decision gets all five, whether its table uses them or not. They are also available to required decisions such
 as the caps in `Decision_hyresGransvarde` and `Decision_hemforsakringTak`.
 
-|       Name        |  Type   |                                       Values                                        |
-|-------------------|---------|-------------------------------------------------------------------------------------|
-| `ansoktBelopp`    | number  | The applied amount. `0` when missing                                                |
-| `godkandForra`    | number  | The amount approved for the cost type last time, from Lifecare. `-1` when unknown   |
-| `sokandeAlder`    | integer | The applicant's age. `0` when unknown                                               |
-| `antalBarn`       | integer | Number of children in the application. Can be `0`                                   |
-| `antalIHushallet` | integer | Number of people in the home. `1` when unknown, but can be `0`                      |
+|       Name        |  Type   |                                      Values                                       |
+|-------------------|---------|-----------------------------------------------------------------------------------|
+| `ansoktBelopp`    | number  | The applied amount. `0` when missing                                              |
+| `godkandForra`    | number  | The amount approved for the cost type last time, from Lifecare. `-1` when unknown |
+| `sokandeAlder`    | integer | The applicant's age. `0` when unknown                                             |
+| `antalBarn`       | integer | Number of children in the application. Can be `0`                                 |
+| `antalIHushallet` | integer | Number of people in the home. `1` when unknown, but can be `0`                    |
 
 ### Outputs
 
-|       Name       |  Type   |                                                    Meaning                                                    |
-|------------------|---------|---------------------------------------------------------------------------------------------------------------|
-| `approvedAmount` | number  | The amount the process proposes. Missing means the applied amount                                            |
+|       Name       |  Type   |                                                   Meaning                                                   |
+|------------------|---------|-------------------------------------------------------------------------------------------------------------|
+| `approvedAmount` | number  | The amount the process proposes. Missing means the applied amount                                           |
 | `bucket`         | string  | `EXPENSE` or `SPECIAL_EXPENSE`. Missing means the cost type's own bucket. Anything else counts as `EXPENSE` |
-| `varning`        | boolean | `true` flags the cost for manual review                                                                       |
-| `regel`          | string  | The warning text. Blank gives "Utgiften kräver en manuell skälighetsbedömning"                                |
+| `varning`        | boolean | `true` flags the cost for manual review                                                                     |
+| `regel`          | string  | The warning text. Blank gives "Utgiften kräver en manuell skälighetsbedömning"                              |
 
 ### Rows
 
@@ -155,18 +155,18 @@ and only when the previous normberäkning had a household and a housing cost.
 
 ### Inputs
 
-|      Name       |  Type   |                                       Values                                        |
-|-----------------|---------|-------------------------------------------------------------------------------------|
-| `changeKind`    | string  | Always `HOUSING_COST`                                                               |
-| `changeCount`   | integer | Always `0`                                                                          |
-| `changePercent` | number  | Rent change against the previous housing cost, in percent, signed, no decimals      |
+|      Name       |  Type   |                                     Values                                     |
+|-----------------|---------|--------------------------------------------------------------------------------|
+| `changeKind`    | string  | Always `HOUSING_COST`                                                          |
+| `changeCount`   | integer | Always `0`                                                                     |
+| `changePercent` | number  | Rent change against the previous housing cost, in percent, signed, no decimals |
 
 ### Outputs
 
-|   Name    |  Type   |                     Meaning                      |
-|-----------|---------|--------------------------------------------------|
-| `varning` | boolean | `true` gives a `HOUSING_COST_CHANGE` warning     |
-| `regel`   | string  | Added to careM's own warning text                |
+|   Name    |  Type   |                   Meaning                    |
+|-----------|---------|----------------------------------------------|
+| `varning` | boolean | `true` gives a `HOUSING_COST_CHANGE` warning |
+| `regel`   | string  | Added to careM's own warning text            |
 
 ### Rows
 
@@ -191,9 +191,9 @@ run more than once per errand when careM retries the creation.
 
 ### Outputs
 
-|       Name       |  Type  |                                Meaning                                |
-|------------------|--------|-----------------------------------------------------------------------|
-| `assignedUserId` | string | The user id the errand is assigned to. Blank leaves it unassigned     |
+|       Name       |  Type  |                              Meaning                              |
+|------------------|--------|-------------------------------------------------------------------|
+| `assignedUserId` | string | The user id the errand is assigned to. Blank leaves it unassigned |
 
 ### Rows
 

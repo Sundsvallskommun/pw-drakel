@@ -34,3 +34,4 @@ the model to follow. The decision tables change with the rules for financial ass
   errand, are needed outside the process, and do not choose a path. As process variables that data would pass the
   engine's 4000-character limit and stay in its history, which nothing prunes. None of today's decisions fits a
   business rule task.
+
