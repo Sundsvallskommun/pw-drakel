@@ -1,6 +1,6 @@
 spring:
   application:
-    name: template-camunda-it
+    name: pw-drakel-it
   autoconfigure:
     exclude:
       - org.springframework.boot.jdbc.autoconfigure.DataSourceAutoConfiguration
@@ -15,25 +15,7 @@ openapi:
 #----------------------------------------
 # Camunda
 #----------------------------------------
-
 camunda:
   bpm:
     client:
       base-url: http://replaced_by_test:8080
-    deployment:
-      processes:
-        - name: Template process
-          tenant: TEMPLATE_NAMESPACE
-          bpmnResourcePattern: classpath*:processmodels/*.bpmn
-          dmnResourcePattern: classpath*:processmodels/*.dmn
-          formResourcePattern: classpath*:processmodels/*.form
-  
-#----------------------------------------
-# Camunda integration settings
-#----------------------------------------
-# Rest client
-integration:
-  camunda:
-    connectTimeout: 5
-    readTimeout: 20
-    url: http://replaced_by_test:8080

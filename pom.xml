@@ -4,17 +4,15 @@
 	<parent>
 		<groupId>se.sundsvall.dept44</groupId>
 		<artifactId>dept44-service-parent</artifactId>
-		<version>8.0.12</version>
+		<version>8.1.0</version>
 	</parent>
-	<groupId>se.sundsvall.workflow</groupId>
-	<artifactId>template-camunda</artifactId>
+	<groupId>se.sundsvall.drakel</groupId>
+	<artifactId>pw-drakel</artifactId>
 	<version>0.1</version>
-	<name>template-camunda</name>
+	<name>pw-drakel</name>
 	<properties>
 		<!-- Camunda properties -->
 		<camunda.version>7.24.0</camunda.version>
-		<generated-sources-path>${project.build.directory}/generated-sources</generated-sources-path>
-		<generated-sources-java-path>src/main/java</generated-sources-java-path>
 	</properties>
 	<dependencies>
 		<dependency>
@@ -44,23 +42,6 @@
 			<scope>test</scope>
 		</dependency>
 		<dependency>
-			<groupId>org.camunda.bpm</groupId>
-			<artifactId>camunda-engine</artifactId>
-			<version>${camunda.version}</version>
-			<scope>test</scope>
-		</dependency>
-		<dependency>
-			<groupId>org.camunda.bpm.springboot</groupId>
-			<artifactId>camunda-bpm-spring-boot-starter-test</artifactId>
-			<version>${camunda.version}</version>
-			<scope>test</scope>
-		</dependency>
-		<dependency>
-			<groupId>org.testcontainers</groupId>
-			<artifactId>testcontainers-mariadb</artifactId>
-			<scope>test</scope>
-		</dependency>
-		<dependency>
 			<groupId>org.testcontainers</groupId>
 			<artifactId>testcontainers-junit-jupiter</artifactId>
 			<scope>test</scope>
@@ -69,43 +50,11 @@
 	<build>
 		<plugins>
 			<plugin>
-				<groupId>org.openapitools</groupId>
-				<artifactId>openapi-generator-maven-plugin</artifactId>
-				<executions>
-					<execution>
-						<id>camunda-api</id>
-						<goals>
-							<goal>generate</goal>
-						</goals>
-						<configuration>
-							<inputSpec>src/main/resources/integrations/camunda-openapi.json</inputSpec>
-							<output>${generated-sources-path}</output>
-							<generatorName>spring</generatorName>
-							<generateApis>false</generateApis>
-							<generateSupportingFiles>false</generateSupportingFiles>
-							<configOptions>
-								<sourceFolder>${generated-sources-java-path}</sourceFolder>
-								<dateLibrary>java8</dateLibrary>
-								<modelPackage>generated.se.sundsvall.camunda</modelPackage>
-								<openApiNullable>false</openApiNullable>
-								<generatePom>false</generatePom>
-								<useBeanValidation>false</useBeanValidation>
-								<useSwaggerAnnotations>false</useSwaggerAnnotations>
-								<interfaceOnly>true</interfaceOnly>
-								<useSpringBoot4>true</useSpringBoot4>
-								<useJackson3>true</useJackson3>
-							</configOptions>
-						</configuration>
-					</execution>
-				</executions>
-			</plugin>
-			<plugin>
 				<groupId>org.jacoco</groupId>
 				<artifactId>jacoco-maven-plugin</artifactId>
 				<configuration>
 					<excludes>
-						<exclude>**/se/sundsvall/workflow/Application*</exclude>
-						<exclude>**/generated/se/sundsvall/**</exclude>
+						<exclude>**/se/sundsvall/drakel/Application*</exclude>
 					</excludes>
 				</configuration>
 			</plugin>
