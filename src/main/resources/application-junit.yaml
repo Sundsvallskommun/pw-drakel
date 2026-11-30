@@ -7,6 +7,11 @@ camunda:
     client:
       disable-auto-fetching: true
 config:
+  care-management:
+    base-url: care-management.base.url
+    token-uri: token.url
+    client-id: client.id
+    client-secret: client.secret
   operaton:
     base-url: operaton.base.url
     token-uri: token.url

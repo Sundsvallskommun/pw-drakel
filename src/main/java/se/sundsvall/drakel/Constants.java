@@ -2,6 +2,9 @@ package se.sundsvall.drakel;
 
 public final class Constants {
 
+	public static final String PROCESS_SERVICE = "pw-drakel";
+	public static final String SENT_BY = PROCESS_SERVICE + "; type=processEngine";
+
 	// Must match process-engine.deployment.processes[].tenant in application.yaml.
 	public static final String TENANT_ID_DRAKEL = "DRAKEL";
 
