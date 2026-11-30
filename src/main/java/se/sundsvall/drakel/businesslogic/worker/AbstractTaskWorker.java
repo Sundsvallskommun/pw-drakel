@@ -20,7 +20,7 @@ import static se.sundsvall.drakel.Constants.PROCESS_VARIABLE_ERRAND_ID;
 import static se.sundsvall.drakel.Constants.PROCESS_VARIABLE_MUNICIPALITY_ID;
 import static se.sundsvall.drakel.Constants.PROCESS_VARIABLE_NAMESPACE;
 import static se.sundsvall.drakel.Constants.PROCESS_VARIABLE_REQUEST_ID;
-import static se.sundsvall.drakel.util.FailureDescription.describe;
+import static se.sundsvall.drakel.util.FailureDescription.toIncidentText;
 
 public abstract class AbstractTaskWorker implements ExternalTaskHandler {
 
@@ -52,13 +52,13 @@ public abstract class AbstractTaskWorker implements ExternalTaskHandler {
 			logInfo(LOG_TASK_GONE, sanitizeForLogging(externalTask.getId()), sanitizeForLogging(externalTask.getProcessInstanceId()));
 		} catch (final StepSkippedException e) {
 			logInfo("Task {} skipped: {}", sanitizeForLogging(externalTask.getId()), sanitizeForLogging(e.getMessage()));
-			failureHandler.handleSkipped(externalTaskService, externalTask, e.getMessage());
+			failureHandler.skipStep(externalTaskService, externalTask, e.getMessage());
 		} catch (final NonRetryableException e) {
 			logException(externalTask, e);
-			handleFailure(externalTaskService, externalTask, describe(e), false);
+			handleFailure(externalTaskService, externalTask, toIncidentText(e), false);
 		} catch (final Exception e) {
 			logException(externalTask, e);
-			handleFailure(externalTaskService, externalTask, describe(e), true);
+			handleFailure(externalTaskService, externalTask, toIncidentText(e), true);
 		} finally {
 			RequestId.reset();
 		}
@@ -66,9 +66,9 @@ public abstract class AbstractTaskWorker implements ExternalTaskHandler {
 
 	protected void handleFailure(final ExternalTaskService externalTaskService, final ExternalTask externalTask, final String message, final boolean retryable) {
 		if (retryable) {
-			failureHandler.handleException(externalTaskService, externalTask, message);
+			failureHandler.reportRetryableFailure(externalTaskService, externalTask, message);
 		} else {
-			failureHandler.handleIncident(externalTaskService, externalTask, message);
+			failureHandler.raiseIncident(externalTaskService, externalTask, message);
 		}
 	}
 

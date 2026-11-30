@@ -75,7 +75,7 @@ class FailureHandlerTest {
 		when(externalTaskMock.getRetries()).thenReturn(1);
 		when(externalTaskMock.getProcessInstanceId()).thenReturn("instance-id");
 
-		failureHandler.handleException(externalTaskServiceMock, externalTaskMock, "CareManagement is down");
+		failureHandler.reportRetryableFailure(externalTaskServiceMock, externalTaskMock, "CareManagement is down");
 
 		assertThat(logAppender.list)
 			.extracting(ILoggingEvent::getLevel, ILoggingEvent::getFormattedMessage)
@@ -84,14 +84,14 @@ class FailureHandlerTest {
 	}
 
 	@Test
-	void handleIncidentRaisesTheIncidentOnTheFirstAttempt() {
+	void raiseIncidentRaisesTheIncidentOnTheFirstAttempt() {
 		final var id = UUID.randomUUID().toString();
 		final var message = "Errand has no municipality id";
 		final var expected = message + ". Attempt 1, not retried, x-request-id request-id";
 		when(externalTaskMock.getId()).thenReturn(id);
 		when(externalTaskMock.getRetries()).thenReturn(null);
 
-		failureHandler.handleIncident(externalTaskServiceMock, externalTaskMock, message);
+		failureHandler.raiseIncident(externalTaskServiceMock, externalTaskMock, message);
 
 		verify(externalTaskServiceMock).handleFailure(id, expected, null, 0, EXPECTED_RETRY_TIMEOUT_IN_MILLISECONDS);
 		assertThat(logAppender.list).extracting(ILoggingEvent::getLevel).containsExactly(Level.ERROR);
@@ -102,7 +102,7 @@ class FailureHandlerTest {
 		when(externalTaskMock.getId()).thenReturn(UUID.randomUUID().toString());
 		when(externalTaskMock.getRetries()).thenReturn(2);
 
-		failureHandler.handleException(externalTaskServiceMock, externalTaskMock, "message");
+		failureHandler.reportRetryableFailure(externalTaskServiceMock, externalTaskMock, "message");
 
 		assertThat(logAppender.list).isEmpty();
 	}
@@ -115,7 +115,7 @@ class FailureHandlerTest {
 		when(externalTaskMock.getRetries()).thenReturn(1);
 		doThrow(mock(NotFoundException.class)).when(externalTaskServiceMock).handleFailure(eq(id), anyString(), eq(null), eq(0), eq(EXPECTED_RETRY_TIMEOUT_IN_MILLISECONDS));
 
-		assertThatNoException().isThrownBy(() -> failureHandler.handleException(externalTaskServiceMock, externalTaskMock, "message"));
+		assertThatNoException().isThrownBy(() -> failureHandler.reportRetryableFailure(externalTaskServiceMock, externalTaskMock, "message"));
 
 		assertThat(logAppender.list).extracting(ILoggingEvent::getLevel).containsExactly(Level.INFO);
 	}
@@ -127,7 +127,7 @@ class FailureHandlerTest {
 		when(externalTaskMock.getRetries()).thenReturn(1);
 		doThrow(new IllegalStateException("Lock expired")).when(externalTaskServiceMock).handleFailure(eq(id), anyString(), eq(null), eq(0), eq(EXPECTED_RETRY_TIMEOUT_IN_MILLISECONDS));
 
-		assertThatThrownBy(() -> failureHandler.handleException(externalTaskServiceMock, externalTaskMock, "message"))
+		assertThatThrownBy(() -> failureHandler.reportRetryableFailure(externalTaskServiceMock, externalTaskMock, "message"))
 			.isInstanceOf(IllegalStateException.class);
 
 		assertThat(logAppender.list).isEmpty();
@@ -148,17 +148,17 @@ class FailureHandlerTest {
 		when(externalTaskMock.getId()).thenReturn(id);
 		when(externalTaskMock.getRetries()).thenReturn(retries);
 
-		failureHandler.handleException(externalTaskServiceMock, externalTaskMock, "message");
+		failureHandler.reportRetryableFailure(externalTaskServiceMock, externalTaskMock, "message");
 
 		verify(externalTaskServiceMock).handleFailure(id, expected, null, retriesLeft, EXPECTED_RETRY_TIMEOUT_IN_MILLISECONDS);
 		verifyNoMoreInteractions(externalTaskServiceMock);
 	}
 
 	@Test
-	void handleSkippedTakesTheProcessPastTheStep() {
+	void skipStepTakesTheProcessPastTheStep() {
 		final var expected = "Errand has no co-applicant, x-request-id request-id";
 
-		assertThat(failureHandler.handleSkipped(externalTaskServiceMock, externalTaskMock, "Errand has no co-applicant")).isTrue();
+		assertThat(failureHandler.skipStep(externalTaskServiceMock, externalTaskMock, "Errand has no co-applicant")).isTrue();
 
 		verify(externalTaskServiceMock).handleBpmnError(externalTaskMock, BPMN_ERROR_STEP_SKIPPED, expected);
 		verify(externalTaskServiceMock, never()).handleFailure(nullable(String.class), any(), any(), anyInt(), anyLong());
@@ -166,10 +166,10 @@ class FailureHandlerTest {
 	}
 
 	@Test
-	void handleSkippedLeavesATaskThatIsGone() {
+	void skipStepLeavesATaskThatIsGone() {
 		doThrow(mock(NotFoundException.class)).when(externalTaskServiceMock).handleBpmnError(eq(externalTaskMock), eq(BPMN_ERROR_STEP_SKIPPED), anyString());
 
-		assertThat(failureHandler.handleSkipped(externalTaskServiceMock, externalTaskMock, "message")).isFalse();
+		assertThat(failureHandler.skipStep(externalTaskServiceMock, externalTaskMock, "message")).isFalse();
 
 		assertThat(logAppender.list).extracting(ILoggingEvent::getLevel).containsExactly(Level.INFO);
 	}

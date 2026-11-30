@@ -26,12 +26,12 @@ public final class CareManagementMapper {
 	/** The fields care-management lets a patch change, each taken from the process variable of the same name when set. */
 	public static PatchErrand toPatchErrand(final Map<String, Object> variables) {
 		return new PatchErrand()
-			.title(toText(variables, VARIABLE_TITLE))
-			.status(toText(variables, VARIABLE_STATUS))
-			.description(toText(variables, VARIABLE_DESCRIPTION))
-			.priority(toText(variables, VARIABLE_PRIORITY))
-			.reporterUserId(toText(variables, VARIABLE_REPORTER_USER_ID))
-			.assignedUserId(toText(variables, VARIABLE_ASSIGNED_USER_ID));
+			.title(getTextVariable(variables, VARIABLE_TITLE))
+			.status(getTextVariable(variables, VARIABLE_STATUS))
+			.description(getTextVariable(variables, VARIABLE_DESCRIPTION))
+			.priority(getTextVariable(variables, VARIABLE_PRIORITY))
+			.reporterUserId(getTextVariable(variables, VARIABLE_REPORTER_USER_ID))
+			.assignedUserId(getTextVariable(variables, VARIABLE_ASSIGNED_USER_ID));
 	}
 
 	public static ActualisationRequest toActualisationRequest(final String errandId, final String applicant, final String applicationMonth) {
@@ -68,7 +68,7 @@ public final class CareManagementMapper {
 	}
 
 	/** Null for a variable the step does not set. A value of another type comes from the model, so no retry can fix it. */
-	private static String toText(final Map<String, Object> variables, final String name) {
+	private static String getTextVariable(final Map<String, Object> variables, final String name) {
 		final var value = variables.get(name);
 		if (value == null || value instanceof String) {
 			return (String) value;

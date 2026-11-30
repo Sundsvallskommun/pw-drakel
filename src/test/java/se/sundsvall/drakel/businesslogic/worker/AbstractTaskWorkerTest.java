@@ -146,7 +146,7 @@ class AbstractTaskWorkerTest {
 		throwingWorker.execute(externalTaskMock, externalTaskServiceMock);
 
 		// Assert
-		verify(failureHandlerMock).handleException(externalTaskServiceMock, externalTaskMock, "IllegalStateException");
+		verify(failureHandlerMock).reportRetryableFailure(externalTaskServiceMock, externalTaskMock, "IllegalStateException");
 		verify(externalTaskServiceMock, never()).complete(any(), any());
 		assertThat(RequestId.get()).isNull();
 	}
@@ -162,8 +162,8 @@ class AbstractTaskWorkerTest {
 
 		throwingWorker.execute(externalTaskMock, externalTaskServiceMock);
 
-		verify(failureHandlerMock).handleIncident(externalTaskServiceMock, externalTaskMock, "Not configured");
-		verify(failureHandlerMock, never()).handleException(any(), any(), any());
+		verify(failureHandlerMock).raiseIncident(externalTaskServiceMock, externalTaskMock, "Not configured");
+		verify(failureHandlerMock, never()).reportRetryableFailure(any(), any(), any());
 		verify(externalTaskServiceMock, never()).complete(any(), any());
 		assertThat(RequestId.get()).isNull();
 	}
@@ -179,10 +179,10 @@ class AbstractTaskWorkerTest {
 
 		skippingWorker.execute(externalTaskMock, externalTaskServiceMock);
 
-		verify(failureHandlerMock).handleSkipped(externalTaskServiceMock, externalTaskMock, "Nothing to do");
+		verify(failureHandlerMock).skipStep(externalTaskServiceMock, externalTaskMock, "Nothing to do");
 		verify(externalTaskServiceMock, never()).complete(any(), any());
-		verify(failureHandlerMock, never()).handleException(any(), any(), any());
-		verify(failureHandlerMock, never()).handleIncident(any(), any(), any());
+		verify(failureHandlerMock, never()).reportRetryableFailure(any(), any(), any());
+		verify(failureHandlerMock, never()).raiseIncident(any(), any(), any());
 	}
 
 	@Test

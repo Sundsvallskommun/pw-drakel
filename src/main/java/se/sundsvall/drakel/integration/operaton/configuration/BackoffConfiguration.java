@@ -11,7 +11,7 @@ public class BackoffConfiguration {
 
 	@Bean
 	@Primary
-	public BackoffStrategy backoffStrategyConfiguration(BackoffProperties properties) {
+	public BackoffStrategy backoffStrategy(BackoffProperties properties) {
 		return new ExponentialErrorBackoffStrategy(properties.initTime(), properties.factor(), properties.maxTime());
 	}
 

@@ -25,31 +25,31 @@ public final class FailureDescription {
 
 	private FailureDescription() {}
 
-	public static String describe(final Throwable throwable) {
+	public static String toIncidentText(final Throwable throwable) {
 		return switch (throwable) {
-			case final ClientProblem problem -> describeRemote(problem);
-			case final ServerProblem problem -> describeRemote(problem);
+			case final ClientProblem problem -> toRemoteAnswerText(problem);
+			case final ServerProblem problem -> toRemoteAnswerText(problem);
 			// A decoder answers a status outside 4xx and 5xx with a plain problem, so the detail tells, not the type.
-			case final ThrowableProblem problem when isDecoded(problem) -> describeRemote(problem);
-			case final ThrowableProblem problem -> withText("%s %s".formatted(nameOf(problem), statusOf(problem)), problem.getDetail());
+			case final ThrowableProblem problem when isAnswerFromAnotherService(problem) -> toRemoteAnswerText(problem);
+			case final ThrowableProblem problem -> withDetail("%s %s".formatted(nameOf(problem), statusOf(problem)), problem.getDetail());
 			case final NonRetryableException exception -> Optional.ofNullable(exception.getMessage()).orElseGet(() -> nameOf(exception));
 			// The registration id is our own configuration and names the service the token was for.
-			case final ClientAuthorizationException exception -> describeByKind(exception) + " for " + exception.getClientRegistrationId();
-			default -> describeByKind(throwable);
+			case final ClientAuthorizationException exception -> toClassNames(exception) + " for " + exception.getClientRegistrationId();
+			default -> toClassNames(throwable);
 		};
 	}
 
-	private static String describeByKind(final Throwable throwable) {
+	private static String toClassNames(final Throwable throwable) {
 		return nameOf(throwable) + Optional.ofNullable(throwable.getCause())
 			.map(cause -> " caused by " + nameOf(cause))
 			.orElse("");
 	}
 
-	private static boolean isDecoded(final ThrowableProblem problem) {
+	private static boolean isAnswerFromAnotherService(final ThrowableProblem problem) {
 		return problem.getDetail() != null && CLIENT_ID.matcher(problem.getDetail()).find();
 	}
 
-	private static String describeRemote(final ThrowableProblem problem) {
+	private static String toRemoteAnswerText(final ThrowableProblem problem) {
 		final var detail = Optional.ofNullable(problem.getDetail()).orElse("");
 		final var description = new StringBuilder("%s %s".formatted(nameOf(problem), statusOf(problem)));
 
@@ -71,7 +71,7 @@ public final class FailureDescription {
 		return String.valueOf(problem.getStatusCode().value());
 	}
 
-	private static String withText(final String prefix, final String text) {
+	private static String withDetail(final String prefix, final String text) {
 		return Optional.ofNullable(text)
 			.map(value -> prefix + ": " + value)
 			.orElse(prefix);

@@ -14,7 +14,7 @@ import se.sundsvall.dept44.problem.Problem;
 import se.sundsvall.drakel.exception.NonRetryableException;
 
 import static org.springframework.http.HttpStatus.BAD_GATEWAY;
-import static se.sundsvall.drakel.util.FailureDescription.describe;
+import static se.sundsvall.drakel.util.FailureDescription.toIncidentText;
 
 /**
  * A client error is an answer about this errand and this request, which a retry would only get again, so it raises an
@@ -34,7 +34,7 @@ public class CareManagementIntegration {
 			return Optional.ofNullable(careManagementClient.getErrand(municipalityId, namespace, errandId).getBody())
 				.orElseThrow(() -> Problem.valueOf(BAD_GATEWAY, "Errand '%s' came back without content".formatted(errandId)));
 		} catch (final ClientProblem e) {
-			throw new NonRetryableException("Care management refused the read of errand '%s': %s".formatted(errandId, describe(e)), e);
+			throw new NonRetryableException("Care management refused the read of errand '%s': %s".formatted(errandId, toIncidentText(e)), e);
 		}
 	}
 
@@ -42,7 +42,7 @@ public class CareManagementIntegration {
 		try {
 			careManagementClient.updateErrand(municipalityId, namespace, errandId, patchErrand);
 		} catch (final ClientProblem e) {
-			throw new NonRetryableException("Care management refused the update of errand '%s': %s".formatted(errandId, describe(e)), e);
+			throw new NonRetryableException("Care management refused the update of errand '%s': %s".formatted(errandId, toIncidentText(e)), e);
 		}
 	}
 
@@ -50,7 +50,7 @@ public class CareManagementIntegration {
 		try {
 			careManagementClient.createNotification(municipalityId, namespace, errandId, notification);
 		} catch (final ClientProblem e) {
-			throw new NonRetryableException("Care management refused the notification on errand '%s': %s".formatted(errandId, describe(e)), e);
+			throw new NonRetryableException("Care management refused the notification on errand '%s': %s".formatted(errandId, toIncidentText(e)), e);
 		}
 	}
 
@@ -60,7 +60,7 @@ public class CareManagementIntegration {
 			return Optional.ofNullable(careManagementClient.createActualisation(municipalityId, namespace, actualisationRequest).getBody())
 				.map(ActualisationResponse::getActualisationId);
 		} catch (final ClientProblem e) {
-			throw new NonRetryableException("Care management refused the actualisation for errand '%s': %s".formatted(actualisationRequest.getErrandId(), describe(e)), e);
+			throw new NonRetryableException("Care management refused the actualisation for errand '%s': %s".formatted(actualisationRequest.getErrandId(), toIncidentText(e)), e);
 		}
 	}
 
@@ -69,7 +69,7 @@ public class CareManagementIntegration {
 		try {
 			return Optional.ofNullable(careManagementClient.checkPaymentStatus(municipalityId, namespace, paymentStatusRequest).getBody());
 		} catch (final ClientProblem e) {
-			throw new NonRetryableException("Care management refused the payment status of errand '%s': %s".formatted(paymentStatusRequest.getErrandId(), describe(e)), e);
+			throw new NonRetryableException("Care management refused the payment status of errand '%s': %s".formatted(paymentStatusRequest.getErrandId(), toIncidentText(e)), e);
 		}
 	}
 }

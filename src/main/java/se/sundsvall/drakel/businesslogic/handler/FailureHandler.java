@@ -40,26 +40,26 @@ public class FailureHandler {
 		this.retryTimeoutInMilliseconds = retryTimeoutInMilliseconds;
 	}
 
-	public void handleException(final ExternalTaskService externalTaskService, final ExternalTask externalTask, final String description) {
-		handleFailure(externalTaskService, externalTask, describe(externalTask, description, true), calculateRetries(externalTask));
+	public void reportRetryableFailure(final ExternalTaskService externalTaskService, final ExternalTask externalTask, final String description) {
+		handleFailure(externalTaskService, externalTask, toFailureMessage(externalTask, description, true), retriesLeftAfterThisFailure(externalTask));
 	}
 
 	/** For a failure no retry can fix: the incident is raised on the first attempt. */
-	public void handleIncident(final ExternalTaskService externalTaskService, final ExternalTask externalTask, final String description) {
-		handleFailure(externalTaskService, externalTask, describe(externalTask, description, false), 0);
+	public void raiseIncident(final ExternalTaskService externalTaskService, final ExternalTask externalTask, final String description) {
+		handleFailure(externalTaskService, externalTask, toFailureMessage(externalTask, description, false), 0);
 	}
 
 	/**
 	 * For a step with nothing to do for this errand: the error is thrown into the model, where a boundary event takes the
 	 * process past the step. Returns true when it was thrown.
 	 */
-	public boolean handleSkipped(final ExternalTaskService externalTaskService, final ExternalTask externalTask, final String description) {
+	public boolean skipStep(final ExternalTaskService externalTaskService, final ExternalTask externalTask, final String description) {
 		final var message = "%s, x-request-id %s".formatted(description, RequestId.get());
-		return tellEngine(externalTask, () -> externalTaskService.handleBpmnError(externalTask, BPMN_ERROR_STEP_SKIPPED, message));
+		return tellEngineUnlessTaskGone(externalTask, () -> externalTaskService.handleBpmnError(externalTask, BPMN_ERROR_STEP_SKIPPED, message));
 	}
 
 	private void handleFailure(final ExternalTaskService externalTaskService, final ExternalTask externalTask, final String message, final int retries) {
-		if (!tellEngine(externalTask, () -> externalTaskService.handleFailure(externalTask.getId(),
+		if (!tellEngineUnlessTaskGone(externalTask, () -> externalTaskService.handleFailure(externalTask.getId(),
 			message, // errorMessage - surfaces as the incident message
 			null, // errorDetails
 			retries,
@@ -74,7 +74,7 @@ public class FailureHandler {
 	}
 
 	/** A task that is gone was taken away by a cancellation or deletion; there is no failure to log. */
-	private static boolean tellEngine(final ExternalTask externalTask, final Runnable tell) {
+	private static boolean tellEngineUnlessTaskGone(final ExternalTask externalTask, final Runnable tell) {
 		try {
 			tell.run();
 			return true;
@@ -84,7 +84,7 @@ public class FailureHandler {
 		}
 	}
 
-	private String describe(final ExternalTask externalTask, final String description, final boolean retryable) {
+	private String toFailureMessage(final ExternalTask externalTask, final String description, final boolean retryable) {
 		if (retryable) {
 			return RETRIED_FAILURE.formatted(description, attemptOf(externalTask), maxRetries + 1, RequestId.get());
 		}
@@ -101,7 +101,7 @@ public class FailureHandler {
 			.orElse(1);
 	}
 
-	private int calculateRetries(final ExternalTask externalTask) {
+	private int retriesLeftAfterThisFailure(final ExternalTask externalTask) {
 		return Optional.ofNullable(externalTask.getRetries())
 			.map(retries -> retries - 1)
 			.orElse(maxRetries);
