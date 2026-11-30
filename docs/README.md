@@ -10,5 +10,8 @@ Getting started and configuration are in the [root README](../README.md). Change
 | [dmn/rakel-eb-ateransokan.md](dmn/rakel-eb-ateransokan.md)                                                   | Warnings from a renewal application's answers and from the previous normberäkning       |
 | [dmn/rakel-eb-periodkontroll.md](dmn/rakel-eb-periodkontroll.md)                                             | The day check of day-benefit payments                                                   |
 | [dmn/rakel-eb-svarskvalitet.md](dmn/rakel-eb-svarskvalitet.md)                                               | How far an organisation's SSBTEK answer can be trusted                                  |
+| [adr/0001-bpmn-in-repository-dmn-in-modeler.md](adr/0001-bpmn-in-repository-dmn-in-modeler.md)               | BPMN lives here and deploys at startup, DMN is edited in the modeler                    |
+| [adr/0002-tenant-drakel.md](adr/0002-tenant-drakel.md)                                                       | Processes and decisions deploy under tenant `DRAKEL`                                    |
+| [adr/0003-own-workers-and-topic-names.md](adr/0003-own-workers-and-topic-names.md)                           | This service runs the five workers, with topic names of its own                         |
 
 Ownership, environments and contacts: Confluence. TODO: link to the service page.
