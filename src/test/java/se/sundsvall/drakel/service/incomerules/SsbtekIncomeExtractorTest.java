@@ -26,16 +26,16 @@ class SsbtekIncomeExtractorTest {
 		final var incomes = SsbtekIncomeExtractor.extractIncomes(basis, APPLICANT);
 
 		assertThat(incomes).hasSize(2);
-		final var bostadsbidrag = incomes.stream().filter(i -> "Bostadsbidrag".equals(i.benefit())).findFirst().orElseThrow();
-		assertThat(bostadsbidrag.netAmount()).isEqualByComparingTo("1850");
+		final var housingAllowance = incomes.stream().filter(i -> "Bostadsbidrag".equals(i.benefit())).findFirst().orElseThrow();
+		assertThat(housingAllowance.netAmount()).isEqualByComparingTo("1850");
 		// "Månad" is the payout method (the regelverk's Typ column), not its Beloppstyp - a payment without detail
 		// rows has no amount type to report, and claiming one is what kept the rålista's kvittning rows unreachable
-		assertThat(bostadsbidrag.amountType()).isNull();
-		assertThat(bostadsbidrag.period()).isEqualTo(LocalDate.of(2026, Month.MAY, 15));
-		assertThat(bostadsbidrag.role()).isEqualTo(APPLICANT);
-		final var akassa = incomes.stream().filter(i -> "Arbetslöshetsersättning".equals(i.benefit())).findFirst().orElseThrow();
-		assertThat(akassa.netAmount()).isEqualByComparingTo("3200");
-		assertThat(akassa.period()).isEqualTo(LocalDate.of(2026, Month.MAY, 20));
+		assertThat(housingAllowance.amountType()).isNull();
+		assertThat(housingAllowance.period()).isEqualTo(LocalDate.of(2026, Month.MAY, 15));
+		assertThat(housingAllowance.role()).isEqualTo(APPLICANT);
+		final var unemploymentBenefit = incomes.stream().filter(i -> "Arbetslöshetsersättning".equals(i.benefit())).findFirst().orElseThrow();
+		assertThat(unemploymentBenefit.netAmount()).isEqualByComparingTo("3200");
+		assertThat(unemploymentBenefit.period()).isEqualTo(LocalDate.of(2026, Month.MAY, 20));
 	}
 
 	@Test

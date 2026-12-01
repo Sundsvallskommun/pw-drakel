@@ -38,7 +38,7 @@ public class IncomeRulesEvaluator {
 	private static final BigDecimal HUNDRED = BigDecimal.valueOf(100);
 	private static final BigDecimal DEFAULT_THRESHOLD_PERCENT = BigDecimal.valueOf(12);
 
-	private static final String REGEL = "regel";
+	private static final String OUTPUT_RULE = "regel";
 
 	private final OperatonIntegration operatonIntegration;
 
@@ -92,7 +92,7 @@ public class IncomeRulesEvaluator {
 				"Regelverket för svarskvalitet kunde inte utvärderas");
 		}
 		final var quality = findText(row, "kvalitet").orElse(ClassifiedAgencyAnswer.QUALITY_UNVERIFIABLE);
-		final var rule = findText(row, REGEL).orElse(null);
+		final var rule = findText(row, OUTPUT_RULE).orElse(null);
 		return new ClassifiedAgencyAnswer(answer, quality, rule);
 	}
 
@@ -124,7 +124,7 @@ public class IncomeRulesEvaluator {
 		variables.put("belopp", income.netAmount());
 		final var row = evaluateFirstRow(INCOME_ALLOW_LIST_DECISION_KEY, variables);
 		return new ClassifiedIncome(income, toText(row.get("atgard")), toText(row.get("normberakning")),
-			Boolean.TRUE.equals(row.get("varning")), toText(row.get(REGEL)), fromComparisonPeriod);
+			Boolean.TRUE.equals(row.get("varning")), toText(row.get(OUTPUT_RULE)), fromComparisonPeriod);
 	}
 
 	/**
@@ -210,7 +210,7 @@ public class IncomeRulesEvaluator {
 			.map(value -> new BigDecimal(value.toString()))
 			.orElse(DEFAULT_THRESHOLD_PERCENT);
 		// regel is absent in tables published before 2026-09-17 - the warning then carries no verksamhetstext
-		return new Threshold(percent, toText(row.get(REGEL)));
+		return new Threshold(percent, toText(row.get(OUTPUT_RULE)));
 	}
 
 	private Map<String, Object> evaluateFirstRow(final String decisionKey, final Map<String, Object> variables) {

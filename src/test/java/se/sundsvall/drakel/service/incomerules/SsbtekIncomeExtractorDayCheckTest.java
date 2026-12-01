@@ -18,12 +18,12 @@ class SsbtekIncomeExtractorDayCheckTest {
 
 	private static final Map<String, Object> AGENCY_ERROR = Map.of("error", Map.of("kalla", "AF", "felkod", "1", "felmeddelande", "Tekniskt fel"));
 
-	private static Map<String, Object> createAfBasis(final Object beslut) {
-		return Map.of("Svar", Map.of("Schemaversion", "4.0", "BeslutInfo", Map.of("EkonomiskaBeslut", Map.of("Beslut", beslut))));
+	private static Map<String, Object> createAfBasis(final Object decisions) {
+		return Map.of("Svar", Map.of("Schemaversion", "4.0", "BeslutInfo", Map.of("EkonomiskaBeslut", Map.of("Beslut", decisions))));
 	}
 
-	private static Map<String, Object> createFkBasis(final Object programjobdagar) {
-		return Map.of("formansinformation", Map.of("utbetalningsuppgift", List.of(), "programjobdagar", programjobdagar));
+	private static Map<String, Object> createFkBasis(final Object programDays) {
+		return Map.of("formansinformation", Map.of("utbetalningsuppgift", List.of(), "programjobdagar", programDays));
 	}
 
 	@Test
@@ -82,12 +82,12 @@ class SsbtekIncomeExtractorDayCheckTest {
 
 	@Test
 	void skipsDecisionsWithoutAnyDateAndUnparsableCounts() {
-		final var beslutWithNullDates = new HashMap<String, Object>();
-		beslutWithNullDates.put("BeslutFrom", null);
-		beslutWithNullDates.put("BeslutTom", null);
+		final var decisionWithNullDates = new HashMap<String, Object>();
+		decisionWithNullDates.put("BeslutFrom", null);
+		decisionWithNullDates.put("BeslutTom", null);
 
 		final var facts = SsbtekIncomeExtractor.extractDayCheckFacts(Map.of(
-			"af", createAfBasis(List.of(beslutWithNullDates)),
+			"af", createAfBasis(List.of(decisionWithNullDates)),
 			"fk", createFkBasis(List.of(Map.of("antalForbrukade", "okänt")))));
 
 		assertThat(facts.economicDecisionPeriods()).isEmpty();

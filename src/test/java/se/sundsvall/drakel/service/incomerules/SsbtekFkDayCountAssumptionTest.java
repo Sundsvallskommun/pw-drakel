@@ -15,12 +15,12 @@ import static se.sundsvall.drakel.service.incomerules.ApplicantRole.APPLICANT;
  */
 class SsbtekFkDayCountAssumptionTest {
 
-	private static Map<String, Object> createPayment(final String benefit, final String datum, final String fran,
-		final String till, final String net, final List<Object> details) {
+	private static Map<String, Object> createPayment(final String benefit, final String paymentDate, final String periodFrom,
+		final String periodTo, final String net, final List<Object> details) {
 		return Map.of(
 			"formansfamilj", Map.of("id", "X", "beskrivning", benefit),
-			"datum", datum,
-			"period", Map.of("fran", fran, "till", till),
+			"datum", paymentDate,
+			"period", Map.of("fran", periodFrom, "till", periodTo),
 			"nettobelopp", Map.of("summa", net, "valuta", "SEK"),
 			"utbetalningsdetalj", details);
 	}

@@ -37,7 +37,7 @@ public final class SsbtekIncomeExtractor {
 	private static final String CSN_STUDIESTARTSSTOD = "Studiestartsstöd";
 	private static final String CSN_OMSTALLNINGSSTUDIESTOD = "Omställningsstudiestöd";
 
-	private static final String BELOPPSTYP = "beloppstyp";
+	private static final String KEY_AMOUNT_TYPE = "beloppstyp";
 
 	private SsbtekIncomeExtractor() {}
 
@@ -60,10 +60,10 @@ public final class SsbtekIncomeExtractor {
 	 * {@code utbetalningsuppgift}. The amount type is the detail row's {@code beloppstyp}, not the payment's {@code typ}.
 	 */
 	private static List<SsbtekIncome> extractSocialInsurancePayments(final Map<String, Object> fk, final ApplicantRole role) {
-		final var formansinformation = asMap(fk.get("formansinformation"));
+		final var benefitInformation = asMap(fk.get("formansinformation"));
 		final var incomes = new ArrayList<SsbtekIncome>();
-		incomes.addAll(collectSocialInsurancePayments(asList(formansinformation.get("utbetalningsuppgift")), role));
-		incomes.addAll(collectSocialInsurancePayments(asList(formansinformation.get("preliminarautbetalningar")), role));
+		incomes.addAll(collectSocialInsurancePayments(asList(benefitInformation.get("utbetalningsuppgift")), role));
+		incomes.addAll(collectSocialInsurancePayments(asList(benefitInformation.get("preliminarautbetalningar")), role));
 		return incomes;
 	}
 
@@ -81,7 +81,7 @@ public final class SsbtekIncomeExtractor {
 				incomes.add(new SsbtekIncome(
 					benefit,
 					toDescriptionOrCode(detail.get("forman")),
-					toDescriptionOrCode(detail.get(BELOPPSTYP)),
+					toDescriptionOrCode(detail.get(KEY_AMOUNT_TYPE)),
 					amount,
 					toDate(payment.get("datum")),
 					toDate(period.get("fran")),
@@ -115,7 +115,7 @@ public final class SsbtekIncomeExtractor {
 				incomes.add(new SsbtekIncome(
 					benefit,
 					toDescriptionOrCode(row.get("utbetalningsforman")),
-					toDescriptionOrCode(row.get(BELOPPSTYP)),
+					toDescriptionOrCode(row.get(KEY_AMOUNT_TYPE)),
 					amount,
 					toDate(payment.get("utbetalningsdatum")),
 					toDate(period.get("from")),
@@ -159,10 +159,10 @@ public final class SsbtekIncomeExtractor {
 
 	private static List<SsbtekIncome> collectStudySupportPayments(final Object supportTree, final String benefit, final ApplicantRole role) {
 		final var incomes = new ArrayList<SsbtekIncome>();
-		for (final var arendeItem : asList(asMap(asMap(supportTree).get("Arenden")).get("Arende"))) {
-			final var arende = asMap(arendeItem);
-			final var subBenefit = ofNullable(toText(arende.get("klartext"))).orElseGet(() -> toText(arende.get("stodform")));
-			final var plan = asMap(arende.get("UtbetalningsPlan"));
+		for (final var studySupportCaseItem : asList(asMap(asMap(supportTree).get("Arenden")).get("Arende"))) {
+			final var studySupportCase = asMap(studySupportCaseItem);
+			final var subBenefit = ofNullable(toText(studySupportCase.get("klartext"))).orElseGet(() -> toText(studySupportCase.get("stodform")));
+			final var plan = asMap(studySupportCase.get("UtbetalningsPlan"));
 			for (final var paymentItem : asList(plan.get("Utbetalning"))) {
 				final var payment = asMap(paymentItem);
 				final var amount = toDecimal(payment.get("totbelopp"));
@@ -190,7 +190,7 @@ public final class SsbtekIncomeExtractor {
 			allAmounts.addAll(asList(asMap(asMap(weekItem).get("Beloppen")).get("Belopp")));
 		}
 		final var row = findOnlyRow(allAmounts);
-		return ofNullable(toText(row.get("klartext"))).orElseGet(() -> toText(row.get(BELOPPSTYP)));
+		return ofNullable(toText(row.get("klartext"))).orElseGet(() -> toText(row.get(KEY_AMOUNT_TYPE)));
 	}
 
 	private static LocalDate findEarliestWeekStart(final List<Object> weeks) {
@@ -255,13 +255,13 @@ public final class SsbtekIncomeExtractor {
 	}
 
 	private static List<DayCheckFacts.DecisionPeriod> extractEconomicDecisionPeriods(final Map<String, Object> af) {
-		final var svar = asMap(af.get("Svar"));
-		if (svar.isEmpty()) {
+		final var answer = asMap(af.get("Svar"));
+		if (answer.isEmpty()) {
 			return null;
 		}
-		return asList(asMap(asMap(svar.get("BeslutInfo")).get("EkonomiskaBeslut")).get("Beslut")).stream()
+		return asList(asMap(asMap(answer.get("BeslutInfo")).get("EkonomiskaBeslut")).get("Beslut")).stream()
 			.map(SsbtekIncomeExtractor::asMap)
-			.map(beslut -> new DayCheckFacts.DecisionPeriod(toDate(beslut.get("BeslutFrom")), toDate(beslut.get("BeslutTom"))))
+			.map(decision -> new DayCheckFacts.DecisionPeriod(toDate(decision.get("BeslutFrom")), toDate(decision.get("BeslutTom"))))
 			.filter(period -> (period.from() != null) || (period.to() != null))
 			.toList();
 	}
