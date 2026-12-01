@@ -16,7 +16,6 @@ import se.sundsvall.dept44.requestid.RequestId;
 import se.sundsvall.drakel.Constants;
 import se.sundsvall.drakel.businesslogic.handler.FailureHandler;
 import se.sundsvall.drakel.exception.NonRetryableException;
-import se.sundsvall.drakel.exception.StepSkippedException;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatNoException;
@@ -166,23 +165,6 @@ class AbstractTaskWorkerTest {
 		verify(failureHandlerMock, never()).reportRetryableFailure(any(), any(), any());
 		verify(externalTaskServiceMock, never()).complete(any(), any());
 		assertThat(RequestId.get()).isNull();
-	}
-
-	@Test
-	void aSkippedStepIsTakenPastWithoutCompleting() {
-		final var skippingWorker = new AbstractTaskWorker(failureHandlerMock) {
-			@Override
-			protected Map<String, Object> executeBusinessLogic(ExternalTask externalTask, ExternalTaskService externalTaskService) {
-				throw new StepSkippedException("Nothing to do");
-			}
-		};
-
-		skippingWorker.execute(externalTaskMock, externalTaskServiceMock);
-
-		verify(failureHandlerMock).skipStep(externalTaskServiceMock, externalTaskMock, "Nothing to do");
-		verify(externalTaskServiceMock, never()).complete(any(), any());
-		verify(failureHandlerMock, never()).reportRetryableFailure(any(), any(), any());
-		verify(failureHandlerMock, never()).raiseIncident(any(), any(), any());
 	}
 
 	@Test

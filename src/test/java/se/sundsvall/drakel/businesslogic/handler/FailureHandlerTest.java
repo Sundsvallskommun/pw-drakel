@@ -25,19 +25,13 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatNoException;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.assertj.core.api.Assertions.tuple;
-import static org.mockito.ArgumentMatchers.any;
-import static org.mockito.ArgumentMatchers.anyInt;
-import static org.mockito.ArgumentMatchers.anyLong;
 import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.ArgumentMatchers.eq;
-import static org.mockito.ArgumentMatchers.nullable;
 import static org.mockito.Mockito.doThrow;
 import static org.mockito.Mockito.mock;
-import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.verifyNoMoreInteractions;
 import static org.mockito.Mockito.when;
-import static se.sundsvall.drakel.businesslogic.handler.FailureHandler.BPMN_ERROR_STEP_SKIPPED;
 
 @SpringBootTest(classes = Application.class)
 @ActiveProfiles("junit")
@@ -152,26 +146,6 @@ class FailureHandlerTest {
 
 		verify(externalTaskServiceMock).handleFailure(id, expected, null, retriesLeft, EXPECTED_RETRY_TIMEOUT_IN_MILLISECONDS);
 		verifyNoMoreInteractions(externalTaskServiceMock);
-	}
-
-	@Test
-	void skipStepTakesTheProcessPastTheStep() {
-		final var expected = "Errand has no co-applicant, x-request-id request-id";
-
-		assertThat(failureHandler.skipStep(externalTaskServiceMock, externalTaskMock, "Errand has no co-applicant")).isTrue();
-
-		verify(externalTaskServiceMock).handleBpmnError(externalTaskMock, BPMN_ERROR_STEP_SKIPPED, expected);
-		verify(externalTaskServiceMock, never()).handleFailure(nullable(String.class), any(), any(), anyInt(), anyLong());
-		assertThat(logAppender.list).isEmpty();
-	}
-
-	@Test
-	void skipStepLeavesATaskThatIsGone() {
-		doThrow(mock(NotFoundException.class)).when(externalTaskServiceMock).handleBpmnError(eq(externalTaskMock), eq(BPMN_ERROR_STEP_SKIPPED), anyString());
-
-		assertThat(failureHandler.skipStep(externalTaskServiceMock, externalTaskMock, "message")).isFalse();
-
-		assertThat(logAppender.list).extracting(ILoggingEvent::getLevel).containsExactly(Level.INFO);
 	}
 
 	/** With three new attempts the fourth run is the last: its failure leaves no retry. */

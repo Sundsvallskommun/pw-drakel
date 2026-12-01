@@ -14,15 +14,12 @@ import static se.sundsvall.dept44.util.LogUtils.sanitizeForLogging;
 import static se.sundsvall.drakel.Constants.LOG_TASK_GONE;
 
 /**
- * Reports a failed or skipped external task back to the engine, and logs a failure that becomes an incident. The
- * description of the failure becomes the incident message once the retries are exhausted, so it carries the attempt and
- * the request id as well.
+ * Reports a failed external task back to the engine, and logs a failure that becomes an incident. The description of
+ * the failure becomes the incident message once the retries are exhausted, so it carries the attempt and the request id
+ * as well.
  */
 @Component
 public class FailureHandler {
-
-	// Must match the errorCode of the bpmn:error that the boundary event of a skippable step catches.
-	static final String BPMN_ERROR_STEP_SKIPPED = "step_skipped";
 
 	private static final Logger LOG = LoggerFactory.getLogger(FailureHandler.class);
 
@@ -49,38 +46,22 @@ public class FailureHandler {
 		handleFailure(externalTaskService, externalTask, toFailureMessage(externalTask, description, false), 0);
 	}
 
-	/**
-	 * For a step with nothing to do for this errand: the error is thrown into the model, where a boundary event takes the
-	 * process past the step. Returns true when it was thrown.
-	 */
-	public boolean skipStep(final ExternalTaskService externalTaskService, final ExternalTask externalTask, final String description) {
-		final var message = "%s, x-request-id %s".formatted(description, RequestId.get());
-		return tellEngineUnlessTaskGone(externalTask, () -> externalTaskService.handleBpmnError(externalTask, BPMN_ERROR_STEP_SKIPPED, message));
-	}
-
+	/** A task that is gone was taken away by a cancellation or deletion; there is no failure to log. */
 	private void handleFailure(final ExternalTaskService externalTaskService, final ExternalTask externalTask, final String message, final int retries) {
-		if (!tellEngineUnlessTaskGone(externalTask, () -> externalTaskService.handleFailure(externalTask.getId(),
-			message, // errorMessage - surfaces as the incident message
-			null, // errorDetails
-			retries,
-			retryTimeoutInMilliseconds))) {
+		try {
+			externalTaskService.handleFailure(externalTask.getId(),
+				message, // errorMessage - surfaces as the incident message
+				null, // errorDetails
+				retries,
+				retryTimeoutInMilliseconds);
+		} catch (final NotFoundException e) {
+			LOG.info(LOG_TASK_GONE, sanitizeForLogging(externalTask.getId()), sanitizeForLogging(externalTask.getProcessInstanceId()));
 			return;
 		}
 
 		if (retries == 0) {
 			LOG.error("Incident in task {} of process instance {}: {}", sanitizeForLogging(externalTask.getId()), sanitizeForLogging(externalTask.getProcessInstanceId()),
 				sanitizeForLogging(message));
-		}
-	}
-
-	/** A task that is gone was taken away by a cancellation or deletion; there is no failure to log. */
-	private static boolean tellEngineUnlessTaskGone(final ExternalTask externalTask, final Runnable engineCall) {
-		try {
-			engineCall.run();
-			return true;
-		} catch (final NotFoundException e) {
-			LOG.info(LOG_TASK_GONE, sanitizeForLogging(externalTask.getId()), sanitizeForLogging(externalTask.getProcessInstanceId()));
-			return false;
 		}
 	}
 

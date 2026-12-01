@@ -12,7 +12,6 @@ import org.springframework.util.StringUtils;
 import se.sundsvall.dept44.requestid.RequestId;
 import se.sundsvall.drakel.businesslogic.handler.FailureHandler;
 import se.sundsvall.drakel.exception.NonRetryableException;
-import se.sundsvall.drakel.exception.StepSkippedException;
 
 import static se.sundsvall.dept44.util.LogUtils.sanitizeForLogging;
 import static se.sundsvall.drakel.Constants.LOG_TASK_GONE;
@@ -50,9 +49,6 @@ public abstract class AbstractTaskWorker implements ExternalTaskHandler {
 			// The task is gone: the process was cancelled or deleted while the step ran, or another worker completed it after
 			// the lock ran out. There is nothing to retry.
 			logInfo(LOG_TASK_GONE, sanitizeForLogging(externalTask.getId()), sanitizeForLogging(externalTask.getProcessInstanceId()));
-		} catch (final StepSkippedException e) {
-			logInfo("Task {} skipped: {}", sanitizeForLogging(externalTask.getId()), sanitizeForLogging(e.getMessage()));
-			failureHandler.skipStep(externalTaskService, externalTask, e.getMessage());
 		} catch (final NonRetryableException e) {
 			logException(externalTask, e);
 			handleFailure(externalTaskService, externalTask, toIncidentText(e), false);

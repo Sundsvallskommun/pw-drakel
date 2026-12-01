@@ -53,7 +53,6 @@ process has none. A worker returns the variables to complete the task with. What
 
 |    The worker throws    |                                                                                      What the engine is told                                                                                       |
 |-------------------------|----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|
-| `StepSkippedException`  | The BPMN error `step_skipped` with the exception's message. A boundary event in the model takes the process past the step                                                                          |
 | `NonRetryableException` | A failure with no retries left, so the engine raises an incident at once                                                                                                                           |
 | Any other exception     | A failure with one retry fewer. The first failure leaves `camunda.worker.max.retries`, and the engine waits `camunda.worker.retry.timeout` before the next run. At 0 the engine raises an incident |
 
@@ -64,7 +63,7 @@ the incident's text in the engine: a description of the failure, the attempt num
 service answered, since there is no telling what that holds. The service logs an incident at error level and sends
 no alert.
 
-When the engine answers that the task is gone, at completion or when it is told about a failure or a skipped step,
+When the engine answers that the task is gone, at completion or when it is told about a failure,
 because the process was cancelled or another worker took the task after the lock ran out, the service logs it and
 does nothing more.
 
