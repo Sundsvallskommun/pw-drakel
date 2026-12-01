@@ -38,8 +38,8 @@ public class CreateErrandNotificationWorker extends AbstractTaskWorker {
 			getRequiredVariable(externalTask, PROCESS_VARIABLE_NAMESPACE),
 			errandId,
 			getRequiredVariable(externalTask, PROCESS_VARIABLE_NOTIFICATION_DESCRIPTION),
-			externalTask.getVariable(PROCESS_VARIABLE_NOTIFICATION_CONTENT),
-			externalTask.getVariable(PROCESS_VARIABLE_NOTIFICATION_SUB_TYPE));
+			getOptionalVariable(externalTask, PROCESS_VARIABLE_NOTIFICATION_CONTENT),
+			getOptionalVariable(externalTask, PROCESS_VARIABLE_NOTIFICATION_SUB_TYPE));
 
 		logInfo("Caseworker of errand {} notified", sanitizeForLogging(errandId));
 

@@ -45,8 +45,8 @@ type=processEngine`, which care-management records as the actor in the errand's 
 
 ## Behaviour worth knowing
 
-- Every worker needs `municipalityId` and `namespace`. A variable a worker needs that is missing, or is not a string,
-  raises an incident at once, without calling care-management.
+- Every worker needs `municipalityId` and `namespace`. A variable a worker needs that is missing, blank or not a
+  string, and an optional one that is not a string, raise an incident at once, without calling care-management.
 - The errand: `UpdateErrandTask` and `CreateActualisationTask` need `errandId`. `CheckPaymentStatusTask` and
   `CreateErrandNotificationTask` take `errandId` when the step maps it, and the process's business key otherwise.
 - `UpdateErrandTask` patches each of `title`, `status`, `description`, `priority`, `reporterUserId` and

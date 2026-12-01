@@ -76,16 +76,25 @@ public abstract class AbstractTaskWorker implements ExternalTaskHandler {
 			sanitizeForLogging(externalTask.getBusinessKey()), exception);
 	}
 
-	/** A variable the model does not map, or maps to something else than a string, is wrong on every retry. */
+	/** A variable the model does not map, maps blank or maps to something else than a string, is wrong on every retry. */
 	protected String getRequiredVariable(final ExternalTask externalTask, final String name) {
-		final Object value = externalTask.getVariable(name);
+		final var value = getOptionalVariable(externalTask, name);
 		if (value == null) {
 			throw new NonRetryableException("Process variable '%s' is missing".formatted(name));
 		}
-		if (!(value instanceof final String text)) {
+		if (!StringUtils.hasText(value)) {
+			throw new NonRetryableException("Process variable '%s' is missing or blank".formatted(name));
+		}
+		return value;
+	}
+
+	/** Null when the model does not map the variable. A value of another type than a string is wrong on every retry. */
+	protected String getOptionalVariable(final ExternalTask externalTask, final String name) {
+		final Object value = externalTask.getVariable(name);
+		if (value != null && !(value instanceof String)) {
 			throw new NonRetryableException("Process variable '%s' is not a string".formatted(name));
 		}
-		return text;
+		return (String) value;
 	}
 
 	/** The errand of a step that maps no errandId, or a blank one, is the process's business key. */

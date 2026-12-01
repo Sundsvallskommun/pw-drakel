@@ -196,6 +196,37 @@ class AbstractTaskWorkerTest {
 			.hasMessage("Process variable 'applicant' is not a string");
 	}
 
+	/** A blank value would only fail in the call it is sent to, and fail the same way on every retry. */
+	@Test
+	void getRequiredVariableRaisesAnIncidentForABlankVariable() {
+		when(externalTaskMock.getVariable("applicant")).thenReturn(" ");
+
+		assertThatThrownBy(() -> worker.getRequiredVariable(externalTaskMock, "applicant"))
+			.isInstanceOf(NonRetryableException.class)
+			.hasMessage("Process variable 'applicant' is missing or blank");
+	}
+
+	@Test
+	void getOptionalVariableAnswersTheValue() {
+		when(externalTaskMock.getVariable("coApplicant")).thenReturn("co-party-id");
+
+		assertThat(worker.getOptionalVariable(externalTaskMock, "coApplicant")).isEqualTo("co-party-id");
+	}
+
+	@Test
+	void getOptionalVariableAnswersNullForAMissingVariable() {
+		assertThat(worker.getOptionalVariable(externalTaskMock, "coApplicant")).isNull();
+	}
+
+	@Test
+	void getOptionalVariableRaisesAnIncidentForAVariableThatIsNotAString() {
+		when(externalTaskMock.getVariable("coApplicant")).thenReturn(42);
+
+		assertThatThrownBy(() -> worker.getOptionalVariable(externalTaskMock, "coApplicant"))
+			.isInstanceOf(NonRetryableException.class)
+			.hasMessage("Process variable 'coApplicant' is not a string");
+	}
+
 	@Test
 	void getErrandIdOrBusinessKeyPrefersTheVariable() {
 		when(externalTaskMock.getVariable(Constants.PROCESS_VARIABLE_ERRAND_ID)).thenReturn("errand-id");

@@ -47,7 +47,7 @@ public class PrepareIncomeBasisWorker extends AbstractTaskWorker {
 			getRequiredVariable(externalTask, PROCESS_VARIABLE_NAMESPACE),
 			errandId,
 			getRequiredVariable(externalTask, PROCESS_VARIABLE_APPLICANT),
-			externalTask.getVariable(PROCESS_VARIABLE_CO_APPLICANT),
+			getOptionalVariable(externalTask, PROCESS_VARIABLE_CO_APPLICANT),
 			toApplicationMonth(getRequiredVariable(externalTask, PROCESS_VARIABLE_APPLICATION_MONTH)),
 			getRequiredVariable(externalTask, PROCESS_VARIABLE_FROM_DATE),
 			getRequiredVariable(externalTask, PROCESS_VARIABLE_TO_DATE),

@@ -91,6 +91,18 @@ class PrepareIncomeBasisWorkerTest {
 	}
 
 	@Test
+	void raisesAnIncidentWithoutPreparingTheBasisWhenTheCoApplicantIsNotAString() {
+		final var present = new HashMap<String, Object>(VARIABLES);
+		present.put("coApplicant", 42);
+		when(externalTaskMock.getVariable(anyString())).thenAnswer(invocation -> present.get(invocation.getArgument(0)));
+
+		assertThatThrownBy(() -> worker.executeBusinessLogic(externalTaskMock))
+			.isInstanceOf(NonRetryableException.class)
+			.hasMessage("Process variable 'coApplicant' is not a string");
+		verifyNoInteractions(incomeBasisServiceMock);
+	}
+
+	@Test
 	void raisesAnIncidentWithoutReadingAnythingWhenTheApplicationMonthIsNoMonth() {
 		final var present = new HashMap<>(VARIABLES);
 		present.put(PROCESS_VARIABLE_APPLICATION_MONTH, "2026-13");

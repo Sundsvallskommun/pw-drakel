@@ -76,6 +76,20 @@ class CreateErrandNotificationWorkerTest {
 	}
 
 	@Test
+	void raisesAnIncidentWithoutCallingCareManagementWhenTheContentIsNotAString() {
+		when(externalTaskMock.getVariable(PROCESS_VARIABLE_ERRAND_ID)).thenReturn("errand-id");
+		when(externalTaskMock.getVariable(PROCESS_VARIABLE_MUNICIPALITY_ID)).thenReturn("2281");
+		when(externalTaskMock.getVariable(PROCESS_VARIABLE_NAMESPACE)).thenReturn("FINANCIAL_ASSISTANCE");
+		when(externalTaskMock.getVariable("notificationDescription")).thenReturn("Utbetalning dröjer");
+		when(externalTaskMock.getVariable("notificationContent")).thenReturn(42);
+
+		assertThatThrownBy(() -> worker.executeBusinessLogic(externalTaskMock))
+			.isInstanceOf(NonRetryableException.class)
+			.hasMessage("Process variable 'notificationContent' is not a string");
+		verifyNoInteractions(errandServiceMock);
+	}
+
+	@Test
 	void subscribesToItsOwnTopicWithTheLockThatCoversTheTimeouts() {
 		final var subscription = CreateErrandNotificationWorker.class.getAnnotation(ExternalTaskSubscription.class);
 
