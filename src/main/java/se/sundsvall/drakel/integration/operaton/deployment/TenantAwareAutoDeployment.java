@@ -49,10 +49,15 @@ public class TenantAwareAutoDeployment {
 		}
 
 		ofNullable(deploymentProperties.getProcesses()).orElse(emptyList()).forEach(processArchive -> {
-			deployResources(processArchive, getResources(isNull(processArchive.bpmnResourcePattern()) ? DEFAULT_PATTERN_PREFIX + FILETYPE_BPMN : processArchive.bpmnResourcePattern()), FILETYPE_BPMN);
-			deployResources(processArchive, getResources(isNull(processArchive.dmnResourcePattern()) ? DEFAULT_PATTERN_PREFIX + FILETYPE_DMN : processArchive.dmnResourcePattern()), FILETYPE_DMN);
-			deployResources(processArchive, getResources(isNull(processArchive.formResourcePattern()) ? DEFAULT_PATTERN_PREFIX + FILETYPE_FORM : processArchive.formResourcePattern()), FILETYPE_FORM);
+			deployResources(processArchive, getResources(toResourcePattern(processArchive.bpmnResourcePattern(), FILETYPE_BPMN)), FILETYPE_BPMN);
+			deployResources(processArchive, getResources(toResourcePattern(processArchive.dmnResourcePattern(), FILETYPE_DMN)), FILETYPE_DMN);
+			deployResources(processArchive, getResources(toResourcePattern(processArchive.formResourcePattern(), FILETYPE_FORM)), FILETYPE_FORM);
 		});
+	}
+
+	/** An entry without a pattern for a file type deploys every file of that type on the classpath. */
+	private static String toResourcePattern(final String pattern, final String fileType) {
+		return ofNullable(pattern).orElse(DEFAULT_PATTERN_PREFIX + fileType);
 	}
 
 	private void deployResources(final ProcessArchive processArchive, final List<Resource> resourcesToDeploy, final String fileType) {
