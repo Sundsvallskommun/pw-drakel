@@ -32,7 +32,7 @@ runs workers against models it could not deploy.
 The models are the three in `src/main/resources/processmodels/`, one per process in [processes/](../processes/).
 They have the same keys as the definitions deployed without a tenant in the Drakel engine today. care-management
 starts by key without a tenant, which works only while a key exists in one tenant, so those definitions must be gone
-before the first deployment there, see [todo-deploy.md](../todo-deploy.md).
+before the first deployment there, see [todo/deploy.md](../todo/deploy.md).
 
 ## DMN, from the modeler
 
@@ -51,7 +51,7 @@ in their latest version. So:
 
 - `Decision_inkomstRalista`, `Decision_inkomstTroskel` and `Decision_ssbtekSvarKvalitet` must be published under
   `DRAKEL`. Until they are, every run of `PrepareIncomeBasisTask` ends in an incident, see
-  [todo-deploy.md](../todo-deploy.md).
+  [todo/deploy.md](../todo/deploy.md).
 - A key must exist in one tenant only, or careM's evaluation without a tenant fails.
 - Removing a decision from a file and publishing again does not remove it from the engine. The older deployment keeps
   it as the latest version of that key.
@@ -70,8 +70,8 @@ How it authenticates is in [authentication.md](authentication.md).
   number's type from how it is written, so `855` and `855.5` would reach a table as different types. A `BigDecimal`
   goes as `Double`. The engine's 404 for a key the tenant lacks reaches it as no answer, and raises an incident.
 
-- `OperatonConfiguration` keeps a 400 from the engine as a 400. Its comment speaks of correlation and Support
-  Management; both are pw-alkt's, and this service does not correlate yet.
+- `OperatonConfiguration` keeps a 400 from the engine as a 400, so a message no step waits for can be answered as a
+  conflict, see [process-instances.md](process-instances.md#when-the-engine-refuses).
 
 - A client error (4xx) does not count against the `operaton` circuit breaker. The circuit breaker does not take
   effect at all, since AspectJ is not on the classpath. That is as in pw-alkt, by decision.

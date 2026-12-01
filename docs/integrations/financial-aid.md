@@ -64,4 +64,4 @@ answer without content, counts as a read that throws in step 4: it is retried, a
 read failure, not an incident.
 
 TODO: the three decisions are published without a tenant today, so every evaluation in `DRAKEL` fails and the step
-raises an incident until they are published there, see [todo-deploy.md](../todo-deploy.md).
+raises an incident until they are published there, see [todo/deploy.md](../todo/deploy.md).
