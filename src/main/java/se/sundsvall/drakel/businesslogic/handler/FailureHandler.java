@@ -9,12 +9,15 @@ import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Component;
 import se.sundsvall.dept44.requestid.RequestId;
+import se.sundsvall.drakel.service.ProcessReportService;
+import se.sundsvall.drakel.service.model.ProcessStateReport;
 
 import static se.sundsvall.dept44.util.LogUtils.sanitizeForLogging;
 import static se.sundsvall.drakel.Constants.LOG_TASK_GONE;
 
 /**
- * Reports a failed external task back to the engine, and logs a failure that becomes an incident. The description of
+ * Reports a failed external task back to the engine and to care-management, and logs a failure that becomes an
+ * incident. The description of
  * the failure becomes the incident message once the retries are exhausted, so it carries the attempt and the request id
  * as well.
  */
@@ -26,13 +29,20 @@ public class FailureHandler {
 	private static final String RETRIED_FAILURE = "%s. Attempt %d of %d, x-request-id %s";
 	private static final String NOT_RETRIED_FAILURE = "%s. Attempt %d, not retried, x-request-id %s";
 
+	private static final String ERROR_CODE_RETRY = "RETRY";
+	private static final String ERROR_CODE_INCIDENT = "INCIDENT";
+
 	private final int maxRetries;
 
 	private final long retryTimeoutInMilliseconds;
 
+	private final ProcessReportService processReportService;
+
 	FailureHandler(
+		final ProcessReportService processReportService,
 		@Value("${camunda.worker.max.retries}") final int maxRetries,
 		@Value("${camunda.worker.retry.timeout}") final long retryTimeoutInMilliseconds) {
+		this.processReportService = processReportService;
 		this.maxRetries = maxRetries;
 		this.retryTimeoutInMilliseconds = retryTimeoutInMilliseconds;
 	}
@@ -54,8 +64,8 @@ public class FailureHandler {
 	}
 
 	/**
-	 * Logs the incident when no retries remain. A task that is gone was taken away by a cancellation or deletion; there is
-	 * no failure to log.
+	 * Logs the incident when no retries remain, and reports the step RETRYING or FAILED. A task that is gone was taken away
+	 * by a cancellation or deletion; there is no failure to log or report.
 	 */
 	private void reportFailure(final ExternalTaskService externalTaskService, final ExternalTask externalTask, final String message, final int retries) {
 		try {
@@ -72,7 +82,10 @@ public class FailureHandler {
 		if (retries == 0) {
 			LOG.error("Incident in task {} of process instance {}: {}", sanitizeForLogging(externalTask.getId()), sanitizeForLogging(externalTask.getProcessInstanceId()),
 				sanitizeForLogging(message));
+			processReportService.report(externalTask, ProcessStateReport.failed(ERROR_CODE_INCIDENT, message));
+			return;
 		}
+		processReportService.report(externalTask, ProcessStateReport.retrying(ERROR_CODE_RETRY, message));
 	}
 
 	/**

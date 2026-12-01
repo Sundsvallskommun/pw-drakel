@@ -1,5 +1,6 @@
 package se.sundsvall.drakel.service;
 
+import generated.se.sundsvall.operaton.ProcessInstanceDto;
 import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
@@ -13,6 +14,7 @@ import se.sundsvall.drakel.api.model.ErrandEvent;
 import se.sundsvall.drakel.api.model.StartVariables;
 import se.sundsvall.drakel.integration.operaton.OperatonIntegration;
 import se.sundsvall.drakel.service.model.ProcessType;
+import se.sundsvall.drakel.service.model.ReportTarget;
 
 import static org.springframework.http.HttpStatus.BAD_REQUEST;
 import static org.springframework.http.HttpStatus.UNPROCESSABLE_CONTENT;
@@ -38,9 +40,11 @@ public class ProcessService {
 	private static final String SUB_TYPE_SIGNAL = "SIGNAL";
 
 	private final OperatonIntegration operatonIntegration;
+	private final ProcessReportService processReportService;
 
-	ProcessService(final OperatonIntegration operatonIntegration) {
+	ProcessService(final OperatonIntegration operatonIntegration, final ProcessReportService processReportService) {
 		this.operatonIntegration = operatonIntegration;
+		this.processReportService = processReportService;
 	}
 
 	public void handleErrandEvent(final String municipalityId, final String namespace, final ErrandEvent errandEvent) {
@@ -54,7 +58,7 @@ public class ProcessService {
 		if (instances.isEmpty()) {
 			startProcessWhenAllowed(municipalityId, namespace, errandEvent);
 		} else {
-			correlateMessage(errandEvent);
+			correlateMessage(municipalityId, namespace, errandEvent, instances);
 			if (errandEvent.getEventType() == ErrandEvent.EventType.UPDATE && isCorrectionOrDecision(errandEvent.getEventSubType())) {
 				instances.forEach(instance -> retryStuckTasks(errandEvent, instance.getId()));
 			}
@@ -116,6 +120,9 @@ public class ProcessService {
 
 		LOG.info("Started process {} as instance {} for errand {}", sanitizeForLogging(processType.getKey()), sanitizeForLogging(instance.getId()),
 			sanitizeForLogging(errandEvent.getErrandId()));
+
+		processReportService.reportStarted(
+			new ReportTarget(municipalityId, namespace, errandEvent.getErrandId(), instance.getId(), processType.getKey(), null), instance.getDefinitionId());
 	}
 
 	/** The variables the model reads at start, by their process variable names. A variable the event lacks is null. */
@@ -145,7 +152,7 @@ public class ProcessService {
 		}
 	}
 
-	private void correlateMessage(final ErrandEvent errandEvent) {
+	private void correlateMessage(final String municipalityId, final String namespace, final ErrandEvent errandEvent, final List<ProcessInstanceDto> instances) {
 		final var messageName = toMessageName(errandEvent);
 		if (messageName.isEmpty()) {
 			return;
@@ -154,9 +161,22 @@ public class ProcessService {
 		final var name = messageName.get();
 		operatonIntegration.correlateMessage(name, errandEvent.getErrandId(), toMessageVariables(errandEvent))
 			.ifPresentOrElse(
-				instanceId -> LOG.info("Correlated '{}' for errand {} to process instance {}", sanitizeForLogging(name), sanitizeForLogging(errandEvent.getErrandId()),
-					sanitizeForLogging(instanceId)),
+				instanceId -> {
+					LOG.info("Correlated '{}' for errand {} to process instance {}", sanitizeForLogging(name), sanitizeForLogging(errandEvent.getErrandId()),
+						sanitizeForLogging(instanceId));
+					reportCorrelatedInstance(municipalityId, namespace, errandEvent, instances, instanceId);
+				},
 				() -> LOG.info("Message '{}' reached no running process of errand {}", sanitizeForLogging(name), sanitizeForLogging(errandEvent.getErrandId())));
+	}
+
+	// Taken from the instances found before the correlation, since an instance the message ended is gone from the engine.
+	private void reportCorrelatedInstance(final String municipalityId, final String namespace, final ErrandEvent errandEvent, final List<ProcessInstanceDto> instances,
+		final String instanceId) {
+		instances.stream()
+			.filter(instance -> instanceId.equals(instance.getId()))
+			.findFirst()
+			.ifPresent(instance -> processReportService.reportCompletedOrWaitState(
+				new ReportTarget(municipalityId, namespace, errandEvent.getErrandId(), instanceId, instance.getDefinitionKey(), null), instance.getDefinitionId()));
 	}
 
 	private static Optional<String> toMessageName(final ErrandEvent errandEvent) {

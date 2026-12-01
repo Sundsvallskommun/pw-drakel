@@ -12,6 +12,7 @@ import org.springframework.util.StringUtils;
 import se.sundsvall.dept44.requestid.RequestId;
 import se.sundsvall.drakel.businesslogic.handler.FailureHandler;
 import se.sundsvall.drakel.exception.NonRetryableException;
+import se.sundsvall.drakel.service.ProcessReportService;
 
 import static se.sundsvall.dept44.util.LogUtils.sanitizeForLogging;
 import static se.sundsvall.drakel.Constants.LOG_TASK_GONE;
@@ -27,10 +28,12 @@ public abstract class AbstractTaskWorker implements ExternalTaskHandler {
 
 	private final Logger logger;
 
+	protected final ProcessReportService processReportService;
 	protected final FailureHandler failureHandler;
 
-	protected AbstractTaskWorker(final FailureHandler failureHandler) {
+	protected AbstractTaskWorker(final ProcessReportService processReportService, final FailureHandler failureHandler) {
 		this.logger = LoggerFactory.getLogger(getClass());
+		this.processReportService = processReportService;
 		this.failureHandler = failureHandler;
 	}
 
@@ -41,6 +44,7 @@ public abstract class AbstractTaskWorker implements ExternalTaskHandler {
 	public void execute(final ExternalTask externalTask, final ExternalTaskService externalTaskService) {
 		RequestId.init(externalTask.getVariable(PROCESS_VARIABLE_REQUEST_ID));
 		try {
+			processReportService.reportRunning(externalTask);
 			completeTask(externalTask, externalTaskService, executeBusinessLogic(externalTask));
 		} catch (final NonRetryableException e) {
 			logException(externalTask, e);
@@ -60,11 +64,14 @@ public abstract class AbstractTaskWorker implements ExternalTaskHandler {
 			// The task is gone: the process was cancelled or deleted while the step ran, or another worker completed it after
 			// the lock ran out. There is nothing to retry.
 			logInfo(LOG_TASK_GONE, sanitizeForLogging(externalTask.getId()), sanitizeForLogging(externalTask.getProcessInstanceId()));
+			return;
 		} catch (final Exception e) {
 			// The step has run, so reporting a failure would run it again at once. The engine hands the task out again once its
 			// lock runs out.
 			logException(externalTask, e);
+			return;
 		}
+		processReportService.reportCompletedOrWaitState(externalTask);
 	}
 
 	protected void logInfo(final String message, final Object... arguments) {

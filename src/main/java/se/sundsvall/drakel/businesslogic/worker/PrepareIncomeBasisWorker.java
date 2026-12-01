@@ -9,6 +9,7 @@ import org.springframework.stereotype.Component;
 import se.sundsvall.drakel.businesslogic.handler.FailureHandler;
 import se.sundsvall.drakel.exception.NonRetryableException;
 import se.sundsvall.drakel.service.IncomeBasisService;
+import se.sundsvall.drakel.service.ProcessReportService;
 
 import static se.sundsvall.dept44.util.LogUtils.sanitizeForLogging;
 import static se.sundsvall.drakel.Constants.PROCESS_VARIABLE_APPLICANT;
@@ -32,8 +33,8 @@ public class PrepareIncomeBasisWorker extends AbstractTaskWorker {
 
 	private final IncomeBasisService incomeBasisService;
 
-	PrepareIncomeBasisWorker(final FailureHandler failureHandler, final IncomeBasisService incomeBasisService) {
-		super(failureHandler);
+	PrepareIncomeBasisWorker(final ProcessReportService processReportService, final FailureHandler failureHandler, final IncomeBasisService incomeBasisService) {
+		super(processReportService, failureHandler);
 		this.incomeBasisService = incomeBasisService;
 	}
 

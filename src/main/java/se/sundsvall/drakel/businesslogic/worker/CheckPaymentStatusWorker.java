@@ -7,6 +7,7 @@ import org.camunda.bpm.client.task.ExternalTask;
 import org.springframework.stereotype.Component;
 import se.sundsvall.drakel.businesslogic.handler.FailureHandler;
 import se.sundsvall.drakel.service.FinancialAssistanceService;
+import se.sundsvall.drakel.service.ProcessReportService;
 
 import static java.lang.Boolean.TRUE;
 import static se.sundsvall.dept44.util.LogUtils.sanitizeForLogging;
@@ -26,8 +27,8 @@ public class CheckPaymentStatusWorker extends AbstractTaskWorker {
 
 	private final FinancialAssistanceService financialAssistanceService;
 
-	CheckPaymentStatusWorker(final FailureHandler failureHandler, final FinancialAssistanceService financialAssistanceService) {
-		super(failureHandler);
+	CheckPaymentStatusWorker(final ProcessReportService processReportService, final FailureHandler failureHandler, final FinancialAssistanceService financialAssistanceService) {
+		super(processReportService, failureHandler);
 		this.financialAssistanceService = financialAssistanceService;
 	}
 

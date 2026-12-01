@@ -21,15 +21,18 @@ import se.sundsvall.dept44.requestid.RequestId;
 import se.sundsvall.drakel.Constants;
 import se.sundsvall.drakel.businesslogic.handler.FailureHandler;
 import se.sundsvall.drakel.exception.NonRetryableException;
+import se.sundsvall.drakel.service.ProcessReportService;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatNoException;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.doThrow;
+import static org.mockito.Mockito.inOrder;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.verifyNoInteractions;
+import static org.mockito.Mockito.verifyNoMoreInteractions;
 import static org.mockito.Mockito.when;
 
 @ExtendWith(MockitoExtension.class)
@@ -37,8 +40,8 @@ class AbstractTaskWorkerTest {
 
 	private static class Worker extends AbstractTaskWorker {
 
-		Worker(FailureHandler failureHandler) {
-			super(failureHandler);
+		Worker(ProcessReportService processReportService, FailureHandler failureHandler) {
+			super(processReportService, failureHandler);
 		}
 
 		@Override
@@ -55,6 +58,9 @@ class AbstractTaskWorkerTest {
 
 	@Mock
 	private FailureHandler failureHandlerMock;
+
+	@Mock
+	private ProcessReportService processReportServiceMock;
 
 	@InjectMocks
 	private Worker worker;
@@ -75,6 +81,36 @@ class AbstractTaskWorkerTest {
 		assertThatNoException().isThrownBy(() -> worker.execute(externalTaskMock, externalTaskServiceMock));
 
 		verifyNoInteractions(failureHandlerMock);
+		verify(processReportServiceMock, never()).reportCompletedOrWaitState(externalTaskMock);
+	}
+
+	/** RUNNING before the step runs, and once the task is completed, COMPLETED or the wait state the process stands at. */
+	@Test
+	void executeReportsRunningBeforeTheStepAndTheStateAfterTheCompletion() {
+		final var inOrder = inOrder(processReportServiceMock, externalTaskServiceMock);
+
+		worker.execute(externalTaskMock, externalTaskServiceMock);
+
+		inOrder.verify(processReportServiceMock).reportRunning(externalTaskMock);
+		inOrder.verify(externalTaskServiceMock).complete(externalTaskMock, Map.of("key", "value"));
+		inOrder.verify(processReportServiceMock).reportCompletedOrWaitState(externalTaskMock);
+		verifyNoMoreInteractions(processReportServiceMock);
+	}
+
+	/** A step that failed leaves the report to the failure handler. */
+	@Test
+	void executeReportsNoStateAfterAFailingStep() {
+		final var throwingWorker = new AbstractTaskWorker(processReportServiceMock, failureHandlerMock) {
+			@Override
+			protected Map<String, Object> executeBusinessLogic(ExternalTask externalTask) {
+				throw new IllegalStateException("Boom");
+			}
+		};
+
+		throwingWorker.execute(externalTaskMock, externalTaskServiceMock);
+
+		verify(processReportServiceMock).reportRunning(externalTaskMock);
+		verifyNoMoreInteractions(processReportServiceMock);
 	}
 
 	/** Reporting a failure would run a step that already ran again at once, so the task is left to its lock. */
@@ -92,6 +128,7 @@ class AbstractTaskWorkerTest {
 		}
 
 		verifyNoInteractions(failureHandlerMock);
+		verify(processReportServiceMock, never()).reportCompletedOrWaitState(externalTaskMock);
 		assertThat(logAppender.list).extracting(ILoggingEvent::getLevel).containsExactly(Level.ERROR);
 		assertThat(RequestId.get()).isNull();
 	}
@@ -107,7 +144,7 @@ class AbstractTaskWorkerTest {
 		final var secondRequestId = UUID.randomUUID().toString();
 		final var observedRequestIds = new ArrayList<String>();
 
-		final var recordingWorker = new AbstractTaskWorker(failureHandlerMock) {
+		final var recordingWorker = new AbstractTaskWorker(processReportServiceMock, failureHandlerMock) {
 			@Override
 			protected Map<String, Object> executeBusinessLogic(ExternalTask externalTask) {
 				observedRequestIds.add(RequestId.get());
@@ -138,7 +175,7 @@ class AbstractTaskWorkerTest {
 	void executeHandsAFailingStepToTheFailureHandlerAndClearsRequestId() {
 		// Arrange
 		final var requestId = UUID.randomUUID().toString();
-		final var throwingWorker = new AbstractTaskWorker(failureHandlerMock) {
+		final var throwingWorker = new AbstractTaskWorker(processReportServiceMock, failureHandlerMock) {
 			@Override
 			protected Map<String, Object> executeBusinessLogic(ExternalTask externalTask) {
 				throw new IllegalStateException("Boom");
@@ -158,7 +195,7 @@ class AbstractTaskWorkerTest {
 
 	@Test
 	void executeRaisesAnIncidentAtOnceForAFailureNoRetryCanFix() {
-		final var throwingWorker = new AbstractTaskWorker(failureHandlerMock) {
+		final var throwingWorker = new AbstractTaskWorker(processReportServiceMock, failureHandlerMock) {
 			@Override
 			protected Map<String, Object> executeBusinessLogic(ExternalTask externalTask) {
 				throw new NonRetryableException("Not configured");

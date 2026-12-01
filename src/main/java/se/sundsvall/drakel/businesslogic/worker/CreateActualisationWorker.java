@@ -6,6 +6,7 @@ import org.camunda.bpm.client.task.ExternalTask;
 import org.springframework.stereotype.Component;
 import se.sundsvall.drakel.businesslogic.handler.FailureHandler;
 import se.sundsvall.drakel.service.FinancialAssistanceService;
+import se.sundsvall.drakel.service.ProcessReportService;
 
 import static se.sundsvall.dept44.util.LogUtils.sanitizeForLogging;
 import static se.sundsvall.drakel.Constants.PROCESS_VARIABLE_APPLICANT;
@@ -22,8 +23,8 @@ public class CreateActualisationWorker extends AbstractTaskWorker {
 
 	private final FinancialAssistanceService financialAssistanceService;
 
-	CreateActualisationWorker(final FailureHandler failureHandler, final FinancialAssistanceService financialAssistanceService) {
-		super(failureHandler);
+	CreateActualisationWorker(final ProcessReportService processReportService, final FailureHandler failureHandler, final FinancialAssistanceService financialAssistanceService) {
+		super(processReportService, failureHandler);
 		this.financialAssistanceService = financialAssistanceService;
 	}
 

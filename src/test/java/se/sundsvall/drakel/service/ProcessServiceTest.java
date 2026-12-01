@@ -21,6 +21,7 @@ import se.sundsvall.dept44.problem.ThrowableProblem;
 import se.sundsvall.drakel.api.model.ErrandEvent;
 import se.sundsvall.drakel.api.model.StartVariables;
 import se.sundsvall.drakel.integration.operaton.OperatonIntegration;
+import se.sundsvall.drakel.service.model.ReportTarget;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
@@ -51,9 +52,13 @@ class ProcessServiceTest {
 	private static final String RENEWAL = "rakel-ekonomiskt-bistand";
 	private static final String NEW_APPLICATION = "rakel-ekonomiskt-bistand-nyansokan";
 	private static final String APPLICANT = "cbfdcea3-72d9-40ee-ad9c-4472b6b37bd1";
+	private static final String DEFINITION_ID = "rakel-ekonomiskt-bistand-nyansokan:1:3c3755ad";
 
 	@Mock
 	private OperatonIntegration operatonIntegrationMock;
+
+	@Mock
+	private ProcessReportService processReportServiceMock;
 
 	@Captor
 	private ArgumentCaptor<Map<String, String>> startVariablesCaptor;
@@ -89,14 +94,14 @@ class ProcessServiceTest {
 	}
 
 	private void mockRunningProcessOfAnyKey() {
-		when(operatonIntegrationMock.findProcessInstances(ERRAND_ID, null)).thenReturn(List.of(new ProcessInstanceDto().id("instance-id")));
+		when(operatonIntegrationMock.findProcessInstances(ERRAND_ID, null)).thenReturn(List.of(new ProcessInstanceDto().id("instance-id").definitionKey(NEW_APPLICATION).definitionId(DEFINITION_ID)));
 	}
 
 	@Test
 	void startsTheProcessWithItsStartVariablesWhenNothingRuns() {
 		mockNoRunningProcess(RENEWAL);
 		when(operatonIntegrationMock.startProcess(eq(MUNICIPALITY_ID), eq(NAMESPACE), eq(ERRAND_ID), eq(RENEWAL), anyMap()))
-			.thenReturn(new ProcessInstanceWithVariablesDto().id("instance-id"));
+			.thenReturn(new ProcessInstanceWithVariablesDto().id("instance-id").definitionId(DEFINITION_ID));
 
 		processService.handleErrandEvent(MUNICIPALITY_ID, NAMESPACE, createStartEvent(RENEWAL, createRenewalVariables().withCoApplicant("co-applicant-id")));
 
@@ -107,6 +112,7 @@ class ProcessServiceTest {
 			"applicationMonth", "2026-12",
 			"fromDate", "2026-10-01",
 			"toDate", "2026-12-31"));
+		verify(processReportServiceMock).reportStarted(new ReportTarget(MUNICIPALITY_ID, NAMESPACE, ERRAND_ID, "instance-id", RENEWAL, null), DEFINITION_ID);
 	}
 
 	/** The sender retries a start it saw fail, so a second start must not create a second instance. */
@@ -123,7 +129,7 @@ class ProcessServiceTest {
 	void startsTheNewApplicationWithoutTheSsbtekWindow() {
 		mockNoRunningProcess(NEW_APPLICATION);
 		when(operatonIntegrationMock.startProcess(eq(MUNICIPALITY_ID), eq(NAMESPACE), eq(ERRAND_ID), eq(NEW_APPLICATION), anyMap()))
-			.thenReturn(new ProcessInstanceWithVariablesDto().id("instance-id"));
+			.thenReturn(new ProcessInstanceWithVariablesDto().id("instance-id").definitionId(DEFINITION_ID));
 
 		processService.handleErrandEvent(MUNICIPALITY_ID, NAMESPACE, createStartEvent(NEW_APPLICATION, StartVariables.create().withApplicant(APPLICANT).withApplicationMonth("2026-12")));
 
@@ -191,6 +197,28 @@ class ProcessServiceTest {
 		processService.handleErrandEvent(MUNICIPALITY_ID, NAMESPACE, createEvent(UPDATE, "DECISION").withDecision(APPROVED));
 
 		verify(operatonIntegrationMock).correlateMessage("PaymentDecisionReceived", ERRAND_ID, Map.of("paymentDecision", "APPROVED"));
+		verify(processReportServiceMock).reportCompletedOrWaitState(new ReportTarget(MUNICIPALITY_ID, NAMESPACE, ERRAND_ID, "instance-id", NEW_APPLICATION, null), DEFINITION_ID);
+	}
+
+	/** The instance a message reached is reported under the key and definition it was found with before the correlation. */
+	@Test
+	void reportsNothingForAnInstanceTheLookupDidNotFind() {
+		mockRunningProcessOfAnyKey();
+		when(operatonIntegrationMock.correlateMessage("ErrandWithdrawn", ERRAND_ID, Map.of())).thenReturn(Optional.of("other-instance-id"));
+
+		processService.handleErrandEvent(MUNICIPALITY_ID, NAMESPACE, createEvent(UPDATE, "WITHDRAWN"));
+
+		verifyNoInteractions(processReportServiceMock);
+	}
+
+	@Test
+	void reportsNothingWhenTheMessageReachedNoInstance() {
+		mockRunningProcessOfAnyKey();
+		when(operatonIntegrationMock.correlateMessage("SomeMessage", ERRAND_ID, Map.of())).thenReturn(Optional.empty());
+
+		processService.handleErrandEvent(MUNICIPALITY_ID, NAMESPACE, createEvent(UPDATE, "SIGNAL").withSignalName("SomeMessage"));
+
+		verifyNoInteractions(processReportServiceMock);
 	}
 
 	/** The event is wrong whether or not a process runs, so the engine is not asked. */
@@ -210,6 +238,7 @@ class ProcessServiceTest {
 		processService.handleErrandEvent(MUNICIPALITY_ID, NAMESPACE, createEvent(UPDATE, "WITHDRAWN"));
 
 		verify(operatonIntegrationMock).correlateMessage("ErrandWithdrawn", ERRAND_ID, Map.of());
+		verify(processReportServiceMock).reportCompletedOrWaitState(new ReportTarget(MUNICIPALITY_ID, NAMESPACE, ERRAND_ID, "instance-id", NEW_APPLICATION, null), DEFINITION_ID);
 	}
 
 	@Test
@@ -294,5 +323,6 @@ class ProcessServiceTest {
 
 		verify(operatonIntegrationMock).deleteProcessInstance("instance-1");
 		verify(operatonIntegrationMock).deleteProcessInstance("instance-2");
+		verifyNoInteractions(processReportServiceMock);
 	}
 }

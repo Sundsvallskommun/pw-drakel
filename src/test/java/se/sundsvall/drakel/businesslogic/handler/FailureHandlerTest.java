@@ -20,6 +20,8 @@ import org.springframework.test.context.ActiveProfiles;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import se.sundsvall.dept44.requestid.RequestId;
 import se.sundsvall.drakel.Application;
+import se.sundsvall.drakel.service.ProcessReportService;
+import se.sundsvall.drakel.service.model.ProcessStateReport;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatNoException;
@@ -30,6 +32,7 @@ import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.doThrow;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.verifyNoMoreInteractions;
 import static org.mockito.Mockito.when;
 
@@ -49,6 +52,9 @@ class FailureHandlerTest {
 
 	@MockitoBean
 	private ExternalTask externalTaskMock;
+
+	@MockitoBean
+	private ProcessReportService processReportServiceMock;
 
 	@BeforeEach
 	void setUp() {
@@ -75,6 +81,8 @@ class FailureHandlerTest {
 			.extracting(ILoggingEvent::getLevel, ILoggingEvent::getFormattedMessage)
 			.containsExactly(tuple(Level.ERROR,
 				"Incident in task task-id of process instance instance-id: CareManagement is down. Attempt 4 of 4, x-request-id request-id"));
+		verify(processReportServiceMock).report(externalTaskMock,
+			ProcessStateReport.failed("INCIDENT", "CareManagement is down. Attempt 4 of 4, x-request-id request-id"));
 	}
 
 	@Test
@@ -89,6 +97,7 @@ class FailureHandlerTest {
 
 		verify(externalTaskServiceMock).handleFailure(id, expected, null, 0, EXPECTED_RETRY_TIMEOUT_IN_MILLISECONDS);
 		assertThat(logAppender.list).extracting(ILoggingEvent::getLevel).containsExactly(Level.ERROR);
+		verify(processReportServiceMock).report(externalTaskMock, ProcessStateReport.failed("INCIDENT", expected));
 	}
 
 	@Test
@@ -99,6 +108,7 @@ class FailureHandlerTest {
 		failureHandler.reportRetryableFailure(externalTaskServiceMock, externalTaskMock, "message");
 
 		assertThat(logAppender.list).isEmpty();
+		verify(processReportServiceMock).report(externalTaskMock, ProcessStateReport.retrying("RETRY", "message. Attempt 3 of 4, x-request-id request-id"));
 	}
 
 	/** A task that is gone was taken away by a cancellation, so there is no failure to log. */
@@ -112,6 +122,7 @@ class FailureHandlerTest {
 		assertThatNoException().isThrownBy(() -> failureHandler.reportRetryableFailure(externalTaskServiceMock, externalTaskMock, "message"));
 
 		assertThat(logAppender.list).extracting(ILoggingEvent::getLevel).containsExactly(Level.INFO);
+		verifyNoInteractions(processReportServiceMock);
 	}
 
 	@Test
@@ -125,6 +136,7 @@ class FailureHandlerTest {
 			.isInstanceOf(IllegalStateException.class);
 
 		assertThat(logAppender.list).isEmpty();
+		verifyNoInteractions(processReportServiceMock);
 	}
 
 	/** The engine holds no retries before the first failure, and the retries left after each one. */

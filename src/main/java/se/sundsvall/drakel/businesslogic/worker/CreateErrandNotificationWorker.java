@@ -6,6 +6,7 @@ import org.camunda.bpm.client.task.ExternalTask;
 import org.springframework.stereotype.Component;
 import se.sundsvall.drakel.businesslogic.handler.FailureHandler;
 import se.sundsvall.drakel.service.ErrandService;
+import se.sundsvall.drakel.service.ProcessReportService;
 
 import static se.sundsvall.dept44.util.LogUtils.sanitizeForLogging;
 import static se.sundsvall.drakel.Constants.PROCESS_VARIABLE_MUNICIPALITY_ID;
@@ -25,8 +26,8 @@ public class CreateErrandNotificationWorker extends AbstractTaskWorker {
 
 	private final ErrandService errandService;
 
-	CreateErrandNotificationWorker(final FailureHandler failureHandler, final ErrandService errandService) {
-		super(failureHandler);
+	CreateErrandNotificationWorker(final ProcessReportService processReportService, final FailureHandler failureHandler, final ErrandService errandService) {
+		super(processReportService, failureHandler);
 		this.errandService = errandService;
 	}
 
