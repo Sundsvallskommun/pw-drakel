@@ -55,7 +55,11 @@ public final class CareManagementMapper {
 			.applicationMonth(applicationMonth);
 	}
 
-	/** The request's head. Without a co-applicant care-management is sent none, not a blank one. */
+	/**
+	 * Only the fields that identify the errand and household; the caller sets the income fields. Without a co-applicant
+	 * none
+	 * is sent, not a blank one.
+	 */
 	public static CalculationRequest toCalculationRequest(final String errandId, final YearMonth applicationMonth, final String applicant, final String coApplicant) {
 		final var calculationRequest = new CalculationRequest()
 			.errandId(errandId)
@@ -81,7 +85,7 @@ public final class CareManagementMapper {
 			.allDaysConsumed(dayCheckFacts.allDaysConsumed());
 	}
 
-	/** A subtype care-management does not know comes from the model, so no retry can fix it. Without one it is SYSTEM. */
+	/** Without a subtype it is SYSTEM. */
 	public static Notification toNotification(final String ownerId, final String description, final String content, final String subType) {
 		return new Notification()
 			.ownerId(ownerId)
@@ -92,6 +96,7 @@ public final class CareManagementMapper {
 			.content(content);
 	}
 
+	/** A subtype care-management does not know comes from the model, so no retry can fix it. */
 	private static Notification.SubTypeEnum toSubType(final String subType) {
 		try {
 			return Notification.SubTypeEnum.fromValue(subType);

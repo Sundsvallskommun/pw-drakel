@@ -313,7 +313,7 @@ class IncomeBasisServiceTest {
 			assertThat(income.partyId()).isEqualTo("child-1");
 		});
 		verify(financialAidIntegrationMock, never()).getFinancialAidBasis(eq(MUNICIPALITY_ID), eq("201202020004"), any(), any());
-		assertThat(captureRequest().getUnhandledIncomes()).containsExactly(IncomeBasisService.UNREADABLE_CHILDREN.formatted(1));
+		assertThat(captureRequest().getUnhandledIncomes()).containsExactly(IncomeBasisService.UNREADABLE_CHILDREN_TEXT.formatted(1));
 	}
 
 	@Test
