@@ -17,7 +17,8 @@ import static java.util.Optional.ofNullable;
 /**
  * Reads the untyped financial-aid basis defensively: most agencies are SSBTEK XML converted to JSON, where a repeated
  * element arrives as either an object or a list. fk is LEFI JSON. Amounts are always the payment's own net, never a sum
- * of its rows, and sub-benefit and amount type are only read from a payment with exactly one row.
+ * of its rows, and sub-benefit and amount type are only read from a payment with exactly one row. A payment without a
+ * readable net amount is skipped, so it is no income.
  */
 public final class SsbtekIncomeExtractor {
 
@@ -60,12 +61,12 @@ public final class SsbtekIncomeExtractor {
 	private static List<SsbtekIncome> extractSocialInsurancePayments(final Map<String, Object> fk, final ApplicantRole role) {
 		final var formansinformation = asMap(fk.get("formansinformation"));
 		final var incomes = new ArrayList<SsbtekIncome>();
-		incomes.addAll(toSocialInsurancePayments(asList(formansinformation.get("utbetalningsuppgift")), role));
-		incomes.addAll(toSocialInsurancePayments(asList(formansinformation.get("preliminarautbetalningar")), role));
+		incomes.addAll(collectSocialInsurancePayments(asList(formansinformation.get("utbetalningsuppgift")), role));
+		incomes.addAll(collectSocialInsurancePayments(asList(formansinformation.get("preliminarautbetalningar")), role));
 		return incomes;
 	}
 
-	private static List<SsbtekIncome> toSocialInsurancePayments(final List<Object> paymentItems, final ApplicantRole role) {
+	private static List<SsbtekIncome> collectSocialInsurancePayments(final List<Object> paymentItems, final ApplicantRole role) {
 		final var incomes = new ArrayList<SsbtekIncome>();
 		for (final var paymentItem : paymentItems) {
 			final var payment = asMap(paymentItem);
@@ -97,12 +98,12 @@ public final class SsbtekIncomeExtractor {
 	 */
 	private static List<SsbtekIncome> extractPensionAuthorityPayments(final Map<String, Object> fk, final ApplicantRole role) {
 		final var incomes = new ArrayList<SsbtekIncome>();
-		incomes.addAll(toPensionAuthorityPayments(asList(fk.get("utbetalningar")), PM_BENEFIT, role));
-		incomes.addAll(toPensionAuthorityPayments(asList(fk.get("preliminaraUtbetalningar")), PM_BENEFIT_PRELIMINARY, role));
+		incomes.addAll(collectPensionAuthorityPayments(asList(fk.get("utbetalningar")), PM_BENEFIT, role));
+		incomes.addAll(collectPensionAuthorityPayments(asList(fk.get("preliminaraUtbetalningar")), PM_BENEFIT_PRELIMINARY, role));
 		return incomes;
 	}
 
-	private static List<SsbtekIncome> toPensionAuthorityPayments(final List<Object> paymentItems, final String benefit, final ApplicantRole role) {
+	private static List<SsbtekIncome> collectPensionAuthorityPayments(final List<Object> paymentItems, final String benefit, final ApplicantRole role) {
 		final var incomes = new ArrayList<SsbtekIncome>();
 		for (final var paymentItem : paymentItems) {
 			final var payment = asMap(paymentItem);
@@ -147,15 +148,15 @@ public final class SsbtekIncomeExtractor {
 		final var incomes = new ArrayList<SsbtekIncome>();
 		for (final var personItem : asList(asMap(csn.get("Personer")).get("Person"))) {
 			final var person = asMap(personItem);
-			incomes.addAll(toStudySupportPayments(person.get(CSN_STUDIEMEDEL), CSN_STUDIEMEDEL, role));
-			incomes.addAll(toStudySupportPayments(person.get(CSN_STUDIEHJALP), CSN_STUDIEHJALP, role));
-			incomes.addAll(toStudySupportPayments(person.get("Studiestartsstod"), CSN_STUDIESTARTSSTOD, role));
-			incomes.addAll(toStudySupportPayments(person.get("Omstallningsstudiestod"), CSN_OMSTALLNINGSSTUDIESTOD, role));
+			incomes.addAll(collectStudySupportPayments(person.get(CSN_STUDIEMEDEL), CSN_STUDIEMEDEL, role));
+			incomes.addAll(collectStudySupportPayments(person.get(CSN_STUDIEHJALP), CSN_STUDIEHJALP, role));
+			incomes.addAll(collectStudySupportPayments(person.get("Studiestartsstod"), CSN_STUDIESTARTSSTOD, role));
+			incomes.addAll(collectStudySupportPayments(person.get("Omstallningsstudiestod"), CSN_OMSTALLNINGSSTUDIESTOD, role));
 		}
 		return incomes;
 	}
 
-	private static List<SsbtekIncome> toStudySupportPayments(final Object supportTree, final String benefit, final ApplicantRole role) {
+	private static List<SsbtekIncome> collectStudySupportPayments(final Object supportTree, final String benefit, final ApplicantRole role) {
 		final var incomes = new ArrayList<SsbtekIncome>();
 		for (final var arendeItem : asList(asMap(asMap(supportTree).get("Arenden")).get("Arende"))) {
 			final var arende = asMap(arendeItem);
