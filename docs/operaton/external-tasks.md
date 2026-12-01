@@ -27,10 +27,11 @@ The engine locks each fetched task for 20 seconds unless the worker's subscripti
 out no other client can fetch the task.
 
 The tasks of one fetch run in sequence, so a task waits for the ones before it. When they are slow, its lock can run
-out before it starts, and another instance of the service can fetch and run it as well. A worker whose step writes
-outside the process, and so must not run twice, subscribes with the lock duration
-`AbstractTaskWorker.LOCK_DURATION_COVERING_TIMEOUTS_IN_MILLISECONDS`, 15 minutes. That covers every call of the run
-timing out.
+out before it starts, and another instance of the service can fetch and run it as well. A run can also outlive the
+default lock by itself: besides the step's own calls, it reports the process's state to care-management before and
+after the step. Every worker therefore subscribes with the lock duration
+`AbstractTaskWorker.LOCK_DURATION_COVERING_TIMEOUTS_IN_MILLISECONDS`, 15 minutes. That covers every call and report of
+the run timing out, so a step that writes outside the process does not run twice.
 
 ## Backoff
 

@@ -16,9 +16,8 @@ import static se.sundsvall.drakel.Constants.PROCESS_VARIABLE_APPLICATION_MONTH;
 import static se.sundsvall.drakel.Constants.PROCESS_VARIABLE_MUNICIPALITY_ID;
 import static se.sundsvall.drakel.Constants.PROCESS_VARIABLE_NAMESPACE;
 
-/** Reads only, so the client's default lock is enough. */
 @Component
-@ExternalTaskSubscription(topicName = "CheckPaymentStatusTask")
+@ExternalTaskSubscription(topicName = "CheckPaymentStatusTask", lockDuration = AbstractTaskWorker.LOCK_DURATION_COVERING_TIMEOUTS_IN_MILLISECONDS)
 public class CheckPaymentStatusWorker extends AbstractTaskWorker {
 
 	static final String PROCESS_VARIABLE_PAYMENT_EFFECTUATED = "paymentEffectuated";

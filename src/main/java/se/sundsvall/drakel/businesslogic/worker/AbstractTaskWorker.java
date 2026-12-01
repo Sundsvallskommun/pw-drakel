@@ -22,8 +22,8 @@ import static se.sundsvall.drakel.util.FailureDescription.toIncidentText;
 
 public abstract class AbstractTaskWorker implements ExternalTaskHandler {
 
-	// Long enough for every call in a run to time out, so the lock cannot expire mid-run and let another worker repeat a
-	// write. Read-only steps keep the client's default.
+	// Long enough for every call and report in a run to time out, so the lock cannot expire mid-run and let another
+	// worker repeat the run.
 	protected static final long LOCK_DURATION_COVERING_TIMEOUTS_IN_MILLISECONDS = 15 * 60 * 1000L;
 
 	private final Logger logger;

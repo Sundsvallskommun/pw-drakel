@@ -65,8 +65,8 @@ type=processEngine`, which care-management records as the actor in the errand's 
   nothing new in Lifecare. That works only with the errand's id, which is why the step requires it.
 - `CheckPaymentStatusTask` needs `applicant` and `applicationMonth`, makes no payment (Draken registers it), and writes
   `false`, `""` and `false` when care-management answers without a body. `paymentStatusDetail` is one of
-  care-management's own status texts, with counts and months only. The client's default lock is used, since the step
-  only reads.
+  care-management's own status texts, with counts and months only. The step only reads, but holds the same long lock
+  as the writing steps: the reports before and after it and its call together outlive the client's default lock.
 - `CreateErrandNotificationTask` needs `notificationDescription`; `notificationContent` is optional and
   `notificationSubType` is `SYSTEM` unless the step sets one of care-management's subtypes (another value raises an
   incident at once). The caseworker is the errand's `assignedUserId`, read when the step runs, so a reassignment while

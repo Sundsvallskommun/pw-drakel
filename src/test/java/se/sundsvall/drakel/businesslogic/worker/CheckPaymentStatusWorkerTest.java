@@ -95,10 +95,10 @@ class CheckPaymentStatusWorkerTest {
 	}
 
 	@Test
-	void subscribesToItsOwnTopicWithTheDefaultLock() {
+	void subscribesToItsOwnTopicWithALockCoveringItsCallsAndReports() {
 		final var subscription = CheckPaymentStatusWorker.class.getAnnotation(ExternalTaskSubscription.class);
 
 		assertThat(subscription.topicName()).isEqualTo("CheckPaymentStatusTask");
-		assertThat(subscription.lockDuration()).isEqualTo(ExternalTaskSubscription.LONG_NULL_VALUE);
+		assertThat(subscription.lockDuration()).isEqualTo(AbstractTaskWorker.LOCK_DURATION_COVERING_TIMEOUTS_IN_MILLISECONDS);
 	}
 }
