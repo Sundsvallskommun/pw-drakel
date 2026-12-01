@@ -48,6 +48,7 @@ public class ProcessService {
 			deleteProcessInstances(errandEvent);
 			return;
 		}
+		requireEventFields(errandEvent);
 
 		final var instances = operatonIntegration.findProcessInstances(errandEvent.getErrandId(), errandEvent.getProcessKey());
 		if (instances.isEmpty()) {
@@ -57,6 +58,16 @@ public class ProcessService {
 			if (errandEvent.getEventType() == ErrandEvent.EventType.UPDATE && isCorrectionOrDecision(errandEvent.getEventSubType())) {
 				instances.forEach(instance -> retryStuckTasks(errandEvent, instance.getId()));
 			}
+		}
+	}
+
+	private static void requireEventFields(final ErrandEvent errandEvent) {
+		final var subType = errandEvent.getEventSubType();
+		if (SUB_TYPE_DECISION.equalsIgnoreCase(subType) && errandEvent.getDecision() == null) {
+			throw Problem.valueOf(BAD_REQUEST, "A decision event must carry the decision");
+		}
+		if (SUB_TYPE_SIGNAL.equalsIgnoreCase(subType) && !hasText(errandEvent.getSignalName())) {
+			throw Problem.valueOf(BAD_REQUEST, "A signal event must carry the signal name");
 		}
 	}
 
@@ -158,9 +169,6 @@ public class ProcessService {
 			return Optional.of(MESSAGE_ERRAND_WITHDRAWN);
 		}
 		if (SUB_TYPE_SIGNAL.equalsIgnoreCase(subType)) {
-			if (!hasText(errandEvent.getSignalName())) {
-				throw Problem.valueOf(BAD_REQUEST, "A signal event must carry the signal name");
-			}
 			return Optional.of(errandEvent.getSignalName());
 		}
 		// Nothing in the models waits for any other change of the errand.
@@ -169,9 +177,7 @@ public class ProcessService {
 
 	private static Map<String, String> toMessageVariables(final ErrandEvent errandEvent) {
 		if (SUB_TYPE_DECISION.equalsIgnoreCase(errandEvent.getEventSubType())) {
-			final var decision = Optional.ofNullable(errandEvent.getDecision())
-				.orElseThrow(() -> Problem.valueOf(BAD_REQUEST, "A decision event must carry the decision"));
-			return Map.of(PROCESS_VARIABLE_PAYMENT_DECISION, decision.name());
+			return Map.of(PROCESS_VARIABLE_PAYMENT_DECISION, errandEvent.getDecision().name());
 		}
 		return Map.of();
 	}

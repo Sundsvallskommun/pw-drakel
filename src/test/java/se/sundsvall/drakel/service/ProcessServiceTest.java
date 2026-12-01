@@ -31,6 +31,7 @@ import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.verifyNoMoreInteractions;
 import static org.mockito.Mockito.when;
 import static org.springframework.http.HttpStatus.BAD_REQUEST;
@@ -192,13 +193,13 @@ class ProcessServiceTest {
 		verify(operatonIntegrationMock).correlateMessage("PaymentDecisionReceived", ERRAND_ID, Map.of("paymentDecision", "APPROVED"));
 	}
 
+	/** The event is wrong whether or not a process runs, so the engine is not asked. */
 	@Test
 	void refusesADecisionEventWithoutTheDecision() {
-		mockRunningProcessOfAnyKey();
-
 		assertThatThrownBy(() -> processService.handleErrandEvent(MUNICIPALITY_ID, NAMESPACE, createEvent(UPDATE, "DECISION")))
-			.isInstanceOfSatisfying(ThrowableProblem.class, problem -> assertThat(problem.getStatus()).isEqualTo(BAD_REQUEST));
-		verify(operatonIntegrationMock, never()).correlateMessage(anyString(), anyString(), anyMap());
+			.isInstanceOfSatisfying(ThrowableProblem.class, problem -> assertThat(problem.getStatus()).isEqualTo(BAD_REQUEST))
+			.hasMessageContaining("A decision event must carry the decision");
+		verifyNoInteractions(operatonIntegrationMock);
 	}
 
 	@Test
@@ -221,14 +222,13 @@ class ProcessServiceTest {
 		verify(operatonIntegrationMock).correlateMessage("SomeMessage", ERRAND_ID, Map.of());
 	}
 
+	/** The event is wrong whether or not a process runs, so the engine is not asked. */
 	@Test
 	void refusesASignalEventWithoutTheSignalName() {
-		mockRunningProcessOfAnyKey();
-
 		assertThatThrownBy(() -> processService.handleErrandEvent(MUNICIPALITY_ID, NAMESPACE, createEvent(UPDATE, "SIGNAL")))
 			.isInstanceOfSatisfying(ThrowableProblem.class, problem -> assertThat(problem.getStatus()).isEqualTo(BAD_REQUEST))
 			.hasMessageContaining("A signal event must carry the signal name");
-		verify(operatonIntegrationMock, never()).correlateMessage(anyString(), anyString(), anyMap());
+		verifyNoInteractions(operatonIntegrationMock);
 	}
 
 	/** The sender keeps the decision and delivers it again once the step that runs now waits for it. */
