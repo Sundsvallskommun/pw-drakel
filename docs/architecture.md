@@ -70,6 +70,9 @@ give back. These rules hold for every decision:
 - **Input and output names are matched exactly.** A missing output column reaches the caller as `null` without a
   warning.
 - **A boolean output must have type `boolean`.** The callers count only a real `true`. A string `"true"` never warns.
+- **A number input is compared exactly to the öre.** It is sent as a double, and an amount in kronor and öre reaches
+  the table as written, so a rule such as `<= 855.1` holds for `855.10` and not for `855.11`, see
+  [operaton/deployment.md](operaton/deployment.md#the-client).
 - **A numeric output must be a plain number.** The callers parse it with `new BigDecimal(value.toString())`. A value
   such as `"12%"` fails.
 - **Strings are compared exactly, case and spelling included.** SSBTEK benefit names reach the tables as SSBTEK

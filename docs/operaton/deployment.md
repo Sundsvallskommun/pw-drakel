@@ -68,7 +68,11 @@ How it authenticates is in [authentication.md](authentication.md).
 
 - `OperatonIntegration.evaluateDecision` sends every input with its type. Untyped, the engine would guess a JSON
   number's type from how it is written, so `855` and `855.5` would reach a table as different types. A `BigDecimal`
-  goes as `Double`. The engine's 404 for a key the tenant lacks reaches it as no answer, and raises an incident.
+  goes as `Double`, since the REST API has no decimal type and the engine cannot read a JSON-serialised object
+  without a JSON data format. FEEL turns the double back into a decimal through its shortest text form, so an amount
+  with up to about 15 significant digits, every amount in kronor and öre, reaches the table exactly: `855.10` compares
+  as `855.1`. An amount with more precision would not. `DecisionEvaluationIT` checks this against the engine. The
+  engine's 404 for a key the tenant lacks reaches it as no answer, and raises an incident.
 
 - `OperatonConfiguration` keeps a 400 from the engine as a 400, so a message no step waits for can be answered as a
   conflict, see [process-instances.md](process-instances.md#when-the-engine-refuses).

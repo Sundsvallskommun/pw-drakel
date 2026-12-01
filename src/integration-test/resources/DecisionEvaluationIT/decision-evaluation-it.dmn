@@ -1,0 +1,29 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<definitions xmlns="https://www.omg.org/spec/DMN/20191111/MODEL/"
+             xmlns:camunda="http://camunda.org/schema/1.0/dmn"
+             id="Definitions_DecisionEvaluationIT"
+             name="DecisionEvaluationIT"
+             namespace="https://sundsvall.se/drakel/decision-evaluation-it">
+  <decision id="decision-evaluation-it" name="Amount boundary" camunda:historyTimeToLive="1">
+    <decisionTable id="DT_amount_boundary" hitPolicy="FIRST">
+      <input id="In_belopp" label="Belopp">
+        <inputExpression id="InExpr_belopp" typeRef="number">
+          <text>belopp</text>
+        </inputExpression>
+      </input>
+      <output id="Out_regel" name="regel" typeRef="string" />
+      <rule id="Rule_below_boundary">
+        <inputEntry id="IE_below_boundary"><text>&lt;= 855.09</text></inputEntry>
+        <outputEntry id="OE_below_boundary"><text>"UNDER_GRANSEN"</text></outputEntry>
+      </rule>
+      <rule id="Rule_up_to_boundary">
+        <inputEntry id="IE_up_to_boundary"><text>(855.09..855.1]</text></inputEntry>
+        <outputEntry id="OE_up_to_boundary"><text>"UPP_TILL_GRANSEN"</text></outputEntry>
+      </rule>
+      <rule id="Rule_above_boundary">
+        <inputEntry id="IE_above_boundary"><text>&gt; 855.1</text></inputEntry>
+        <outputEntry id="OE_above_boundary"><text>"OVER_GRANSEN"</text></outputEntry>
+      </rule>
+    </decisionTable>
+  </decision>
+</definitions>

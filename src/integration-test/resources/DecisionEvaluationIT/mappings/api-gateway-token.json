@@ -1,0 +1,16 @@
+{
+	"metadata": {
+		"comment": "Boot-time stub, loaded when WireMock starts: TenantAwareAutoDeployment deploys in @PostConstruct and needs a token before setupCall() has loaded the stubs of the test."
+	},
+	"request": {
+		"method": "POST",
+		"urlPath": "/api-gateway/token"
+	},
+	"response": {
+		"status": 200,
+		"headers": {
+			"Content-Type": "application/json"
+		},
+		"bodyFileName": "common/responses/api-gateway-retrieve-token.json"
+	}
+}

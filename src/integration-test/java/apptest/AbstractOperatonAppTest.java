@@ -56,6 +56,8 @@ abstract class AbstractOperatonAppTest extends AbstractAppTest {
 	// The external task client's client registration carries no scope, unlike the token requests of the Feign clients
 	private static final String EXTERNAL_TASK_CLIENT_TOKEN_REQUEST = "grant_type=client_credentials";
 	private static final int EXPECTED_DEPLOYMENTS = ProcessType.values().length;
+	// Only the application's own deployments are counted, not those a test makes in the shared engine
+	private static final String APPLICATION_DEPLOYMENT_NAMES = "Drakel processes%";
 	private static final JsonMapper JSON_MAPPER = JsonMapper.builder().findAndAddModules().build();
 
 	// Pinned rather than :latest, so an upstream release cannot break the build without a change here. Bump deliberately.
@@ -93,7 +95,7 @@ abstract class AbstractOperatonAppTest extends AbstractAppTest {
 		await()
 			.ignoreExceptions()
 			.atMost(DEFAULT_TESTCASE_TIMEOUT_IN_SECONDS, SECONDS)
-			.until(() -> operatonClient.getDeployments(null, null, TENANT_ID_DRAKEL).size(), equalTo(EXPECTED_DEPLOYMENTS));
+			.until(() -> operatonClient.getDeployments(null, APPLICATION_DEPLOYMENT_NAMES, TENANT_ID_DRAKEL).size(), equalTo(EXPECTED_DEPLOYMENTS));
 	}
 
 	/** The engine outlives every test class, so whatever the previous one left running is cleared first. */
