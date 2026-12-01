@@ -85,10 +85,6 @@ public abstract class AbstractTaskWorker implements ExternalTaskHandler {
 		return externalTask.getVariable(PROCESS_VARIABLE_NAMESPACE);
 	}
 
-	protected String getErrandId(final ExternalTask externalTask) {
-		return externalTask.getVariable(PROCESS_VARIABLE_ERRAND_ID);
-	}
-
 	/** A variable the model does not map, or maps to something else than a string, is wrong on every retry. */
 	protected String getRequiredVariable(final ExternalTask externalTask, final String name) {
 		final Object value = externalTask.getVariable(name);
@@ -101,11 +97,15 @@ public abstract class AbstractTaskWorker implements ExternalTaskHandler {
 		return text;
 	}
 
-	/** The errand of a step that maps no errandId is the process's business key. */
+	/** The errand of a step that maps no errandId, or a blank one, is the process's business key. */
 	protected String getErrandIdOrBusinessKey(final ExternalTask externalTask) {
-		return Optional.ofNullable(getErrandId(externalTask))
-			.or(() -> Optional.ofNullable(externalTask.getBusinessKey()))
+		final Object errandId = externalTask.getVariable(PROCESS_VARIABLE_ERRAND_ID);
+		if (errandId != null && !(errandId instanceof String)) {
+			throw new NonRetryableException("Process variable '%s' is not a string".formatted(PROCESS_VARIABLE_ERRAND_ID));
+		}
+		return Optional.ofNullable((String) errandId)
 			.filter(StringUtils::hasText)
-			.orElseThrow(() -> new NonRetryableException("Process variable '%s' is missing and the process has no business key".formatted(PROCESS_VARIABLE_ERRAND_ID)));
+			.or(() -> Optional.ofNullable(externalTask.getBusinessKey()).filter(StringUtils::hasText))
+			.orElseThrow(() -> new NonRetryableException("Process variable '%s' is missing or blank and the process has no business key".formatted(PROCESS_VARIABLE_ERRAND_ID)));
 	}
 }
