@@ -61,8 +61,7 @@ public abstract class AbstractTaskWorker implements ExternalTaskHandler {
 		try {
 			externalTaskService.complete(externalTask, variables);
 		} catch (final NotFoundException e) {
-			// The task is gone: the process was cancelled or deleted while the step ran, or another worker completed it after
-			// the lock ran out. There is nothing to retry.
+			// Completed elsewhere means by another worker after the lock ran out.
 			logInfo(LOG_TASK_GONE, sanitizeForLogging(externalTask.getId()), sanitizeForLogging(externalTask.getProcessInstanceId()));
 			return;
 		} catch (final Exception e) {

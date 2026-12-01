@@ -22,8 +22,8 @@ import static se.sundsvall.drakel.Constants.PROCESS_VARIABLE_NAMESPACE;
 import static se.sundsvall.drakel.Constants.PROCESS_VARIABLE_TO_DATE;
 
 /**
- * Prepares the income basis of a renewal. Writes no agency data to the process: only ssbtekError, which the daily loop
- * branches on, since the engine cannot store the data and should not keep it.
+ * Prepares the income basis of a renewal. Writes no agency data to the process, since the engine cannot store it and
+ * should not keep it; only ssbtekError, which the daily loop branches on.
  */
 @Component
 @ExternalTaskSubscription(topicName = "PrepareIncomeBasisTask", lockDuration = AbstractTaskWorker.LOCK_DURATION_COVERING_TIMEOUTS_IN_MILLISECONDS)
@@ -40,6 +40,7 @@ public class PrepareIncomeBasisWorker extends AbstractTaskWorker {
 
 	@Override
 	protected Map<String, Object> executeBusinessLogic(final ExternalTask externalTask) {
+		// The errand is required: the calculation is prepared on it, so it must be the errand the model maps, not a fallback.
 		final var errandId = getRequiredVariable(externalTask, PROCESS_VARIABLE_ERRAND_ID);
 		// On the last attempt an unreadable SSBTEK is prepared as a read failure instead of raising an incident.
 		final var lastAttempt = failureHandler.isLastAttempt(externalTask);

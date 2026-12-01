@@ -26,6 +26,7 @@ public class UpdateErrandWorker extends AbstractTaskWorker {
 
 	@Override
 	protected Map<String, Object> executeBusinessLogic(final ExternalTask externalTask) {
+		// The errand is required: the step writes to it, so it must be the errand the model maps, not a fallback.
 		final var errandId = getRequiredVariable(externalTask, PROCESS_VARIABLE_ERRAND_ID);
 		errandService.updateErrand(
 			getRequiredVariable(externalTask, PROCESS_VARIABLE_MUNICIPALITY_ID),

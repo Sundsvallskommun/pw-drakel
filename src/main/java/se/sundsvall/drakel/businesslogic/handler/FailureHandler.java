@@ -52,7 +52,7 @@ public class FailureHandler {
 		reportFailure(externalTaskService, externalTask, message, retriesLeftAfterThisFailure(externalTask));
 	}
 
-	/** For a failure no retry can fix: the incident is raised on the first attempt. */
+	/** For a failure no retry can fix: the incident is raised at once, whatever retries remain. */
 	public void raiseIncident(final ExternalTaskService externalTaskService, final ExternalTask externalTask, final String description) {
 		final var message = NOT_RETRIED_FAILURE.formatted(description, attemptOf(externalTask), RequestId.get());
 		reportFailure(externalTaskService, externalTask, message, 0);
@@ -65,7 +65,8 @@ public class FailureHandler {
 
 	/**
 	 * Logs the incident when no retries remain, and reports the step RETRYING or FAILED. A task that is gone was taken away
-	 * by a cancellation or deletion; there is no failure to log or report.
+	 * by a cancellation or deletion; there is no failure to log or report. Any other failure to tell the engine is left to
+	 * the client; the task runs again when its lock runs out.
 	 */
 	private void reportFailure(final ExternalTaskService externalTaskService, final ExternalTask externalTask, final String message, final int retries) {
 		try {
