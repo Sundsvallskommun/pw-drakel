@@ -4,6 +4,8 @@ Every change to the service, newest date first. One short line per change.
 
 ## 2026-12-01
 
+- Report a process's state to the errand of its business key.
+- Keep the payment status step locked through its calls and reports.
 - Rework names, comments and tests after the second review.
 - Report each process's state to api-service-caremanagement.
 - Report the status another service answered in an incident, not one it quoted.
