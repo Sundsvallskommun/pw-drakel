@@ -65,7 +65,7 @@ class SsbtekIncomeExtractorAnswerTest {
 		// The regression this guards: reading only the income list makes an unanswerable a-kassa invisible.
 		final var basis = soBasis(Map.of("SvarandeOrganisation", "Tom", "StatusSvarandeOrganisation", "9"));
 
-		assertThat(SsbtekIncomeExtractor.extract(basis, APPLICANT)).isEmpty();
+		assertThat(SsbtekIncomeExtractor.extractIncomes(basis, APPLICANT)).isEmpty();
 		assertThat(SsbtekIncomeExtractor.extractAnswers(basis)).hasSize(1);
 	}
 

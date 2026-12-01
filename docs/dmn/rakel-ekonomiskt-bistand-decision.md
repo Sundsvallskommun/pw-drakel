@@ -58,7 +58,7 @@ First row only.
 
 Two callers, with different failure handling:
 
-1. `IncomeRulesEvaluator.getThreshold` in this service, from `PrepareIncomeBasisTask`, in tenant `DRAKEL`. Once per
+1. `IncomeRulesEvaluator.evaluateThreshold` in this service, from `PrepareIncomeBasisTask`, in tenant `DRAKEL`. Once per
    benefit that has an income in the control period, counted across the household.
 2. `IncomeChangeFeeder.threshold` in careM, on every daily prepare. Once per Lifecare income type that is new or has
    changed amount since the previous normberäkning. Not called when there is no previous normberäkning.

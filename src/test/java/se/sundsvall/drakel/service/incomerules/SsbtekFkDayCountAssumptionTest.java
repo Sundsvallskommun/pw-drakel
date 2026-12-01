@@ -35,7 +35,7 @@ class SsbtekFkDayCountAssumptionTest {
 
 	@SafeVarargs
 	private static List<SsbtekIncome> extract(final Map<String, Object>... payments) {
-		return SsbtekIncomeExtractor.extract(
+		return SsbtekIncomeExtractor.extractIncomes(
 			Map.of("fk", Map.of("formansinformation", Map.of("utbetalningsuppgift", List.of((Object[]) payments)))), APPLICANT);
 	}
 

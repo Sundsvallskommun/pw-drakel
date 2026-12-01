@@ -28,7 +28,7 @@ public final class StudiehjalpSeptemberRule {
 		return (applicationMonth != null) && applicationMonth.getMonth().equals(APPLICATION_MONTH);
 	}
 
-	public static Optional<String> evaluate(final YearMonth applicationMonth, final List<SsbtekIncome> incomes) {
+	public static Optional<String> findWarning(final YearMonth applicationMonth, final List<SsbtekIncome> incomes) {
 		if (!appliesTo(applicationMonth)) {
 			return empty();
 		}
@@ -43,7 +43,7 @@ public final class StudiehjalpSeptemberRule {
 		return of(WARNING);
 	}
 
-	public static YearMonth findFirstMonthToRead(final YearMonth applicationMonth) {
+	public static YearMonth toFirstMonthToRead(final YearMonth applicationMonth) {
 		return YearMonth.of(applicationMonth.getYear(), PAID_MONTH);
 	}
 

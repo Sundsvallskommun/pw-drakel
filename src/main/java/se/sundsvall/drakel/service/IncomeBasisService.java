@@ -169,9 +169,9 @@ public class IncomeBasisService {
 	}
 
 	private static List<SsbtekIncome> collectIncomes(final HouseholdBasis basis) {
-		final var incomes = new ArrayList<>(SsbtekIncomeExtractor.extract(basis.applicantBasis(), ApplicantRole.APPLICANT));
-		incomes.addAll(SsbtekIncomeExtractor.extract(basis.coApplicantBasis(), ApplicantRole.CO_APPLICANT));
-		basis.childBases().forEach(child -> SsbtekIncomeExtractor.extract(child.basis(), ApplicantRole.CHILD).stream()
+		final var incomes = new ArrayList<>(SsbtekIncomeExtractor.extractIncomes(basis.applicantBasis(), ApplicantRole.APPLICANT));
+		incomes.addAll(SsbtekIncomeExtractor.extractIncomes(basis.coApplicantBasis(), ApplicantRole.CO_APPLICANT));
+		basis.childBases().forEach(child -> SsbtekIncomeExtractor.extractIncomes(child.basis(), ApplicantRole.CHILD).stream()
 			.map(income -> income.asChild(child.partyId()))
 			.forEach(incomes::add));
 		return incomes;
@@ -250,9 +250,9 @@ public class IncomeBasisService {
 	/** A failure is swallowed: the rule is an extra check on a calculation that is otherwise complete. */
 	private Optional<String> readStudiehjalpWarning(final String municipalityId, final String personalNumber, final YearMonth applicationMonth) {
 		try {
-			final var from = StudiehjalpSeptemberRule.findFirstMonthToRead(applicationMonth).atDay(1);
+			final var from = StudiehjalpSeptemberRule.toFirstMonthToRead(applicationMonth).atDay(1);
 			final var wider = financialAidIntegration.getFinancialAidBasis(municipalityId, personalNumber, from.toString(), applicationMonth.atEndOfMonth().toString());
-			final var warning = StudiehjalpSeptemberRule.evaluate(applicationMonth, SsbtekIncomeExtractor.extract(wider, ApplicantRole.APPLICANT));
+			final var warning = StudiehjalpSeptemberRule.findWarning(applicationMonth, SsbtekIncomeExtractor.extractIncomes(wider, ApplicantRole.APPLICANT));
 
 			LOG.info("Studiehjälp september rule evaluated (warning: {})", warning.isPresent());
 			return warning;

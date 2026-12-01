@@ -26,20 +26,20 @@ class StudiehjalpSeptemberRuleTest {
 
 	@Test
 	void warnsWhenJunePaidAndSeptemberDidNot() {
-		final var warning = StudiehjalpSeptemberRule.evaluate(OCTOBER, List.of(studiehjalp("2026-06-30")));
+		final var warning = StudiehjalpSeptemberRule.findWarning(OCTOBER, List.of(studiehjalp("2026-06-30")));
 
 		assertThat(warning).contains("Studiehjälp utbetalades i juni men utbetalning saknas i september – kontrollera om ungdom ska ha studiehjälp");
 	}
 
 	@Test
 	void silentWhenSeptemberPaidToo() {
-		assertThat(StudiehjalpSeptemberRule.evaluate(OCTOBER, List.of(studiehjalp("2026-06-30"), studiehjalp("2026-09-29")))).isEmpty();
+		assertThat(StudiehjalpSeptemberRule.findWarning(OCTOBER, List.of(studiehjalp("2026-06-30"), studiehjalp("2026-09-29")))).isEmpty();
 	}
 
 	@Test
 	void silentWhenJuneNeverPaid() {
 		// No studiehjälp before the summer — there is nothing that can have stopped.
-		assertThat(StudiehjalpSeptemberRule.evaluate(OCTOBER, List.of(studiehjalp("2026-09-29")))).isEmpty();
+		assertThat(StudiehjalpSeptemberRule.findWarning(OCTOBER, List.of(studiehjalp("2026-09-29")))).isEmpty();
 	}
 
 	@ParameterizedTest
@@ -48,7 +48,7 @@ class StudiehjalpSeptemberRuleTest {
 	})
 	void appliesOnlyToAnOctoberApplication(final String applicationMonth) {
 		assertThat(StudiehjalpSeptemberRule.appliesTo(YearMonth.parse(applicationMonth))).isFalse();
-		assertThat(StudiehjalpSeptemberRule.evaluate(YearMonth.parse(applicationMonth), List.of(studiehjalp("2026-06-30")))).isEmpty();
+		assertThat(StudiehjalpSeptemberRule.findWarning(YearMonth.parse(applicationMonth), List.of(studiehjalp("2026-06-30")))).isEmpty();
 	}
 
 	@Test
@@ -59,40 +59,40 @@ class StudiehjalpSeptemberRuleTest {
 	@Test
 	void ignoresOtherBenefitsEntirely() {
 		// Studiemedel is a different benefit with its own rhythm; it must not stand in for studiehjälp in either month.
-		assertThat(StudiehjalpSeptemberRule.evaluate(OCTOBER, List.of(other("Studiemedel", "2026-06-30")))).isEmpty();
-		assertThat(StudiehjalpSeptemberRule.evaluate(OCTOBER, List.of(studiehjalp("2026-06-30"), other("Studiemedel", "2026-09-29")))).isPresent();
+		assertThat(StudiehjalpSeptemberRule.findWarning(OCTOBER, List.of(other("Studiemedel", "2026-06-30")))).isEmpty();
+		assertThat(StudiehjalpSeptemberRule.findWarning(OCTOBER, List.of(studiehjalp("2026-06-30"), other("Studiemedel", "2026-09-29")))).isPresent();
 	}
 
 	@Test
 	void looksAtTheApplicationYearOnly() {
 		// A payment in June of some earlier year says nothing about this autumn.
-		assertThat(StudiehjalpSeptemberRule.evaluate(OCTOBER, List.of(studiehjalp("2025-06-30")))).isEmpty();
+		assertThat(StudiehjalpSeptemberRule.findWarning(OCTOBER, List.of(studiehjalp("2025-06-30")))).isEmpty();
 	}
 
 	@Test
 	void matchesTheBenefitNameCaseInsensitively() {
 		final var oddCase = new SsbtekIncome("STUDIEHJALP", null, null, BigDecimal.ONE, LocalDate.parse("2026-06-30"), ApplicantRole.APPLICANT);
 
-		assertThat(StudiehjalpSeptemberRule.evaluate(OCTOBER, List.of(oddCase))).isPresent();
+		assertThat(StudiehjalpSeptemberRule.findWarning(OCTOBER, List.of(oddCase))).isPresent();
 	}
 
 	@Test
 	void survivesNullsAndAnEmptyAnswer() {
-		assertThat(StudiehjalpSeptemberRule.evaluate(OCTOBER, null)).isEmpty();
-		assertThat(StudiehjalpSeptemberRule.evaluate(OCTOBER, List.of())).isEmpty();
-		assertThat(StudiehjalpSeptemberRule.evaluate(null, List.of(studiehjalp("2026-06-30")))).isEmpty();
-		assertThat(StudiehjalpSeptemberRule.evaluate(OCTOBER, Arrays.asList((SsbtekIncome) null))).isEmpty();
+		assertThat(StudiehjalpSeptemberRule.findWarning(OCTOBER, null)).isEmpty();
+		assertThat(StudiehjalpSeptemberRule.findWarning(OCTOBER, List.of())).isEmpty();
+		assertThat(StudiehjalpSeptemberRule.findWarning(null, List.of(studiehjalp("2026-06-30")))).isEmpty();
+		assertThat(StudiehjalpSeptemberRule.findWarning(OCTOBER, Arrays.asList((SsbtekIncome) null))).isEmpty();
 	}
 
 	@Test
 	void ignoresAPaymentWithNoDateAtAll() {
 		final var undated = new SsbtekIncome("Studiehjalp", null, null, BigDecimal.ONE, null, ApplicantRole.APPLICANT);
 
-		assertThat(StudiehjalpSeptemberRule.evaluate(OCTOBER, List.of(undated))).isEmpty();
+		assertThat(StudiehjalpSeptemberRule.findWarning(OCTOBER, List.of(undated))).isEmpty();
 	}
 
 	@Test
 	void readsFromJuneOfTheApplicationYear() {
-		assertThat(StudiehjalpSeptemberRule.findFirstMonthToRead(OCTOBER)).isEqualTo(YearMonth.of(2026, Month.JUNE));
+		assertThat(StudiehjalpSeptemberRule.toFirstMonthToRead(OCTOBER)).isEqualTo(YearMonth.of(2026, Month.JUNE));
 	}
 }

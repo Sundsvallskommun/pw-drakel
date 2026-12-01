@@ -24,7 +24,7 @@ class SsbtekIncomeExtractorTest {
 			"so", Map.of("ArbetsloshetsersattningLista", Map.of("Arbetsloshetsersattning", List.of(
 				Map.of("Utbetalningar", List.of(Map.of("NettoEfterSkatt", "3200", "Utbetalningsdatum", "2026-05-20")))))));
 
-		final var incomes = SsbtekIncomeExtractor.extract(basis, APPLICANT);
+		final var incomes = SsbtekIncomeExtractor.extractIncomes(basis, APPLICANT);
 
 		assertThat(incomes).hasSize(2);
 		final var bostadsbidrag = incomes.stream().filter(i -> "Bostadsbidrag".equals(i.benefit())).findFirst().orElseThrow();
@@ -52,7 +52,7 @@ class SsbtekIncomeExtractorTest {
 				"beloppstyp", Map.of("beskrivning", "Avdrag Soc"),
 				"dagar", 30)))))));
 
-		final var income = SsbtekIncomeExtractor.extract(basis, APPLICANT).getFirst();
+		final var income = SsbtekIncomeExtractor.extractIncomes(basis, APPLICANT).getFirst();
 
 		assertThat(income.subBenefit()).isEqualTo("Bostadsbidrag");
 		assertThat(income.amountType()).isEqualTo("Avdrag Soc");
@@ -75,7 +75,7 @@ class SsbtekIncomeExtractorTest {
 				Map.of("forman", Map.of("beskrivning", "Bostadsbidrag"), "beloppstyp", Map.of("beskrivning", "Preliminärt bostadsbidrag"), "dagar", 30),
 				Map.of("forman", Map.of("beskrivning", "Bostadsbidrag"), "beloppstyp", Map.of("beskrivning", "Avdrag Soc"), "dagar", 30)))))));
 
-		final var income = SsbtekIncomeExtractor.extract(basis, APPLICANT).getFirst();
+		final var income = SsbtekIncomeExtractor.extractIncomes(basis, APPLICANT).getFirst();
 
 		// an amount split across rows has no single sub-benefit or amount type; guessing one would misclassify it
 		assertThat(income.subBenefit()).isNull();
@@ -97,7 +97,7 @@ class SsbtekIncomeExtractorTest {
 				"beloppstyp", Map.of("id", "AFR"),
 				"dagar", "inte ett tal")))))));
 
-		final var income = SsbtekIncomeExtractor.extract(basis, APPLICANT).getFirst();
+		final var income = SsbtekIncomeExtractor.extractIncomes(basis, APPLICANT).getFirst();
 
 		assertThat(income.subBenefit()).isEqualTo("FP");
 		assertThat(income.amountType()).isEqualTo("AFR");
@@ -117,7 +117,7 @@ class SsbtekIncomeExtractorTest {
 				"datum", "2026-05-20",
 				"formansfamilj", Map.of("beskrivning", "Sjukpenning"))))));
 
-		final var incomes = SsbtekIncomeExtractor.extract(basis, APPLICANT);
+		final var incomes = SsbtekIncomeExtractor.extractIncomes(basis, APPLICANT);
 
 		// preliminarautbetalningar carries a payment SSBTEK has not yet effectuated - per the contract a payment
 		// stops appearing there once it is, so reading both lists cannot double-count the same payment
@@ -136,7 +136,7 @@ class SsbtekIncomeExtractorTest {
 			withId,
 			Map.of("formansfamilj", Map.of("beskrivning", "Skip")))))); // no amount → skipped
 
-		final var incomes = SsbtekIncomeExtractor.extract(basis, CO_APPLICANT);
+		final var incomes = SsbtekIncomeExtractor.extractIncomes(basis, CO_APPLICANT);
 
 		assertThat(incomes).hasSize(1);
 		assertThat(incomes.getFirst().benefit()).isEqualTo("TFP");
@@ -151,7 +151,7 @@ class SsbtekIncomeExtractorTest {
 			Map.of("nettobelopp", Map.of("summa", "2000"), "datum", "2026", "formansfamilj", Map.of("beskrivning", "Dagersättning")),       // short date → null period
 			Map.of("nettobelopp", Map.of("summa", "1000"), "datum", "2026-13-45", "formansfamilj", Map.of("beskrivning", "Barnbidrag")))))); // invalid date → null period
 
-		final var incomes = SsbtekIncomeExtractor.extract(basis, APPLICANT);
+		final var incomes = SsbtekIncomeExtractor.extractIncomes(basis, APPLICANT);
 
 		assertThat(incomes)
 			.hasSize(2)
@@ -169,7 +169,7 @@ class SsbtekIncomeExtractorTest {
 				"AvserTom", "2026-04-30",
 				"Ersattningsdagar", "22")))))));
 
-		final var income = SsbtekIncomeExtractor.extract(basis, APPLICANT).getFirst();
+		final var income = SsbtekIncomeExtractor.extractIncomes(basis, APPLICANT).getFirst();
 
 		assertThat(income.periodFrom()).isEqualTo(LocalDate.of(2026, Month.APRIL, 1));
 		assertThat(income.periodTo()).isEqualTo(LocalDate.of(2026, Month.APRIL, 30));
@@ -189,7 +189,7 @@ class SsbtekIncomeExtractorTest {
 					"beloppstyp", Map.of("kod", "NETTO", "beskrivning", "Nettobelopp"),
 					"belopp", 12500))))));
 
-		final var income = SsbtekIncomeExtractor.extract(basis, APPLICANT).getFirst();
+		final var income = SsbtekIncomeExtractor.extractIncomes(basis, APPLICANT).getFirst();
 
 		assertThat(income.benefit()).isEqualTo("PM");
 		assertThat(income.netAmount()).isEqualByComparingTo("12500");
@@ -212,7 +212,7 @@ class SsbtekIncomeExtractorTest {
 					Map.of("utbetalningsforman", Map.of("kod", "ALP"), "beloppstyp", Map.of("kod", "BRUTTO"), "belopp", 9000),
 					Map.of("utbetalningsforman", Map.of("kod", "ALP"), "beloppstyp", Map.of("kod", "SKATT"), "belopp", -1000))))));
 
-		final var income = SsbtekIncomeExtractor.extract(basis, APPLICANT).getFirst();
+		final var income = SsbtekIncomeExtractor.extractIncomes(basis, APPLICANT).getFirst();
 
 		// two rows sum to the same net, but summing utbetalningsrader is a decision about money, not a schema reading -
 		// so a split payment reports no single sub-benefit or amount type, same as the FK detail rows
@@ -227,7 +227,7 @@ class SsbtekIncomeExtractorTest {
 			"utbetalningar", List.of(Map.of("utbetalningsdatum", "2026-05-15", "nettobelopp", 1000)),
 			"preliminaraUtbetalningar", List.of(Map.of("utbetalningsdatum", "2026-06-15", "nettobelopp", 1100))));
 
-		final var incomes = SsbtekIncomeExtractor.extract(basis, APPLICANT);
+		final var incomes = SsbtekIncomeExtractor.extractIncomes(basis, APPLICANT);
 
 		assertThat(incomes).hasSize(2);
 		assertThat(incomes).extracting(SsbtekIncome::benefit).containsExactlyInAnyOrder("PM", "PM-Prel");
@@ -235,6 +235,6 @@ class SsbtekIncomeExtractorTest {
 
 	@Test
 	void nullBasisYieldsEmpty() {
-		assertThat(SsbtekIncomeExtractor.extract(null, APPLICANT)).isEmpty();
+		assertThat(SsbtekIncomeExtractor.extractIncomes(null, APPLICANT)).isEmpty();
 	}
 }

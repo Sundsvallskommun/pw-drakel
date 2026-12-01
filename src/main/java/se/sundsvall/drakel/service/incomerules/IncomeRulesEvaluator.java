@@ -55,16 +55,18 @@ public class IncomeRulesEvaluator {
 		final var present = ofNullable(incomes).orElseGet(List::of).stream().filter(Objects::nonNull).toList();
 		final var periods = SsbtekPeriods.forApplicationMonth(applicationMonth);
 
-		final var transferable = selectTransferable(present, periods);
+		final var controlPeriodIncomes = present.stream().filter(income -> periods.isInControlPeriod(income.attributionDate())).toList();
+		final var comparisonPeriodIncomes = present.stream().filter(income -> periods.isInComparisonPeriod(income.attributionDate())).toList();
+		final var controlPeriodBenefits = collectBenefits(controlPeriodIncomes);
+
 		final var classified = concat(
-			transferable.controlPeriod().stream().map(income -> classify(income, false)),
-			transferable.comparisonPeriodFallback().stream().map(income -> classify(income, true)))
+			controlPeriodIncomes.stream().map(income -> classify(income, false)),
+			selectComparisonPeriodFallbacks(comparisonPeriodIncomes, controlPeriodBenefits).stream().map(income -> classify(income, true)))
 			.toList();
 
-		return new IncomeRulesResult(classified, detectChanges(present, periods), classifyAnswers(answers));
+		return new IncomeRulesResult(classified, findChangeWarnings(controlPeriodIncomes, comparisonPeriodIncomes, controlPeriodBenefits), classifyAnswers(answers));
 	}
 
-	/** A table that is missing or returns nothing degrades the answer to unverifiable, never to answered. */
 	private List<ClassifiedAgencyAnswer> classifyAnswers(final List<AgencyAnswer> answers) {
 		return ofNullable(answers).orElseGet(List::of).stream()
 			.filter(Objects::nonNull)
@@ -72,6 +74,10 @@ public class IncomeRulesEvaluator {
 			.toList();
 	}
 
+	/**
+	 * A decision that is missing, fails to evaluate or returns no quality degrades the answer to unverifiable, never to
+	 * answered.
+	 */
 	private ClassifiedAgencyAnswer classifyAnswer(final AgencyAnswer answer) {
 		final Map<String, Object> row;
 		try {
@@ -94,22 +100,19 @@ public class IncomeRulesEvaluator {
 		return new ClassifiedAgencyAnswer(answer, quality, rule);
 	}
 
-	/** Kept apart so caremanagement can filter the fallbacks against the previous month. */
-	private record Transferable(List<SsbtekIncome> controlPeriod, List<SsbtekIncome> comparisonPeriodFallback) {}
-
-	private static Transferable selectTransferable(final List<SsbtekIncome> present, final SsbtekPeriods periods) {
-		final var controlPeriodIncomes = present.stream().filter(income -> periods.isInControlPeriod(income.attributionDate())).toList();
-		final var controlPeriodBenefits = collectBenefits(controlPeriodIncomes);
-		final var comparisonPeriodFallbackIncomes = present.stream()
-			.filter(income -> periods.isInComparisonPeriod(income.attributionDate()))
-			.filter(income -> !controlPeriodBenefits.contains(normalize(income.benefit())))
+	/**
+	 * A comparison period income only when its benefit has none in the control period. Kept apart so caremanagement can
+	 * filter the fallbacks against the previous month.
+	 */
+	private static List<SsbtekIncome> selectComparisonPeriodFallbacks(final List<SsbtekIncome> comparisonPeriodIncomes, final Set<String> controlPeriodBenefits) {
+		return comparisonPeriodIncomes.stream()
+			.filter(income -> !controlPeriodBenefits.contains(toBenefitKey(income.benefit())))
 			.toList();
-		return new Transferable(controlPeriodIncomes, comparisonPeriodFallbackIncomes);
 	}
 
 	/** By presence, not by sum: a benefit SSBTEK reported without an amount was still reported. */
 	private static Set<String> collectBenefits(final List<SsbtekIncome> incomes) {
-		return incomes.stream().map(income -> normalize(income.benefit())).collect(toSet());
+		return incomes.stream().map(income -> toBenefitKey(income.benefit())).collect(toSet());
 	}
 
 	/**
@@ -132,16 +135,15 @@ public class IncomeRulesEvaluator {
 	 * percentage of 0. A vanished one is left out: caremanagement warns about it from the {@code jamforelseperiod} flag,
 	 * and a second row here would read as a measured -100 %.
 	 */
-	private List<ChangeWarning> detectChanges(final List<SsbtekIncome> present, final SsbtekPeriods periods) {
-		final var controlPeriodIncomes = present.stream().filter(income -> periods.isInControlPeriod(income.attributionDate())).toList();
-		final var comparisonPeriodIncomes = present.stream().filter(income -> periods.isInComparisonPeriod(income.attributionDate())).toList();
-		final var controlPeriodBenefits = collectBenefits(controlPeriodIncomes);
+	private List<ChangeWarning> findChangeWarnings(final List<SsbtekIncome> controlPeriodIncomes, final List<SsbtekIncome> comparisonPeriodIncomes,
+		final Set<String> controlPeriodBenefits) {
 		final var controlSums = sumByBenefit(controlPeriodIncomes);
 		final var comparisonSums = sumByBenefit(comparisonPeriodIncomes);
 		final var displayNames = collectDisplayNames(concat(comparisonPeriodIncomes.stream(), controlPeriodIncomes.stream()).toList());
 
-		return concat(comparisonSums.keySet().stream(), controlSums.keySet().stream()).distinct().sorted()
-			.filter(controlPeriodBenefits::contains)
+		return controlPeriodBenefits.stream()
+			.filter(benefit -> controlSums.containsKey(benefit) || comparisonSums.containsKey(benefit))
+			.sorted()
 			.flatMap(benefit -> findChangeWarning(displayNames.get(benefit),
 				comparisonSums.getOrDefault(benefit, BigDecimal.ZERO),
 				controlSums.getOrDefault(benefit, BigDecimal.ZERO)).stream())
@@ -149,7 +151,7 @@ public class IncomeRulesEvaluator {
 	}
 
 	private Optional<ChangeWarning> findChangeWarning(final String benefit, final BigDecimal comparisonSum, final BigDecimal controlSum) {
-		final var threshold = getThreshold(benefit);
+		final var threshold = evaluateThreshold(benefit);
 		if (threshold.isNoComparison()) {
 			return Optional.empty();
 		}
@@ -203,7 +205,8 @@ public class IncomeRulesEvaluator {
 		}
 	}
 
-	private Threshold getThreshold(final String benefit) {
+	/** The table's threshold percent for the benefit, 12 % when the table gives none. */
+	private Threshold evaluateThreshold(final String benefit) {
 		final var row = evaluateFirstRow(INCOME_THRESHOLD_DECISION_KEY, Map.of("forman", nullToEmpty(benefit)));
 		final var percent = ofNullable(row.get("troskelProcent"))
 			.map(value -> new BigDecimal(value.toString()))
@@ -223,16 +226,16 @@ public class IncomeRulesEvaluator {
 	private static Map<String, BigDecimal> sumByBenefit(final List<SsbtekIncome> incomes) {
 		return incomes.stream()
 			.filter(income -> income.netAmount() != null)
-			.collect(groupingBy(income -> normalize(income.benefit()),
+			.collect(groupingBy(income -> toBenefitKey(income.benefit()),
 				mapping(SsbtekIncome::netAmount, reducing(BigDecimal.ZERO, BigDecimal::add))));
 	}
 
 	private static Map<String, String> collectDisplayNames(final List<SsbtekIncome> incomes) {
-		return incomes.stream().collect(toMap(income -> normalize(income.benefit()),
+		return incomes.stream().collect(toMap(income -> toBenefitKey(income.benefit()),
 			income -> nullToEmpty(income.benefit()), (first, second) -> first));
 	}
 
-	private static String normalize(final String value) {
+	private static String toBenefitKey(final String value) {
 		if (value == null) {
 			return "";
 		}

@@ -11,6 +11,7 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
 import java.util.Objects;
+import java.util.stream.Stream;
 
 import static java.util.Optional.ofNullable;
 
@@ -40,7 +41,7 @@ public final class SsbtekIncomeExtractor {
 
 	private SsbtekIncomeExtractor() {}
 
-	public static List<SsbtekIncome> extract(final Map<String, ?> agencyBasis, final ApplicantRole role) {
+	public static List<SsbtekIncome> extractIncomes(final Map<String, ?> agencyBasis, final ApplicantRole role) {
 		if (agencyBasis == null) {
 			return List.of();
 		}
@@ -75,12 +76,12 @@ public final class SsbtekIncomeExtractor {
 				final var benefitFamily = asMap(payment.get("formansfamilj"));
 				final var benefit = ofNullable(toText(benefitFamily.get("beskrivning"))).orElseGet(() -> toText(benefitFamily.get("id")));
 				final var details = asList(payment.get("utbetalningsdetalj"));
-				final var detail = findSingleDetail(details);
+				final var detail = findOnlyRow(details);
 				final var period = asMap(payment.get("period"));
 				incomes.add(new SsbtekIncome(
 					benefit,
-					toCode(detail.get("forman")),
-					toCode(detail.get(BELOPPSTYP)),
+					toDescriptionOrCode(detail.get("forman")),
+					toDescriptionOrCode(detail.get(BELOPPSTYP)),
 					amount,
 					toDate(payment.get("datum")),
 					toDate(period.get("fran")),
@@ -110,11 +111,11 @@ public final class SsbtekIncomeExtractor {
 			final var amount = toDecimal(payment.get("nettobelopp"));
 			if (amount != null) {
 				final var period = asMap(payment.get("utbetalningsperiod"));
-				final var row = findSingleDetail(asList(payment.get("utbetalningsrader")));
+				final var row = findOnlyRow(asList(payment.get("utbetalningsrader")));
 				incomes.add(new SsbtekIncome(
 					benefit,
-					toCode(row.get("utbetalningsforman")),
-					toCode(row.get(BELOPPSTYP)),
+					toDescriptionOrCode(row.get("utbetalningsforman")),
+					toDescriptionOrCode(row.get(BELOPPSTYP)),
 					amount,
 					toDate(payment.get("utbetalningsdatum")),
 					toDate(period.get("from")),
@@ -188,30 +189,24 @@ public final class SsbtekIncomeExtractor {
 		for (final var weekItem : weeks) {
 			allAmounts.addAll(asList(asMap(asMap(weekItem).get("Beloppen")).get("Belopp")));
 		}
-		final var row = findSingleDetail(allAmounts);
+		final var row = findOnlyRow(allAmounts);
 		return ofNullable(toText(row.get("klartext"))).orElseGet(() -> toText(row.get(BELOPPSTYP)));
 	}
 
 	private static LocalDate findEarliestWeekStart(final List<Object> weeks) {
-		LocalDate earliest = null;
-		for (final var weekItem : weeks) {
-			final var start = toIsoWeekDate(toText(asMap(weekItem).get("startvecka")), DayOfWeek.MONDAY);
-			if ((start != null) && ((earliest == null) || start.isBefore(earliest))) {
-				earliest = start;
-			}
-		}
-		return earliest;
+		return weeks.stream()
+			.map(week -> toIsoWeekDate(toText(asMap(week).get("startvecka")), DayOfWeek.MONDAY))
+			.filter(Objects::nonNull)
+			.min(LocalDate::compareTo)
+			.orElse(null);
 	}
 
 	private static LocalDate findLatestWeekEnd(final List<Object> weeks) {
-		LocalDate latest = null;
-		for (final var weekItem : weeks) {
-			final var end = toIsoWeekDate(toText(asMap(weekItem).get("slutvecka")), DayOfWeek.SUNDAY);
-			if ((end != null) && ((latest == null) || end.isAfter(latest))) {
-				latest = end;
-			}
-		}
-		return latest;
+		return weeks.stream()
+			.map(week -> toIsoWeekDate(toText(asMap(week).get("slutvecka")), DayOfWeek.SUNDAY))
+			.filter(Objects::nonNull)
+			.max(LocalDate::compareTo)
+			.orElse(null);
 	}
 
 	/** Separate from the incomes: an a-kassa that could not answer yields no incomes, as one with nothing to report. */
@@ -231,22 +226,32 @@ public final class SsbtekIncomeExtractor {
 			return new DayCheckFacts(null, null, null);
 		}
 		final var fk = toAnsweredAgency(agencyBasis.get(AGENCY_FK));
-		final var programDays = asList(asMap(fk.get("formansinformation")).get("programjobdagar")).stream()
-			.map(SsbtekIncomeExtractor::asMap)
-			.toList();
+		final var economicDecisionPeriods = extractEconomicDecisionPeriods(asMap(toAnsweredAgency(agencyBasis.get(AGENCY_AF)).get("Svar")));
+		return new DayCheckFacts(economicDecisionPeriods, extractConsumedDays(fk), hasConsumedAllDays(fk));
+	}
 
-		Integer consumedDays = null;
-		Boolean allDaysConsumed = null;
-		if (!fk.isEmpty()) {
-			consumedDays = programDays.stream()
-				.map(row -> toDecimal(row.get("antalForbrukade")))
-				.filter(Objects::nonNull)
-				.map(BigDecimal::intValue)
-				.max(Integer::compare)
-				.orElse(null);
-			allDaysConsumed = programDays.stream().anyMatch(row -> "true".equalsIgnoreCase(toText(row.get("harForbrukatMaxAntal"))));
+	private static Integer extractConsumedDays(final Map<String, Object> fk) {
+		if (fk.isEmpty()) {
+			return null;
 		}
-		return new DayCheckFacts(extractEconomicDecisionPeriods(asMap(toAnsweredAgency(agencyBasis.get(AGENCY_AF)).get("Svar"))), consumedDays, allDaysConsumed);
+		return streamProgramDays(fk)
+			.map(row -> toDecimal(row.get("antalForbrukade")))
+			.filter(Objects::nonNull)
+			.map(BigDecimal::intValue)
+			.max(Integer::compare)
+			.orElse(null);
+	}
+
+	private static Boolean hasConsumedAllDays(final Map<String, Object> fk) {
+		if (fk.isEmpty()) {
+			return null;
+		}
+		return streamProgramDays(fk).anyMatch(row -> "true".equalsIgnoreCase(toText(row.get("harForbrukatMaxAntal"))));
+	}
+
+	private static Stream<Map<String, Object>> streamProgramDays(final Map<String, Object> fk) {
+		return asList(asMap(fk.get("formansinformation")).get("programjobdagar")).stream()
+			.map(SsbtekIncomeExtractor::asMap);
 	}
 
 	private static List<DayCheckFacts.DecisionPeriod> extractEconomicDecisionPeriods(final Map<String, Object> svar) {
@@ -282,7 +287,7 @@ public final class SsbtekIncomeExtractor {
 		return List.copyOf(answers);
 	}
 
-	private static String toCode(final Object value) {
+	private static String toDescriptionOrCode(final Object value) {
 		final var map = asMap(value);
 		return ofNullable(toText(map.get("beskrivning")))
 			.or(() -> ofNullable(toText(map.get("kod"))))
@@ -311,7 +316,7 @@ public final class SsbtekIncomeExtractor {
 		return ofNullable(value).map(Object::toString).map(String::trim).filter(text -> !text.isEmpty()).orElse(null);
 	}
 
-	private static Map<String, Object> findSingleDetail(final List<Object> details) {
+	private static Map<String, Object> findOnlyRow(final List<Object> details) {
 		if (details.size() == 1) {
 			return asMap(details.getFirst());
 		}
@@ -359,13 +364,13 @@ public final class SsbtekIncomeExtractor {
 		}
 	}
 
-	private static LocalDate toIsoWeekDate(final String yyyyWw, final DayOfWeek dayOfWeek) {
-		if ((yyyyWw == null) || (yyyyWw.length() != 6)) {
+	private static LocalDate toIsoWeekDate(final String isoYearWeek, final DayOfWeek dayOfWeek) {
+		if ((isoYearWeek == null) || (isoYearWeek.length() != 6)) {
 			return null;
 		}
 		try {
-			final var year = Integer.parseInt(yyyyWw.substring(0, 4));
-			final var week = Integer.parseInt(yyyyWw.substring(4, 6));
+			final var year = Integer.parseInt(isoYearWeek.substring(0, 4));
+			final var week = Integer.parseInt(isoYearWeek.substring(4, 6));
 			return LocalDate.of(year, Month.JANUARY, 1)
 				.with(IsoFields.WEEK_BASED_YEAR, year)
 				.with(IsoFields.WEEK_OF_WEEK_BASED_YEAR, week)

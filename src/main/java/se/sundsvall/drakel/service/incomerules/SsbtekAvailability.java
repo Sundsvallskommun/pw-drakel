@@ -5,8 +5,7 @@ import tools.jackson.databind.JsonNode;
 
 /**
  * Reads the JSON tree rather than a {@code Map}: the FEEL engine's Jackson module binds nested objects to its own map
- * type, which an {@code instanceof Map} test misses. Only the agencies the income rules read count, an assumption
- * pending verksamhetens answer on whether a partial failure counts as a read failure.
+ * type, which an {@code instanceof Map} test misses. Only the agencies the income rules read count.
  */
 public final class SsbtekAvailability {
 
