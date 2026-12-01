@@ -11,6 +11,7 @@ import java.util.stream.Stream;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.stereotype.Service;
+import se.sundsvall.dept44.problem.Problem;
 import se.sundsvall.drakel.integration.caremanagement.CareManagementIntegration;
 import se.sundsvall.drakel.integration.financialaid.FinancialAidIntegration;
 import se.sundsvall.drakel.service.incomerules.AgencyAnswer;
@@ -27,6 +28,7 @@ import tools.jackson.databind.json.JsonMapper;
 
 import static java.util.Optional.ofNullable;
 import static java.util.stream.Stream.concat;
+import static org.springframework.http.HttpStatus.BAD_GATEWAY;
 import static org.springframework.util.StringUtils.hasText;
 import static se.sundsvall.drakel.integration.caremanagement.mapper.CareManagementMapper.toCalculationRequest;
 import static se.sundsvall.drakel.integration.caremanagement.mapper.CareManagementMapper.toDayCheckBasis;
@@ -112,7 +114,7 @@ public class IncomeBasisService {
 	private HouseholdIdentifiers getHousehold(final String municipalityId, final String namespace, final String errandId) {
 		final var household = careManagementIntegration.getHouseholdIdentifiers(municipalityId, namespace, errandId);
 		if (!hasText(household.getApplicantPersonId())) {
-			throw new IllegalStateException(NO_APPLICANT_IDENTITY.formatted(errandId));
+			throw Problem.valueOf(BAD_GATEWAY, NO_APPLICANT_IDENTITY.formatted(errandId));
 		}
 		return household;
 	}
