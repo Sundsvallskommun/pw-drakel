@@ -11,7 +11,7 @@ import java.util.stream.Stream;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.stereotype.Service;
-import se.sundsvall.dept44.problem.Problem;
+import se.sundsvall.drakel.exception.NonRetryableException;
 import se.sundsvall.drakel.integration.caremanagement.CareManagementIntegration;
 import se.sundsvall.drakel.integration.financialaid.FinancialAidIntegration;
 import se.sundsvall.drakel.service.incomerules.AgencyAnswer;
@@ -28,7 +28,6 @@ import tools.jackson.databind.json.JsonMapper;
 
 import static java.util.Optional.ofNullable;
 import static java.util.stream.Stream.concat;
-import static org.springframework.http.HttpStatus.BAD_GATEWAY;
 import static org.springframework.util.StringUtils.hasText;
 import static se.sundsvall.drakel.integration.caremanagement.mapper.CareManagementMapper.toCalculationRequest;
 import static se.sundsvall.drakel.integration.caremanagement.mapper.CareManagementMapper.toDayCheckBasis;
@@ -109,12 +108,14 @@ public class IncomeBasisService {
 
 	/**
 	 * The household's personal numbers, read per run rather than carried in the process. An applicant without one cannot
-	 * be looked up in SSBTEK; that is a fault on the errand, not an outage, so it fails rather than reading as one.
+	 * be looked up in SSBTEK. That is a fault on the errand that no retry fixes, so it raises an incident at once rather
+	 * than
+	 * reading as a read failure.
 	 */
 	private HouseholdIdentifiers getHousehold(final String municipalityId, final String namespace, final String errandId) {
 		final var household = careManagementIntegration.getHouseholdIdentifiers(municipalityId, namespace, errandId);
 		if (!hasText(household.getApplicantPersonId())) {
-			throw Problem.valueOf(BAD_GATEWAY, NO_APPLICANT_IDENTITY.formatted(errandId));
+			throw new NonRetryableException(NO_APPLICANT_IDENTITY.formatted(errandId));
 		}
 		return household;
 	}

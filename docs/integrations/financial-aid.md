@@ -41,8 +41,9 @@ A run of `PrepareIncomeBasisTask`:
 1. Reads `municipalityId`, `namespace`, `errandId`, `applicant`, `applicationMonth`, `fromDate` and `toDate`, and
    `coApplicant` when the step maps it. A missing variable, or an `applicationMonth` that is not a year and month
    such as `2026-06`, raises an incident at once.
-2. Reads the household's personal numbers from care-management. An applicant without one fails the step: the fault
-   is on the errand, so it is retried and then becomes an incident, and is not reported as a read failure.
+2. Reads the household's personal numbers from care-management. An applicant without one raises an incident at once:
+   the fault is on the errand, so no retry fixes it, and it is not reported as a read failure. An answer without
+   content is retried.
 3. Reads SSBTEK for the applicant, the co-applicant and every child care-management names with a personal number.
    No co-applicant means no second read.
 4. Reports a read failure when an agency answered with an error, or when a read throws on the last attempt. An earlier

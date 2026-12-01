@@ -66,11 +66,10 @@ public class CareManagementIntegration {
 		}
 	}
 
-	/** No identifiers at all when care-management answers without a body. */
 	public HouseholdIdentifiers getHouseholdIdentifiers(final String municipalityId, final String namespace, final String errandId) {
 		try {
 			return Optional.ofNullable(careManagementClient.getHouseholdIdentifiers(municipalityId, namespace, errandId).getBody())
-				.orElseGet(HouseholdIdentifiers::new);
+				.orElseThrow(() -> Problem.valueOf(BAD_GATEWAY, "Household of errand '%s' came back without content".formatted(errandId)));
 		} catch (final ClientProblem e) {
 			throw new NonRetryableException("Care management refused the household of errand '%s': %s".formatted(errandId, toIncidentText(e)), e);
 		}

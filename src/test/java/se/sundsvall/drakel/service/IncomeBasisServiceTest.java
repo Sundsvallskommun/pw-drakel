@@ -14,7 +14,7 @@ import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.ArgumentCaptor;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
-import se.sundsvall.dept44.problem.ThrowableProblem;
+import se.sundsvall.drakel.exception.NonRetryableException;
 import se.sundsvall.drakel.integration.caremanagement.CareManagementIntegration;
 import se.sundsvall.drakel.integration.financialaid.FinancialAidIntegration;
 import se.sundsvall.drakel.service.incomerules.AgencyAnswer;
@@ -219,7 +219,7 @@ class IncomeBasisServiceTest {
 		household(null, null);
 
 		assertThatThrownBy(() -> prepareJune(true))
-			.isInstanceOf(ThrowableProblem.class)
+			.isInstanceOf(NonRetryableException.class)
 			.hasMessageContaining("No personal number could be resolved for the applicant")
 			.hasMessageContaining(ERRAND_ID);
 

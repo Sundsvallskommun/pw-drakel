@@ -185,10 +185,12 @@ class CareManagementIntegrationTest {
 	}
 
 	@Test
-	void getHouseholdIdentifiersAnswersNoIdentifiersWithoutABody() {
+	void getHouseholdIdentifiersWithoutContentIsAGatewayFaultToBeRetried() {
 		when(careManagementClientMock.getHouseholdIdentifiers(MUNICIPALITY_ID, NAMESPACE, ERRAND_ID)).thenReturn(ResponseEntity.ok().build());
 
-		assertThat(careManagementIntegration.getHouseholdIdentifiers(MUNICIPALITY_ID, NAMESPACE, ERRAND_ID)).isEqualTo(new HouseholdIdentifiers());
+		assertThatThrownBy(() -> careManagementIntegration.getHouseholdIdentifiers(MUNICIPALITY_ID, NAMESPACE, ERRAND_ID))
+			.isInstanceOf(ThrowableProblem.class)
+			.hasMessageContaining("Household of errand '%s' came back without content".formatted(ERRAND_ID));
 	}
 
 	@Test

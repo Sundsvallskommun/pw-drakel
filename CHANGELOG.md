@@ -4,6 +4,7 @@ Every change to the service, newest date first. One short line per change.
 
 ## 2026-12-01
 
+- Raise an incident at once when care-management names no personal number for the applicant.
 - Add an endpoint for errand events that starts, steers and ends the financial assistance processes.
 - Deploy the financial assistance processes for new, supplementary and renewal applications under tenant DRAKEL, with this service's topics.
 
