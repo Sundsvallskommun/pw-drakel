@@ -141,11 +141,11 @@ class CareManagementMapperTest {
 	}
 
 	@Test
-	void toReportTargetNamesTheErrandTheInstanceAndTheTask() {
+	void toReportTargetNamesTheErrandOfTheBusinessKeyWithoutAnErrandIdVariable() {
 		final var externalTask = mock(ExternalTask.class);
 		when(externalTask.getVariable("municipalityId")).thenReturn("2281");
 		when(externalTask.getVariable("namespace")).thenReturn("FINANCIAL_ASSISTANCE");
-		when(externalTask.getVariable("errandId")).thenReturn("errand-id");
+		when(externalTask.getBusinessKey()).thenReturn("errand-id");
 		when(externalTask.getProcessInstanceId()).thenReturn("instance-id");
 		when(externalTask.getProcessDefinitionKey()).thenReturn("rakel-ekonomiskt-bistand");
 		when(externalTask.getId()).thenReturn("task-id");

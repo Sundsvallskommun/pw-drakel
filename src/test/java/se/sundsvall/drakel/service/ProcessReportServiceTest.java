@@ -219,7 +219,7 @@ class ProcessReportServiceTest {
 	private void mockExternalTask() {
 		when(externalTaskMock.getVariable("municipalityId")).thenReturn(MUNICIPALITY_ID);
 		when(externalTaskMock.getVariable("namespace")).thenReturn(NAMESPACE);
-		when(externalTaskMock.getVariable("errandId")).thenReturn(ERRAND_ID);
+		when(externalTaskMock.getBusinessKey()).thenReturn(ERRAND_ID);
 		when(externalTaskMock.getProcessInstanceId()).thenReturn(PROCESS_INSTANCE_ID);
 		when(externalTaskMock.getProcessDefinitionKey()).thenReturn(PROCESS_KEY);
 		when(externalTaskMock.getProcessDefinitionId()).thenReturn(DEFINITION_ID);

@@ -19,7 +19,6 @@ import se.sundsvall.drakel.service.model.ProcessStateReport;
 import se.sundsvall.drakel.service.model.ReportTarget;
 
 import static se.sundsvall.drakel.Constants.PROCESS_SERVICE;
-import static se.sundsvall.drakel.Constants.PROCESS_VARIABLE_ERRAND_ID;
 import static se.sundsvall.drakel.Constants.PROCESS_VARIABLE_MUNICIPALITY_ID;
 import static se.sundsvall.drakel.Constants.PROCESS_VARIABLE_NAMESPACE;
 import static se.sundsvall.drakel.Constants.PROCESS_VARIABLE_NOTIFICATION_SUB_TYPE;
@@ -103,11 +102,12 @@ public final class CareManagementMapper {
 			.content(content);
 	}
 
+	/** The errand is the business key: instances care-management started have no errandId variable outside a step. */
 	public static ReportTarget toReportTarget(final ExternalTask externalTask) {
 		return new ReportTarget(
 			externalTask.getVariable(PROCESS_VARIABLE_MUNICIPALITY_ID),
 			externalTask.getVariable(PROCESS_VARIABLE_NAMESPACE),
-			externalTask.getVariable(PROCESS_VARIABLE_ERRAND_ID),
+			externalTask.getBusinessKey(),
 			externalTask.getProcessInstanceId(),
 			externalTask.getProcessDefinitionKey(),
 			externalTask.getId());

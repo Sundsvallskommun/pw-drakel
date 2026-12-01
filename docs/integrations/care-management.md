@@ -87,7 +87,10 @@ The errand events endpoint answers 202 without a body, so care-management learns
 stands and that it ended only from these reports ([adr/0007](../adr/0007-report-process-state-to-care-management.md)).
 A report is Support Management's `ErrandProcessReport` with `processService` = `pw-drakel`, `processKey`,
 `processStatus`, `currentActivityId`, `currentActivityName` (the element's name in the model), `externalTaskId` and
-`error`. The instance id is in the path only.
+`error`. The instance id is in the path only. A worker's report goes to the errand of the process's business key
+(`CareManagementMapper.toReportTarget`), which is the errand id in every model; an instance care-management started
+through api-service-operaton has `errandId` only as an input of its steps. A report from `ProcessService` goes to the
+errand of the event.
 
 |                          Moment                          | `processStatus` | `currentActivityId` | `externalTaskId` |
 |----------------------------------------------------------|-----------------|---------------------|------------------|
