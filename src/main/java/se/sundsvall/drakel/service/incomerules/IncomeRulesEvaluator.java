@@ -55,8 +55,8 @@ public class IncomeRulesEvaluator {
 		final var present = ofNullable(incomes).orElseGet(List::of).stream().filter(Objects::nonNull).toList();
 		final var periods = SsbtekPeriods.forApplicationMonth(applicationMonth);
 
-		final var controlPeriodIncomes = present.stream().filter(income -> periods.isInControlPeriod(income.attributionDate())).toList();
-		final var comparisonPeriodIncomes = present.stream().filter(income -> periods.isInComparisonPeriod(income.attributionDate())).toList();
+		final var controlPeriodIncomes = present.stream().filter(income -> periods.isInControlPeriod(income.getAttributionDate())).toList();
+		final var comparisonPeriodIncomes = present.stream().filter(income -> periods.isInComparisonPeriod(income.getAttributionDate())).toList();
 		final var controlPeriodBenefits = collectBenefits(controlPeriodIncomes);
 
 		final var classified = concat(
@@ -91,19 +91,16 @@ public class IncomeRulesEvaluator {
 			return new ClassifiedAgencyAnswer(answer, ClassifiedAgencyAnswer.QUALITY_UNVERIFIABLE,
 				"Regelverket för svarskvalitet kunde inte utvärderas");
 		}
-		final var quality = ofNullable(toText(row.get("kvalitet")))
-			.filter(text -> !text.isBlank())
-			.orElse(ClassifiedAgencyAnswer.QUALITY_UNVERIFIABLE);
-		final var rule = ofNullable(toText(row.get(REGEL)))
-			.filter(text -> !text.isBlank())
-			.orElse(null);
+		final var quality = findText(row, "kvalitet").orElse(ClassifiedAgencyAnswer.QUALITY_UNVERIFIABLE);
+		final var rule = findText(row, REGEL).orElse(null);
 		return new ClassifiedAgencyAnswer(answer, quality, rule);
 	}
 
-	/**
-	 * A comparison period income only when its benefit has none in the control period. Kept apart so caremanagement can
-	 * filter the fallbacks against the previous month.
-	 */
+	private static Optional<String> findText(final Map<String, Object> row, final String key) {
+		return ofNullable(toText(row.get(key)))
+			.filter(text -> !text.isBlank());
+	}
+
 	private static List<SsbtekIncome> selectComparisonPeriodFallbacks(final List<SsbtekIncome> comparisonPeriodIncomes, final Set<String> controlPeriodBenefits) {
 		return comparisonPeriodIncomes.stream()
 			.filter(income -> !controlPeriodBenefits.contains(toBenefitKey(income.benefit())))
@@ -131,7 +128,7 @@ public class IncomeRulesEvaluator {
 	}
 
 	/**
-	 * A benefit new this month has a comparison sum of 0, so only an exact threshold warns about it: there is no
+	 * A benefit new in the control period has a comparison sum of 0, so only an exact threshold warns about it: there is no
 	 * percentage of 0. A vanished one is left out: caremanagement warns about it from the {@code jamforelseperiod} flag,
 	 * and a second row here would read as a measured -100 %.
 	 */
@@ -139,12 +136,13 @@ public class IncomeRulesEvaluator {
 		final Set<String> controlPeriodBenefits) {
 		final var controlSums = sumByBenefit(controlPeriodIncomes);
 		final var comparisonSums = sumByBenefit(comparisonPeriodIncomes);
-		final var displayNames = collectDisplayNames(concat(comparisonPeriodIncomes.stream(), controlPeriodIncomes.stream()).toList());
+		final var benefitNames = collectBenefitNames(concat(comparisonPeriodIncomes.stream(), controlPeriodIncomes.stream()).toList());
 
 		return controlPeriodBenefits.stream()
+			// A benefit reported without an amount in either period has nothing to compare.
 			.filter(benefit -> controlSums.containsKey(benefit) || comparisonSums.containsKey(benefit))
 			.sorted()
-			.flatMap(benefit -> findChangeWarning(displayNames.get(benefit),
+			.flatMap(benefit -> findChangeWarning(benefitNames.get(benefit),
 				comparisonSums.getOrDefault(benefit, BigDecimal.ZERO),
 				controlSums.getOrDefault(benefit, BigDecimal.ZERO)).stream())
 			.toList();
@@ -230,7 +228,7 @@ public class IncomeRulesEvaluator {
 				mapping(SsbtekIncome::netAmount, reducing(BigDecimal.ZERO, BigDecimal::add))));
 	}
 
-	private static Map<String, String> collectDisplayNames(final List<SsbtekIncome> incomes) {
+	private static Map<String, String> collectBenefitNames(final List<SsbtekIncome> incomes) {
 		return incomes.stream().collect(toMap(income -> toBenefitKey(income.benefit()),
 			income -> nullToEmpty(income.benefit()), (first, second) -> first));
 	}

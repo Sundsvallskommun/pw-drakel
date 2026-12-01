@@ -1,5 +1,6 @@
 package se.sundsvall.drakel.service.incomerules;
 
+import com.fasterxml.jackson.annotation.JsonIgnore;
 import com.fasterxml.jackson.annotation.JsonProperty;
 import java.math.BigDecimal;
 import java.time.LocalDate;
@@ -24,7 +25,7 @@ public record SsbtekIncome(
 		this(benefit, subBenefit, amountType, netAmount, period, periodFrom, periodTo, days, role, null);
 	}
 
-	public SsbtekIncome asChild(final String childPartyId) {
+	public SsbtekIncome toChild(final String childPartyId) {
 		return new SsbtekIncome(benefit, subBenefit, amountType, netAmount, period, periodFrom, periodTo, days, ApplicantRole.CHILD, childPartyId);
 	}
 
@@ -32,7 +33,8 @@ public record SsbtekIncome(
 	 * The payment date decides the period (verksamheten 2026-09-21). A CSN payment not yet booked has none, and falls
 	 * back to the start of the period it covers rather than being lost.
 	 */
-	public LocalDate attributionDate() {
+	@JsonIgnore
+	public LocalDate getAttributionDate() {
 		if (period != null) {
 			return period;
 		}

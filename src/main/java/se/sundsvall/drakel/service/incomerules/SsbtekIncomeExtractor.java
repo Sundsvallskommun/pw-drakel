@@ -17,9 +17,9 @@ import static java.util.Optional.ofNullable;
 
 /**
  * Reads the untyped financial-aid basis defensively: most agencies are SSBTEK XML converted to JSON, where a repeated
- * element arrives as either an object or a list. fk is LEFI JSON. Amounts are always the payment's own net, never a sum
- * of its rows, and sub-benefit and amount type are only read from a payment with exactly one row. A payment without a
- * readable net amount is skipped, so it is no income.
+ * element arrives as either an object or a list. fk is LEFI JSON, and PM's payments arrive inside it. Amounts are
+ * always the payment's own net, never a sum of its rows, and sub-benefit and amount type are only read from a payment
+ * with exactly one row. A payment without a readable net amount is skipped, so it is no income.
  */
 public final class SsbtekIncomeExtractor {
 
@@ -149,8 +149,8 @@ public final class SsbtekIncomeExtractor {
 		final var incomes = new ArrayList<SsbtekIncome>();
 		for (final var personItem : asList(asMap(csn.get("Personer")).get("Person"))) {
 			final var person = asMap(personItem);
-			incomes.addAll(collectStudySupportPayments(person.get(CSN_STUDIEMEDEL), CSN_STUDIEMEDEL, role));
-			incomes.addAll(collectStudySupportPayments(person.get(CSN_STUDIEHJALP), CSN_STUDIEHJALP, role));
+			incomes.addAll(collectStudySupportPayments(person.get("Studiemedel"), CSN_STUDIEMEDEL, role));
+			incomes.addAll(collectStudySupportPayments(person.get("Studiehjalp"), CSN_STUDIEHJALP, role));
 			incomes.addAll(collectStudySupportPayments(person.get("Studiestartsstod"), CSN_STUDIESTARTSSTOD, role));
 			incomes.addAll(collectStudySupportPayments(person.get("Omstallningsstudiestod"), CSN_OMSTALLNINGSSTUDIESTOD, role));
 		}
@@ -225,9 +225,9 @@ public final class SsbtekIncomeExtractor {
 		if (agencyBasis == null) {
 			return new DayCheckFacts(null, null, null);
 		}
+		final var af = toAnsweredAgency(agencyBasis.get(AGENCY_AF));
 		final var fk = toAnsweredAgency(agencyBasis.get(AGENCY_FK));
-		final var economicDecisionPeriods = extractEconomicDecisionPeriods(asMap(toAnsweredAgency(agencyBasis.get(AGENCY_AF)).get("Svar")));
-		return new DayCheckFacts(economicDecisionPeriods, extractConsumedDays(fk), hasConsumedAllDays(fk));
+		return new DayCheckFacts(extractEconomicDecisionPeriods(af), extractConsumedDays(fk), hasConsumedAllDays(fk));
 	}
 
 	private static Integer extractConsumedDays(final Map<String, Object> fk) {
@@ -254,7 +254,8 @@ public final class SsbtekIncomeExtractor {
 			.map(SsbtekIncomeExtractor::asMap);
 	}
 
-	private static List<DayCheckFacts.DecisionPeriod> extractEconomicDecisionPeriods(final Map<String, Object> svar) {
+	private static List<DayCheckFacts.DecisionPeriod> extractEconomicDecisionPeriods(final Map<String, Object> af) {
+		final var svar = asMap(af.get("Svar"));
 		if (svar.isEmpty()) {
 			return null;
 		}

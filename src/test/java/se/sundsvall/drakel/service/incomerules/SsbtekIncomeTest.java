@@ -14,7 +14,7 @@ class SsbtekIncomeTest {
 		final var income = new SsbtekIncome("Barnpension", "Skattepliktig barnpension", "Månad", new BigDecimal("1200"), LocalDate.of(2026, Month.JUNE, 25),
 			LocalDate.of(2026, Month.JUNE, 1), LocalDate.of(2026, Month.JUNE, 30), BigDecimal.TEN, ApplicantRole.APPLICANT);
 
-		final var child = income.asChild("child-1");
+		final var child = income.toChild("child-1");
 
 		assertThat(income.partyId()).isNull();
 		assertThat(child.role()).isEqualTo(ApplicantRole.CHILD);

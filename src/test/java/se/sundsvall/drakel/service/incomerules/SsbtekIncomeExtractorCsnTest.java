@@ -105,9 +105,9 @@ class SsbtekIncomeExtractorCsnTest {
 		assertThat(income.period()).isNull();
 		assertThat(income.periodFrom()).isEqualTo(LocalDate.of(2027, Month.JANUARY, 4));
 		assertThat(income.periodTo()).isEqualTo(LocalDate.of(2027, Month.JANUARY, 31));
-		// the payment date decides, but there is none here, so attributionDate() falls back to
+		// the payment date decides, but there is none here, so getAttributionDate() falls back to
 		// periodFrom and a dateless-but-scheduled payment still lands in a rule period rather than vanishing
-		assertThat(income.attributionDate()).isEqualTo(income.periodFrom());
+		assertThat(income.getAttributionDate()).isEqualTo(income.periodFrom());
 	}
 
 	@Test

@@ -56,7 +56,7 @@ public final class StudiehjalpSeptemberRule {
 
 	private static boolean wasPaidIn(final List<SsbtekIncome> studiehjalp, final int year, final Month month) {
 		return studiehjalp.stream()
-			.map(SsbtekIncome::attributionDate)
+			.map(SsbtekIncome::getAttributionDate)
 			.filter(Objects::nonNull)
 			.anyMatch(date -> (date.getYear() == year) && (date.getMonth() == month));
 	}

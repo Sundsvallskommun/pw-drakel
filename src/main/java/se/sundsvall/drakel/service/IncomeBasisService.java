@@ -183,7 +183,7 @@ public class IncomeBasisService {
 		final var incomes = new ArrayList<>(SsbtekIncomeExtractor.extractIncomes(basis.applicantBasis(), ApplicantRole.APPLICANT));
 		incomes.addAll(SsbtekIncomeExtractor.extractIncomes(basis.coApplicantBasis(), ApplicantRole.CO_APPLICANT));
 		basis.childBases().forEach(child -> SsbtekIncomeExtractor.extractIncomes(child.basis(), ApplicantRole.CHILD).stream()
-			.map(income -> income.asChild(child.partyId()))
+			.map(income -> income.toChild(child.partyId()))
 			.forEach(incomes::add));
 		return incomes;
 	}
