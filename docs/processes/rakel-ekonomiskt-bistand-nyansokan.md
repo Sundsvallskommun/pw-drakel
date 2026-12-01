@@ -9,9 +9,9 @@ ids and expressions are those of [rakel-ekonomiskt-bistand.md](rakel-ekonomiskt-
 
 ## Started by
 
-api-service-caremanagement, when a new-application errand is created, by key without a tenant (until this service
-starts the processes itself, [adr/0004](../adr/0004-processes-started-through-this-service.md)). The business key is
-the errand id. Start variables are those of the renewal; `coApplicant`, `fromDate` and `toDate` are set but not read.
+As the renewal, see [rakel-ekonomiskt-bistand.md](rakel-ekonomiskt-bistand.md#started-by), for a new-application
+errand. Start variables are those of the renewal, but only `applicant` and `applicationMonth` are required;
+`coApplicant`, `fromDate` and `toDate` are not read.
 
 ## Phases and steps
 

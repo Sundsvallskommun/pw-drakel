@@ -6,9 +6,11 @@ The renewal application (återansökan) for financial assistance. Model:
 
 ## Started by
 
-api-service-caremanagement, when a renewal errand is created, by key without a tenant (until this service starts the
-processes itself, [adr/0004](../adr/0004-processes-started-through-this-service.md)). The business key is the errand
-id. Start variables, all strings: `municipalityId`, `namespace`, `applicant` (party id), `coApplicant` (party id,
+This service, in tenant `DRAKEL`, on api-service-caremanagement's `CREATE` event for a renewal errand, see
+[operaton/process-instances.md](../operaton/process-instances.md#errand-events). Until care-management sends these
+events, it starts the process itself, by key without a tenant. The business key is the errand id.
+
+Start variables, all strings: `municipalityId`, `namespace`, `applicant` (party id), `coApplicant` (party id,
 optional), `applicationMonth` (`yyyy-MM`), `fromDate` and `toDate` (the SSBTEK window, two months before the
 application month to its end). No personal numbers are start variables.
 
@@ -52,10 +54,10 @@ The workers are under `src/main/java/se/sundsvall/drakel/businesslogic/worker/`.
 
 ## Messages and variables
 
-|          Message          |               Caught at                |              Correlation              |      Brings       |
-|---------------------------|----------------------------------------|---------------------------------------|-------------------|
-| `PaymentDecisionReceived` | `handlaggare_decision`, in `wait_loop` | business key, sent by care-management | `paymentDecision` |
-| `ErrandWithdrawn`         | `start_aterkallad`, event subprocess   | business key, sent by care-management | nothing           |
+|          Message          |               Caught at                |                      Correlation                       |      Brings       |
+|---------------------------|----------------------------------------|--------------------------------------------------------|-------------------|
+| `PaymentDecisionReceived` | `handlaggare_decision`, in `wait_loop` | business key, from care-management's `DECISION` event  | `paymentDecision` |
+| `ErrandWithdrawn`         | `start_aterkallad`, event subprocess   | business key, from care-management's `WITHDRAWN` event | nothing           |
 
 Every step passes `municipalityId`, `namespace` and the business key as `errandId`, except `check_payment_status`,
 whose worker takes the business key. Variables written during the run:

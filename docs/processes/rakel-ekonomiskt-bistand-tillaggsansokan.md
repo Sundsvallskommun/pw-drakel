@@ -8,9 +8,8 @@ The model is the new application's, step for step, under its own key. Only who s
 
 ## Started by
 
-api-service-caremanagement, when a supplementary-application errand is created, by key without a tenant (until this
-service starts the processes itself, [adr/0004](../adr/0004-processes-started-through-this-service.md)). The business
-key is the errand id. Start variables as in
+As the renewal, see [rakel-ekonomiskt-bistand.md](rakel-ekonomiskt-bistand.md#started-by), for a
+supplementary-application errand. Start variables as in
 [rakel-ekonomiskt-bistand-nyansokan.md](rakel-ekonomiskt-bistand-nyansokan.md#started-by).
 
 ## Phases and steps
