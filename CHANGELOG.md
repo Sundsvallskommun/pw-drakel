@@ -4,6 +4,7 @@ Every change to the service, newest date first. One short line per change.
 
 ## 2026-12-01
 
+- Generate the api-service-caremanagement client from that service's own contract.
 - Report a process's state to the errand of its business key.
 - Keep the payment status step locked through its calls and reports.
 - Rework names, comments and tests after the second review.
