@@ -14,6 +14,9 @@ public final class Constants {
 	public static final String PROCESS_VARIABLE_REQUEST_ID = "requestId";
 	public static final String PROCESS_VARIABLE_APPLICANT = "applicant";
 	public static final String PROCESS_VARIABLE_APPLICATION_MONTH = "applicationMonth";
+	public static final String PROCESS_VARIABLE_CO_APPLICANT = "coApplicant";
+	public static final String PROCESS_VARIABLE_FROM_DATE = "fromDate";
+	public static final String PROCESS_VARIABLE_TO_DATE = "toDate";
 	public static final String PROCESS_VARIABLE_NOTIFICATION_SUB_TYPE = "notificationSubType";
 	public static final String PROCESS_VARIABLE_PAYMENT_DECISION = "paymentDecision";
 

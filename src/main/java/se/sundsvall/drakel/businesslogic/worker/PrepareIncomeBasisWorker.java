@@ -14,9 +14,12 @@ import se.sundsvall.drakel.service.IncomeBasisService;
 import static se.sundsvall.dept44.util.LogUtils.sanitizeForLogging;
 import static se.sundsvall.drakel.Constants.PROCESS_VARIABLE_APPLICANT;
 import static se.sundsvall.drakel.Constants.PROCESS_VARIABLE_APPLICATION_MONTH;
+import static se.sundsvall.drakel.Constants.PROCESS_VARIABLE_CO_APPLICANT;
 import static se.sundsvall.drakel.Constants.PROCESS_VARIABLE_ERRAND_ID;
+import static se.sundsvall.drakel.Constants.PROCESS_VARIABLE_FROM_DATE;
 import static se.sundsvall.drakel.Constants.PROCESS_VARIABLE_MUNICIPALITY_ID;
 import static se.sundsvall.drakel.Constants.PROCESS_VARIABLE_NAMESPACE;
+import static se.sundsvall.drakel.Constants.PROCESS_VARIABLE_TO_DATE;
 
 /**
  * Prepares the income basis of a renewal. Writes no agency data to the process: only ssbtekError, which the daily loop
@@ -26,9 +29,6 @@ import static se.sundsvall.drakel.Constants.PROCESS_VARIABLE_NAMESPACE;
 @ExternalTaskSubscription(topicName = "PrepareIncomeBasisTask", lockDuration = AbstractTaskWorker.LOCK_DURATION_COVERING_TIMEOUTS_IN_MILLISECONDS)
 public class PrepareIncomeBasisWorker extends AbstractTaskWorker {
 
-	static final String PROCESS_VARIABLE_CO_APPLICANT = "coApplicant";
-	static final String PROCESS_VARIABLE_FROM_DATE = "fromDate";
-	static final String PROCESS_VARIABLE_TO_DATE = "toDate";
 	static final String PROCESS_VARIABLE_SSBTEK_ERROR = "ssbtekError";
 
 	private final IncomeBasisService incomeBasisService;

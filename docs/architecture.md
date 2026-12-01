@@ -11,24 +11,29 @@ against Operaton's `/engine-rest`, and its five workers run their steps: they up
 actualisation, check its payments, notify its caseworker and prepare its income basis, through
 api-service-caremanagement and, for the income basis, api-service-financial-aid, see
 [integrations/care-management.md](integrations/care-management.md) and
-[integrations/financial-aid.md](integrations/financial-aid.md). api-service-caremanagement still starts the processes
-and sends their messages. It has no REST endpoints yet. How it
-uses Operaton is in [operaton/](operaton/): [deployment](operaton/deployment.md),
-[authentication](operaton/authentication.md) and [external tasks](operaton/external-tasks.md), where also what
-happens when a worker fails.
+[integrations/financial-aid.md](integrations/financial-aid.md). How it uses Operaton is in [operaton/](operaton/):
+[deployment](operaton/deployment.md), [authentication](operaton/authentication.md),
+[external tasks](operaton/external-tasks.md), where also what happens when a worker fails, and
+[process instances](operaton/process-instances.md).
 
-The intended flow, decided but not yet in this code: api-service-caremanagement owns the errand and sends errand
-events to this service. The service deploys its models, starts and correlates processes in tenant `DRAKEL` through
-the engine's `/engine-rest`, and its workers read and write the errand in api-service-caremanagement. See
-[adr/0002](adr/0002-tenant-drakel.md), [adr/0004](adr/0004-processes-started-through-this-service.md) and
-[adr/0005](adr/0005-oauth2-to-the-engine.md).
+api-service-caremanagement owns the errand and sends errand events to this service, which starts, steers and ends the
+processes in tenant `DRAKEL` ([adr/0004](adr/0004-processes-started-through-this-service.md),
+[adr/0006](adr/0006-errand-events-from-care-management.md)). Until care-management sends them, it still starts the
+processes and sends their messages itself, through api-service-operaton.
+
+## Endpoints
+
+|                          Endpoint                          |                                                         What it does to a process                                                          |
+|------------------------------------------------------------|--------------------------------------------------------------------------------------------------------------------------------------------|
+| `POST /{municipalityId}/{namespace}/process/errand-events` | Starts, correlates or deletes, by the event, see [operaton/process-instances.md](operaton/process-instances.md#errand-events). Answers 202 |
 
 ## Layers
 
 |    Layer    |           Package            |                                                                    Role                                                                    |
 |-------------|------------------------------|--------------------------------------------------------------------------------------------------------------------------------------------|
+| API         | `api`                        | `ProcessResource`, the errand event endpoint, and its models                                                                               |
 | Workers     | `businesslogic/worker`       | `AbstractTaskWorker`, the base of every external task worker, one worker per topic, such as `UpdateErrandWorker`                           |
-| Service     | `service`                    | What a step does, between the worker and the integrations, such as `ErrandService`                                                         |
+| Service     | `service`                    | What a step or an event does, between the worker or endpoint and the integrations, such as `ErrandService` and `ProcessService`            |
 | Rules       | `service/incomerules`        | Reading incomes out of SSBTEK and classifying them with the DMN decisions, for `IncomeBasisService`                                        |
 | Handlers    | `businesslogic/handler`      | `FailureHandler`, what the engine is told when a worker fails                                                                              |
 | Exceptions  | `exception`                  | The exceptions a worker throws to pick a failure path                                                                                      |

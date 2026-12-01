@@ -3,6 +3,36 @@
 How the service starts, steers and ends process instances in the engine. All of it happens in tenant `DRAKEL`, on the
 errand id as business key.
 
+## Errand events
+
+`POST /{municipalityId}/{namespace}/process/errand-events` takes an `ErrandEvent` from api-service-caremanagement.
+`ProcessService.handleErrandEvent` first looks for the errand's running instances in `DRAKEL`, of the event's
+`processKey` when it has one, then:
+
+|             Event             | Running instance |                                   What happens                                   |
+|-------------------------------|------------------|----------------------------------------------------------------------------------|
+| `DELETE`                      | any              | Every instance of the errand is deleted                                          |
+| any other                     | none             | A start, when the event has a `processKey` and `startAllowed`. Otherwise nothing |
+| `UPDATE`, subtype `DECISION`  | yes              | `PaymentDecisionReceived` with `paymentDecision` = the event's `decision`        |
+| `UPDATE`, subtype `WITHDRAWN` | yes              | `ErrandWithdrawn`                                                                |
+| `UPDATE`, subtype `SIGNAL`    | yes              | The message named in `signalName`                                                |
+| `UPDATE`, subtype `ERRAND`    | yes              | No message: nothing in the models waits for one                                  |
+
+After an `UPDATE` with subtype `ERRAND` or `DECISION`, every external task of the instance without retries gets one
+more attempt, so a caseworker who corrects the errand restarts a step that stood on an incident. A failure there is
+logged; the event still succeeds.
+
+A start is refused:
+
+|                                                 Cause                                                 |          Status           |
+|-------------------------------------------------------------------------------------------------------|---------------------------|
+| `processKey` is none of the three processes                                                           | 422, do not deliver again |
+| `applicant` or `applicationMonth` missing; for `rakel-ekonomiskt-bistand` also `fromDate` or `toDate` | 400                       |
+| `DECISION` without `decision`                                                                         | 400                       |
+
+A start that finds a running instance starts nothing, so the sender may deliver a start again. The start variables
+are those the models read, see [processes/](../processes/); an absent `coApplicant` is not set.
+
 ## Calls
 
 `OperatonIntegration` wraps these `OperatonClient` calls:
@@ -24,6 +54,8 @@ errand id as business key.
 
 ## Code
 
+- `src/main/java/se/sundsvall/drakel/api/ProcessResource.java`
+- `src/main/java/se/sundsvall/drakel/service/ProcessService.java`
 - `src/main/java/se/sundsvall/drakel/integration/operaton/OperatonIntegration.java`
 - `src/main/java/se/sundsvall/drakel/integration/operaton/mapper/OperatonMapper.java`
 
