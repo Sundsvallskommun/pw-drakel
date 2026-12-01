@@ -47,8 +47,6 @@ class OperatonIntegrationTest {
 		final var inputs = new HashMap<String, Object>();
 		inputs.put("forman", "Studiehjalp");
 		inputs.put("varning", true);
-		inputs.put("dagar", 22);
-		inputs.put("id", 4711L);
 		inputs.put("belopp", new BigDecimal("855.50"));
 		inputs.put("saknas", null);
 		when(operatonClientMock.evaluateDecision(eq(DECISION_KEY), eq("DRAKEL"), any())).thenReturn(Optional.of(List.of()));
@@ -59,8 +57,6 @@ class OperatonIntegrationTest {
 		assertThat(requestCaptor.getValue().getVariables()).isEqualTo(Map.of(
 			"forman", new VariableValueDto().type("String").value("Studiehjalp"),
 			"varning", new VariableValueDto().type("Boolean").value(true),
-			"dagar", new VariableValueDto().type("Integer").value(22),
-			"id", new VariableValueDto().type("Long").value(4711L),
 			"belopp", new VariableValueDto().type("Double").value(855.5),
 			"saknas", new VariableValueDto().type("Null")));
 	}

@@ -57,12 +57,6 @@ public class OperatonIntegration {
 		if (value instanceof final Boolean flag) {
 			return new VariableValueDto().type("Boolean").value(flag);
 		}
-		if (value instanceof final Integer number) {
-			return new VariableValueDto().type("Integer").value(number);
-		}
-		if (value instanceof final Long number) {
-			return new VariableValueDto().type("Long").value(number);
-		}
 		if (value instanceof final BigDecimal amount) {
 			return new VariableValueDto().type("Double").value(amount.doubleValue());
 		}
