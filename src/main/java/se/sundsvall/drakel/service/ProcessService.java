@@ -1,9 +1,10 @@
 package se.sundsvall.drakel.service;
 
+import java.util.ArrayList;
 import java.util.HashMap;
+import java.util.List;
 import java.util.Map;
 import java.util.Optional;
-import java.util.stream.Stream;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.stereotype.Service;
@@ -97,7 +98,8 @@ public class ProcessService {
 
 		final var processType = ProcessType.fromKey(errandEvent.getProcessKey())
 			.orElseThrow(() -> Problem.valueOf(UNPROCESSABLE_CONTENT, "Process key '%s' matches no deployed process definition".formatted(errandEvent.getProcessKey())));
-		final var startVariables = toStartVariables(processType, errandEvent.getStartVariables());
+		final var startVariables = toStartVariables(errandEvent.getStartVariables());
+		requireStartVariables(processType, startVariables);
 
 		final var instance = operatonIntegration.startProcess(municipalityId, namespace, errandEvent.getErrandId(), processType.getKey(), startVariables);
 
@@ -105,11 +107,8 @@ public class ProcessService {
 			sanitizeForLogging(errandEvent.getErrandId()));
 	}
 
-	/**
-	 * The variables the model reads at start. One it lacks would fail the process at its second step, after the errand's
-	 * status was already set, so a start without them is refused.
-	 */
-	private static Map<String, String> toStartVariables(final ProcessType processType, final StartVariables startVariables) {
+	/** The variables the model reads at start, by their process variable names. A variable the event lacks is null. */
+	private static Map<String, String> toStartVariables(final StartVariables startVariables) {
 		final var source = Optional.ofNullable(startVariables).orElseGet(StartVariables::create);
 		final var variables = new HashMap<String, String>();
 		variables.put(PROCESS_VARIABLE_APPLICANT, source.getApplicant());
@@ -117,15 +116,22 @@ public class ProcessService {
 		variables.put(PROCESS_VARIABLE_APPLICATION_MONTH, source.getApplicationMonth());
 		variables.put(PROCESS_VARIABLE_FROM_DATE, Optional.ofNullable(source.getFromDate()).map(Object::toString).orElse(null));
 		variables.put(PROCESS_VARIABLE_TO_DATE, Optional.ofNullable(source.getToDate()).map(Object::toString).orElse(null));
+		return variables;
+	}
 
-		final var required = Stream.concat(
-			Stream.of(PROCESS_VARIABLE_APPLICANT, PROCESS_VARIABLE_APPLICATION_MONTH),
-			Stream.of(PROCESS_VARIABLE_FROM_DATE, PROCESS_VARIABLE_TO_DATE).filter(name -> processType.isReadingSsbtekWindow()));
-		final var missing = required.filter(name -> !hasText(variables.get(name))).toList();
+	/**
+	 * A variable the model needs and lacks would fail the process at its second step, after the errand's status was already
+	 * set, so a start without them is refused.
+	 */
+	private static void requireStartVariables(final ProcessType processType, final Map<String, String> startVariables) {
+		final var required = new ArrayList<>(List.of(PROCESS_VARIABLE_APPLICANT, PROCESS_VARIABLE_APPLICATION_MONTH));
+		if (processType.isReadingSsbtekWindow()) {
+			required.addAll(List.of(PROCESS_VARIABLE_FROM_DATE, PROCESS_VARIABLE_TO_DATE));
+		}
+		final var missing = required.stream().filter(name -> !hasText(startVariables.get(name))).toList();
 		if (!missing.isEmpty()) {
 			throw Problem.valueOf(BAD_REQUEST, "Process '%s' needs start variables %s".formatted(processType.getKey(), missing));
 		}
-		return variables;
 	}
 
 	private void correlateMessage(final ErrandEvent errandEvent) {
