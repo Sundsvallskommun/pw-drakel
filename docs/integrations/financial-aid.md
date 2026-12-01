@@ -12,7 +12,7 @@ CSN and Arbetsförmedlingen have paid out or decided. This service reads it to p
 The step runs in the renewal process, [processes/rakel-ekonomiskt-bistand.md](../processes/rakel-ekonomiskt-bistand.md).
 
 The worker goes through `IncomeBasisService`, which reads through `FinancialAidIntegration` and classifies with the
-rules in `service/incomerules`. Those evaluate three DMN decisions in tenant `DRAKEL`, see
+rules in `service/incomerules`. Those evaluate two DMN decisions in tenant `DRAKEL`, see
 [dmn/rakel-ekonomiskt-bistand-decision.md](../dmn/rakel-ekonomiskt-bistand-decision.md) and
 [dmn/rakel-eb-svarskvalitet.md](../dmn/rakel-eb-svarskvalitet.md).
 
@@ -52,7 +52,8 @@ A run of `PrepareIncomeBasisTask`:
 5. Otherwise classifies the incomes and the a-kassors' answers with the DMN decisions, and posts
    `ssbtekError: false` with the classified incomes, the unhandled items, the change warnings and the applicant's
    day-check facts. An a-kassa answer that could not be verified, and a child without a personal number, become
-   unhandled items for the caseworker.
+   unhandled items for the caseworker. The change warnings carry only the studiehjälp September rule of step 6:
+   care-management compares the incomes with the previous normberäkning itself.
 6. In October it also reads a wider window, from June, for the applicant and every child, for the studiehjälp
    September rule. A failure there is logged and the warning is left out; the next daily run tries again.
 
@@ -63,5 +64,5 @@ The step takes the 15-minute lock, as the other writing steps do. A client error
 answer without content, counts as a read that throws in step 4: it is retried, and on the last attempt it becomes a
 read failure, not an incident.
 
-TODO: the three decisions are published without a tenant today, so every evaluation in `DRAKEL` fails and the step
+TODO: the two decisions are published without a tenant today, so every evaluation in `DRAKEL` fails and the step
 raises an incident until they are published there, see [todo/deploy.md](../todo/deploy.md).

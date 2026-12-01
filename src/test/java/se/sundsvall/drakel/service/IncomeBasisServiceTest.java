@@ -22,7 +22,6 @@ import se.sundsvall.drakel.integration.caremanagement.CareManagementIntegration;
 import se.sundsvall.drakel.integration.financialaid.FinancialAidIntegration;
 import se.sundsvall.drakel.service.incomerules.AgencyAnswer;
 import se.sundsvall.drakel.service.incomerules.ApplicantRole;
-import se.sundsvall.drakel.service.incomerules.ChangeWarning;
 import se.sundsvall.drakel.service.incomerules.ClassifiedAgencyAnswer;
 import se.sundsvall.drakel.service.incomerules.ClassifiedIncome;
 import se.sundsvall.drakel.service.incomerules.IncomeRulesEvaluator;
@@ -108,13 +107,12 @@ class IncomeBasisServiceTest {
 	}
 
 	@Test
-	void postsTheClassifiedIncomesAndWarningsOfTheHousehold() {
+	void postsTheClassifiedIncomesOfTheHousehold() {
 		mockHousehold(APPLICANT_PNR, CO_APPLICANT_PNR);
 		mockBasisInJune(APPLICANT_PNR, createEmptyFkBasis());
 		mockBasisInJune(CO_APPLICANT_PNR, createEmptyFkBasis());
 		when(incomeRulesEvaluatorMock.evaluate(any(), any(), any())).thenReturn(new IncomeRulesResult(
-			List.of(new ClassifiedIncome(new SsbtekIncome("Bostadsbidrag", null, null, BigDecimal.valueOf(4500), null, null, null, null, null), "TA_MED", "Bostadsbidrag", false, "Ta med")),
-			List.of(new ChangeWarning("Bostadsbidrag", BigDecimal.valueOf(23), null, null, "Kontrollera summan"))));
+			List.of(new ClassifiedIncome(new SsbtekIncome("Bostadsbidrag", null, null, BigDecimal.valueOf(4500), null, null, null, null, null), "TA_MED", "Bostadsbidrag", false, "Ta med"))));
 
 		assertThat(incomeBasisService.prepareIncomeBasis(MUNICIPALITY_ID, NAMESPACE, ERRAND_ID, APPLICANT_PARTY_ID, "co-party-id", JUNE, "2026-04-01", "2026-06-30", false))
 			.isFalse();
@@ -128,7 +126,7 @@ class IncomeBasisServiceTest {
 		assertThat(request.getClassifiedIncomes()).isEqualTo("""
 			[{"income":{"forman":"Bostadsbidrag","delforman":null,"beloppstyp":null,"netAmount":4500,"period":null,"periodFran":null,"periodTill":null,"dagar":null,\
 			"role":null,"partyId":null},"atgard":"TA_MED","normberakning":"Bostadsbidrag","varning":false,"regel":"Ta med","jamforelseperiod":false}]""");
-		assertThat(request.getChangeWarnings()).containsExactly("Bostadsbidrag: 23% – Kontrollera summan");
+		assertThat(request.getChangeWarnings()).isEmpty();
 	}
 
 	/**
@@ -267,7 +265,7 @@ class IncomeBasisServiceTest {
 	void surfacesAnUnverifiableAgencyAnswerAsUnhandled() {
 		mockHousehold(APPLICANT_PNR, null);
 		mockBasisInJune(APPLICANT_PNR, createEmptyFkBasis());
-		when(incomeRulesEvaluatorMock.evaluate(any(), any(), any())).thenReturn(new IncomeRulesResult(List.of(), List.of(), List.of(
+		when(incomeRulesEvaluatorMock.evaluate(any(), any(), any())).thenReturn(new IncomeRulesResult(List.of(), List.of(
 			new ClassifiedAgencyAnswer(new AgencyAnswer("so", "Unionens a-kassa", "okänd", false, false), "EJ_KONTROLLERBAR", "Kunde inte tolkas"),
 			new ClassifiedAgencyAnswer(new AgencyAnswer("so", null, "okänd", false, false), "EJ_KONTROLLERBAR", null),
 			new ClassifiedAgencyAnswer(new AgencyAnswer("so", "Svarande", "ok", true, true), "SVARAT", null))));
@@ -277,18 +275,6 @@ class IncomeBasisServiceTest {
 		assertThat(captureRequest().getUnhandledIncomes()).containsExactlyInAnyOrder(
 			"A-kassa Unionens a-kassa: kunde inte kontrolleras – Kunde inte tolkas",
 			"A-kassa (okänd organisation): kunde inte kontrolleras");
-	}
-
-	@Test
-	void rendersTwoSumsWhenThereIsNoComparisonPercentage() {
-		mockHousehold(APPLICANT_PNR, null);
-		mockBasisInJune(APPLICANT_PNR, createEmptyFkBasis());
-		when(incomeRulesEvaluatorMock.evaluate(any(), any(), any())).thenReturn(new IncomeRulesResult(List.of(), List.of(
-			new ChangeWarning("Bostadsbidrag", null, BigDecimal.ZERO, BigDecimal.valueOf(4500), null))));
-
-		prepareJune(false);
-
-		assertThat(captureRequest().getChangeWarnings()).containsExactly("Bostadsbidrag: 0 kr → 4500 kr");
 	}
 
 	@Test
@@ -313,13 +299,11 @@ class IncomeBasisServiceTest {
 		when(financialAidIntegrationMock.getFinancialAidBasis(MUNICIPALITY_ID, CHILD_PNR, "2026-08-01", "2026-10-31")).thenReturn(createEmptyFkBasis());
 		when(financialAidIntegrationMock.getFinancialAidBasis(MUNICIPALITY_ID, APPLICANT_PNR, "2026-06-01", "2026-10-31")).thenReturn(createStudiehjalpPaidInJune());
 		when(financialAidIntegrationMock.getFinancialAidBasis(MUNICIPALITY_ID, CHILD_PNR, "2026-06-01", "2026-10-31")).thenReturn(createStudiehjalpPaidInJune());
-		when(incomeRulesEvaluatorMock.evaluate(any(), any(), any())).thenReturn(new IncomeRulesResult(List.of(), List.of(
-			new ChangeWarning("Bostadsbidrag", BigDecimal.valueOf(23), null, null, null))));
+		when(incomeRulesEvaluatorMock.evaluate(any(), any(), any())).thenReturn(new IncomeRulesResult(List.of()));
 
 		prepareOctober();
 
 		assertThat(captureRequest().getChangeWarnings()).containsExactly(
-			"Bostadsbidrag: 23%",
 			"Studiehjälp utbetalades i juni men utbetalning saknas i september – kontrollera om ungdom ska ha studiehjälp");
 	}
 

@@ -16,7 +16,6 @@ import se.sundsvall.drakel.integration.caremanagement.CareManagementIntegration;
 import se.sundsvall.drakel.integration.financialaid.FinancialAidIntegration;
 import se.sundsvall.drakel.service.incomerules.AgencyAnswer;
 import se.sundsvall.drakel.service.incomerules.ApplicantRole;
-import se.sundsvall.drakel.service.incomerules.ChangeWarning;
 import se.sundsvall.drakel.service.incomerules.ClassifiedAgencyAnswer;
 import se.sundsvall.drakel.service.incomerules.IncomeRulesEvaluator;
 import se.sundsvall.drakel.service.incomerules.IncomeRulesResult;
@@ -165,8 +164,7 @@ public class IncomeBasisService {
 
 		final var result = incomeRulesEvaluator.evaluate(collectIncomes(basis), collectAnswers(basis), applicationMonth);
 		final var unhandled = collectUnhandledIncomes(result, household);
-		final var studiehjalpWarnings = readStudiehjalpWarnings(municipalityId, household, applicationMonth);
-		final var changeWarnings = toChangeWarningTexts(result, studiehjalpWarnings);
+		final var changeWarnings = readStudiehjalpWarnings(municipalityId, household, applicationMonth);
 
 		careManagementIntegration.prepareCalculation(municipalityId, namespace, toCalculationRequest(errandId, applicationMonth, applicant, coApplicant)
 			.classifiedIncomes(jsonMapper.writeValueAsString(result.classified()))
@@ -271,23 +269,6 @@ public class IncomeBasisService {
 			LOG.warn("Could not read the wider SSBTEK window for the studiehjälp september rule - skipping it this run", e);
 			return Optional.empty();
 		}
-	}
-
-	private static List<String> toChangeWarningTexts(final IncomeRulesResult result, final List<String> studiehjalpWarnings) {
-		return concat(result.changeWarnings().stream().map(IncomeBasisService::toChangeWarningText), studiehjalpWarnings.stream()).toList();
-	}
-
-	/**
-	 * The change in percent, or the two sums when there is nothing to take a percentage of, then the table's warning text.
-	 */
-	private static String toChangeWarningText(final ChangeWarning warning) {
-		final var change = warning.benefit() + ": " + ofNullable(warning.changePercent())
-			.map(percent -> percent + "%")
-			.orElseGet(() -> warning.comparisonSum() + " kr → " + warning.controlSum() + " kr");
-		if (hasText(warning.rule())) {
-			return change + " – " + warning.rule();
-		}
-		return change;
 	}
 
 	private record ChildBasis(String partyId, Map<String, Map<String, Object>> basis) {}

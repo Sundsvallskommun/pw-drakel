@@ -56,12 +56,11 @@ First row only.
 
 ### Called by
 
-Two callers, with different failure handling:
+`IncomeChangeFeeder.threshold` in careM, on every daily prepare. Once per Lifecare income type that is new or has
+changed amount since the previous normberäkning. Not called when there is no previous normberäkning.
 
-1. `IncomeRulesEvaluator.evaluateThreshold` in this service, from `PrepareIncomeBasisTask`, in tenant `DRAKEL`. Once per
-   benefit that has an income in the control period, counted across the household.
-2. `IncomeChangeFeeder.threshold` in careM, on every daily prepare. Once per Lifecare income type that is new or has
-   changed amount since the previous normberäkning. Not called when there is no previous normberäkning.
+This service does not call it. Its change warnings carry only the studiehjälp September rule, see
+[integrations/financial-aid.md](../integrations/financial-aid.md).
 
 ### Inputs
 
@@ -76,8 +75,8 @@ Two callers, with different failure handling:
 | `troskelProcent` | integer | `< 0` (`-1`): do not compare, and careM does not report a new income either. `0`: warn on any difference. `> 0`: warn above this percentage |
 | `regel`          | string  | Appended to the warning text                                                                                                                |
 
-Both callers default to 12 when `troskelProcent` is missing. Any other output, such as `riktning`, is not read. The
-callers compare the absolute change in either direction.
+careM defaults to 12 when `troskelProcent` is missing. Any other output, such as `riktning`, is not read. careM
+compares the absolute change in either direction.
 
 ### Rows
 
@@ -85,11 +84,9 @@ First row only.
 
 ### When it fails
 
-- Decision missing or evaluation error: this service fails as for `Decision_inkomstRalista`. careM logs a warning and
-  compares with 12 %.
-- Empty result: both compare with 12 % and no rule text.
-- `troskelProcent` that is not a number: this service fails the step, which is retried and then becomes an incident.
-  careM compares with 12 %.
+- Decision missing or evaluation error: careM logs a warning and compares with 12 %.
+- Empty result: careM compares with 12 % and no rule text.
+- `troskelProcent` that is not a number: careM compares with 12 %.
 
 ## Expense decisions
 

@@ -21,10 +21,9 @@ class IncomeRulesRecordsTest {
 	void carriesNoAgencyAnswersInTheIncomeOnlyResult() {
 		final var classified = List.of(new ClassifiedIncome(INCOME, "TA_MED", "Bostadsbidrag", false, "Ta med"));
 
-		final var result = new IncomeRulesResult(classified, List.of());
+		final var result = new IncomeRulesResult(classified);
 
 		assertThat(result.classified()).isEqualTo(classified);
-		assertThat(result.changeWarnings()).isEmpty();
 		assertThat(result.answers()).isEmpty();
 	}
 }

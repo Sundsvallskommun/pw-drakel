@@ -5,7 +5,7 @@ import java.time.YearMonth;
 
 /**
  * The SSBTEK rule periods, derived from the application month: control period (the previous month and primary income
- * source), and comparison period (two months back, used to fill gaps and detect changes).
+ * source), and comparison period (two months back, used to fill gaps).
  */
 public record SsbtekPeriods(YearMonth controlPeriod, YearMonth comparisonPeriod) {
 

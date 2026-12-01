@@ -45,13 +45,12 @@ entry leaves the pattern out. Our entry therefore sets `dmnResourcePattern` and 
 `classpath*:processmodels/*.dmn` and `*.form`, and `processmodels/` must hold no such file. A `.dmn` put there is
 deployed at the next start.
 
-This service evaluates its three decisions by key in tenant `DRAKEL`, in their latest version there. A decision it
+This service evaluates its two decisions by key in tenant `DRAKEL`, in their latest version there. A decision it
 cannot find in `DRAKEL` raises an incident on the step. careM evaluates the others by key without naming a tenant,
 in their latest version. So:
 
-- `Decision_inkomstRalista`, `Decision_inkomstTroskel` and `Decision_ssbtekSvarKvalitet` must be published under
-  `DRAKEL`. Until they are, every run of `PrepareIncomeBasisTask` ends in an incident, see
-  [todo/deploy.md](../todo/deploy.md).
+- `Decision_inkomstRalista` and `Decision_ssbtekSvarKvalitet` must be published under `DRAKEL`. Until they are,
+  every run of `PrepareIncomeBasisTask` ends in an incident, see [todo/deploy.md](../todo/deploy.md).
 - A key must exist in one tenant only, or careM's evaluation without a tenant fails.
 - Removing a decision from a file and publishing again does not remove it from the engine. The older deployment keeps
   it as the latest version of that key.

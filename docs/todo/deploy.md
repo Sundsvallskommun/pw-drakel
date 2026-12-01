@@ -15,10 +15,10 @@ Done when each of the three keys exists in tenant `DRAKEL` only.
 
 ## Publish the income decisions under tenant DRAKEL
 
-`PrepareIncomeBasisTask` evaluates `Decision_inkomstRalista`, `Decision_inkomstTroskel` and
-`Decision_ssbtekSvarKvalitet` in tenant `DRAKEL`. They are published without a tenant today, so every run of the step
-that has an income to classify raises an incident ("Decision '…' is not published in tenant DRAKEL"). Only answer
-quality degrades instead, see [dmn/rakel-eb-svarskvalitet.md](../dmn/rakel-eb-svarskvalitet.md).
+`PrepareIncomeBasisTask` evaluates `Decision_inkomstRalista` and `Decision_ssbtekSvarKvalitet` in tenant `DRAKEL`.
+They are published without a tenant today, so every run of the step that has an income to classify raises an incident
+("Decision '…' is not published in tenant DRAKEL"). Only answer quality degrades instead, see
+[dmn/rakel-eb-svarskvalitet.md](../dmn/rakel-eb-svarskvalitet.md).
 
 Publish the deployments `rakel-ekonomiskt-bistand-decision` and `rakel-eb-svarskvalitet` under `DRAKEL`, then delete
 their copies without a tenant: careM evaluates the other keys in those deployments without a tenant, which works only
