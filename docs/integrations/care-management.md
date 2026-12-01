@@ -99,6 +99,7 @@ errand of the event.
 | A worker took a task, before the step runs               | `RUNNING`       | the task's          | the task         |
 | A worker completed the task, and the instance has ended  | `COMPLETED`     | –                   | the task         |
 | A worker completed the task, and the instance now waits  | `WAITING`       | the catch event     | –                |
+| A worker completed the task, and the instance runs on    | `RUNNING`       | the task's          | the task         |
 | A step failed with retries left                          | `RETRYING`      | the task's          | the task         |
 | A step failed for good, an incident                      | `FAILED`        | the task's          | the task         |
 | A correlated message ended the instance                  | `COMPLETED`     | –                   | –                |
@@ -114,8 +115,10 @@ errand of the event.
 - `awaitingSignals` and `activities` are always empty. `PaymentDecisionReceived` and `ErrandWithdrawn` come from
   care-management's own actions, so neither is a signal a caseworker sends. `errandVersion` and `started` are never
   set.
-- A step that runs on to the next step reports nothing after its completion; the next step reports RUNNING itself.
-  `DELETE` reports nothing.
+- A step that runs on to the next step or a timer reports RUNNING at itself once more after its completion.
+  care-management holds a step as working until its task reports a second time, and warns of concurrent tasks when the
+  next step reports first. A correlated message that leads on to a step reports nothing; the step reports RUNNING
+  itself. `DELETE` reports nothing.
 - A report that fails, at care-management or while reading the engine, is logged at error level and dropped. It never
   fails the step or the event. Nothing sends it again, so care-management shows the previous state until the next
   report.

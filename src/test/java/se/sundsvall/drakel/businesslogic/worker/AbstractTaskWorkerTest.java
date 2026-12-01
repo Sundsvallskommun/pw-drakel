@@ -81,10 +81,10 @@ class AbstractTaskWorkerTest {
 		assertThatNoException().isThrownBy(() -> worker.execute(externalTaskMock, externalTaskServiceMock));
 
 		verifyNoInteractions(failureHandlerMock);
-		verify(processReportServiceMock, never()).reportCompletedOrWaitState(externalTaskMock);
+		verify(processReportServiceMock, never()).reportStepCompleted(externalTaskMock);
 	}
 
-	/** RUNNING before the step runs, and once the task is completed, COMPLETED or the wait state the process stands at. */
+	/** RUNNING before the step runs, and the state the process stands at once the task is completed. */
 	@Test
 	void executeReportsRunningBeforeTheStepAndTheStateAfterTheCompletion() {
 		final var inOrder = inOrder(processReportServiceMock, externalTaskServiceMock);
@@ -93,7 +93,7 @@ class AbstractTaskWorkerTest {
 
 		inOrder.verify(processReportServiceMock).reportRunning(externalTaskMock);
 		inOrder.verify(externalTaskServiceMock).complete(externalTaskMock, Map.of("key", "value"));
-		inOrder.verify(processReportServiceMock).reportCompletedOrWaitState(externalTaskMock);
+		inOrder.verify(processReportServiceMock).reportStepCompleted(externalTaskMock);
 		verifyNoMoreInteractions(processReportServiceMock);
 	}
 
@@ -128,7 +128,7 @@ class AbstractTaskWorkerTest {
 		}
 
 		verifyNoInteractions(failureHandlerMock);
-		verify(processReportServiceMock, never()).reportCompletedOrWaitState(externalTaskMock);
+		verify(processReportServiceMock, never()).reportStepCompleted(externalTaskMock);
 		assertThat(logAppender.list).extracting(ILoggingEvent::getLevel).containsExactly(Level.ERROR);
 		assertThat(RequestId.get()).isNull();
 	}
@@ -191,6 +191,49 @@ class AbstractTaskWorkerTest {
 		verify(failureHandlerMock).reportRetryableFailure(externalTaskServiceMock, externalTaskMock, "IllegalStateException");
 		verify(externalTaskServiceMock, never()).complete(any(), any());
 		assertThat(RequestId.get()).isNull();
+	}
+
+	/** A retry may still pass; the failure handler logs the incident at error level if none does. */
+	@Test
+	void executeLogsAFailureThatIsRetriedAsAWarning() {
+		final var throwingWorker = new AbstractTaskWorker(processReportServiceMock, failureHandlerMock) {
+			@Override
+			protected Map<String, Object> executeBusinessLogic(ExternalTask externalTask) {
+				throw new IllegalStateException("Boom");
+			}
+		};
+		final var logAppender = new ListAppender<ILoggingEvent>();
+		logAppender.start();
+		((Logger) LoggerFactory.getLogger(throwingWorker.getClass())).addAppender(logAppender);
+
+		try {
+			throwingWorker.execute(externalTaskMock, externalTaskServiceMock);
+		} finally {
+			((Logger) LoggerFactory.getLogger(throwingWorker.getClass())).detachAppender(logAppender);
+		}
+
+		assertThat(logAppender.list).extracting(ILoggingEvent::getLevel).containsExactly(Level.WARN);
+	}
+
+	@Test
+	void executeLogsAFailureNoRetryCanFixAsAnError() {
+		final var throwingWorker = new AbstractTaskWorker(processReportServiceMock, failureHandlerMock) {
+			@Override
+			protected Map<String, Object> executeBusinessLogic(ExternalTask externalTask) {
+				throw new NonRetryableException("Not configured");
+			}
+		};
+		final var logAppender = new ListAppender<ILoggingEvent>();
+		logAppender.start();
+		((Logger) LoggerFactory.getLogger(throwingWorker.getClass())).addAppender(logAppender);
+
+		try {
+			throwingWorker.execute(externalTaskMock, externalTaskServiceMock);
+		} finally {
+			((Logger) LoggerFactory.getLogger(throwingWorker.getClass())).detachAppender(logAppender);
+		}
+
+		assertThat(logAppender.list).extracting(ILoggingEvent::getLevel).containsExactly(Level.ERROR);
 	}
 
 	@Test

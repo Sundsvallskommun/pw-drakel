@@ -136,11 +136,11 @@ class ProcessReportServiceTest {
 	}
 
 	@Test
-	void reportCompletedOrWaitStateReportsCompletedForAnInstanceThatEnded() {
+	void reportStepCompletedReportsCompletedForAnInstanceThatEnded() {
 		mockExternalTask();
 		when(operatonIntegrationMock.findProcessInstance(PROCESS_INSTANCE_ID)).thenReturn(Optional.empty());
 
-		processReportService.reportCompletedOrWaitState(externalTaskMock);
+		processReportService.reportStepCompleted(externalTaskMock);
 
 		final var report = captureReport();
 		assertThat(report.getProcessStatus()).isEqualTo(ErrandProcessReport.ProcessStatusEnum.COMPLETED);
@@ -149,12 +149,12 @@ class ProcessReportServiceTest {
 	}
 
 	@Test
-	void reportCompletedOrWaitStateReportsTheMessageARunningInstanceWaitsFor() {
+	void reportStepCompletedReportsTheMessageARunningInstanceWaitsFor() {
 		mockExternalTask();
 		when(operatonIntegrationMock.findProcessInstance(PROCESS_INSTANCE_ID)).thenReturn(Optional.of(new ProcessInstanceDto().id(PROCESS_INSTANCE_ID)));
 		when(operatonIntegrationMock.findWaitState(PROCESS_INSTANCE_ID, DEFINITION_ID)).thenReturn(Optional.of(new WaitState("handlaggare_decision", "Handläggarbeslut")));
 
-		processReportService.reportCompletedOrWaitState(externalTaskMock);
+		processReportService.reportStepCompleted(externalTaskMock);
 
 		final var report = captureReport();
 		assertThat(report.getProcessStatus()).isEqualTo(ErrandProcessReport.ProcessStatusEnum.WAITING);
@@ -163,14 +163,41 @@ class ProcessReportServiceTest {
 		assertThat(report.getExternalTaskId()).isNull();
 	}
 
-	/** The next step reports for itself. */
+	/** care-management holds the step as working until its task reports a second time. */
 	@Test
-	void reportCompletedOrWaitStateReportsNothingForAnInstanceThatRunsOn() {
+	void reportStepCompletedReportsRunningAtTheTaskForAnInstanceThatRunsOn() {
 		mockExternalTask();
+		when(externalTaskMock.getActivityId()).thenReturn("check_payment");
+		when(operatonIntegrationMock.getActivityName(DEFINITION_ID, "check_payment")).thenReturn("Kontrollera utbetalning");
 		when(operatonIntegrationMock.findProcessInstance(PROCESS_INSTANCE_ID)).thenReturn(Optional.of(new ProcessInstanceDto().id(PROCESS_INSTANCE_ID)));
 		when(operatonIntegrationMock.findWaitState(PROCESS_INSTANCE_ID, DEFINITION_ID)).thenReturn(Optional.empty());
 
-		processReportService.reportCompletedOrWaitState(externalTaskMock);
+		processReportService.reportStepCompleted(externalTaskMock);
+
+		final var report = captureReport();
+		assertThat(report.getProcessStatus()).isEqualTo(ErrandProcessReport.ProcessStatusEnum.RUNNING);
+		assertThat(report.getCurrentActivityId()).isEqualTo("check_payment");
+		assertThat(report.getCurrentActivityName()).isEqualTo("Kontrollera utbetalning");
+		assertThat(report.getExternalTaskId()).isEqualTo(EXTERNAL_TASK_ID);
+	}
+
+	@Test
+	void reportStepCompletedDropsAReportThatCannotBeRead() {
+		mockExternalTask();
+		when(operatonIntegrationMock.findProcessInstance(PROCESS_INSTANCE_ID)).thenThrow(new ServerProblem(BAD_GATEWAY, "Operaton is down"));
+
+		assertThatNoException().isThrownBy(() -> processReportService.reportStepCompleted(externalTaskMock));
+
+		verifyNoInteractions(careManagementIntegrationMock);
+	}
+
+	/** The step the message leads to reports for itself. */
+	@Test
+	void reportCompletedOrWaitStateAfterACorrelationReportsNothingForAnInstanceThatRunsOn() {
+		when(operatonIntegrationMock.findProcessInstance(PROCESS_INSTANCE_ID)).thenReturn(Optional.of(new ProcessInstanceDto().id(PROCESS_INSTANCE_ID)));
+		when(operatonIntegrationMock.findWaitState(PROCESS_INSTANCE_ID, DEFINITION_ID)).thenReturn(Optional.empty());
+
+		processReportService.reportCompletedOrWaitState(TARGET, DEFINITION_ID);
 
 		verifyNoInteractions(careManagementIntegrationMock);
 	}

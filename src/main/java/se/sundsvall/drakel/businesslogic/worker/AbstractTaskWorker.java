@@ -50,7 +50,7 @@ public abstract class AbstractTaskWorker implements ExternalTaskHandler {
 			logException(externalTask, e);
 			failureHandler.raiseIncident(externalTaskService, externalTask, toIncidentText(e));
 		} catch (final Exception e) {
-			logException(externalTask, e);
+			logRetryableException(externalTask, e);
 			failureHandler.reportRetryableFailure(externalTaskService, externalTask, toIncidentText(e));
 		} finally {
 			RequestId.reset();
@@ -70,7 +70,7 @@ public abstract class AbstractTaskWorker implements ExternalTaskHandler {
 			logException(externalTask, e);
 			return;
 		}
-		processReportService.reportCompletedOrWaitState(externalTask);
+		processReportService.reportStepCompleted(externalTask);
 	}
 
 	protected void logInfo(final String message, final Object... arguments) {
@@ -79,6 +79,12 @@ public abstract class AbstractTaskWorker implements ExternalTaskHandler {
 
 	protected void logException(final ExternalTask externalTask, final Exception exception) {
 		logger.error("Exception occurred in {} for task with id {} and business key {}", this.getClass().getSimpleName(), sanitizeForLogging(externalTask.getId()),
+			sanitizeForLogging(externalTask.getBusinessKey()), exception);
+	}
+
+	/** A failure that may pass on a retry is a warning; the failure handler logs the incident if it does not. */
+	private void logRetryableException(final ExternalTask externalTask, final Exception exception) {
+		logger.warn("Exception occurred in {} for task with id {} and business key {}", this.getClass().getSimpleName(), sanitizeForLogging(externalTask.getId()),
 			sanitizeForLogging(externalTask.getBusinessKey()), exception);
 	}
 

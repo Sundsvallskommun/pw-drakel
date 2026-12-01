@@ -61,12 +61,12 @@ With the defaults a task runs four times, ten seconds apart, before it becomes a
 the incident's text in the engine: a description of the failure, the attempt number and the request id, such as
 `ServerProblem 502 from care-management (remote 503 Service Unavailable). Attempt 2 of 4, x-request-id 0b6c2f6e-…`.
 `FailureDescription` builds the description. It keeps the text of our own exceptions but leaves out what another
-service answered, since there is no telling what that holds. The service logs an incident at error level and sends
-no alert.
+service answered, since there is no telling what that holds. The service logs a failure it retries at warning level,
+and a `NonRetryableException` and the incident at error level. It sends no alert.
 
 Once the engine has been told, the failure is also reported to care-management, RETRYING while retries remain and
-FAILED for the incident, with the same message. A worker also reports RUNNING before its step runs, and COMPLETED or
-the wait state after it completed the task, see
+FAILED for the incident, with the same message. A worker also reports RUNNING before its step runs, and COMPLETED,
+the wait state or RUNNING again after it completed the task, see
 [integrations/care-management.md](../integrations/care-management.md#process-reports).
 
 When the engine answers that the task is gone, at completion or when it is told about a failure,

@@ -1,5 +1,6 @@
 package se.sundsvall.drakel.service;
 
+import java.util.Optional;
 import org.camunda.bpm.client.task.ExternalTask;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -12,6 +13,7 @@ import se.sundsvall.drakel.service.model.ReportTarget;
 import static se.sundsvall.dept44.util.LogUtils.sanitizeForLogging;
 import static se.sundsvall.drakel.integration.caremanagement.mapper.CareManagementMapper.toErrandProcessReport;
 import static se.sundsvall.drakel.integration.caremanagement.mapper.CareManagementMapper.toReportTarget;
+import static se.sundsvall.drakel.service.model.ProcessStatus.WAITING;
 
 /**
  * Tells care-management the state of a process. A report that fails is logged and dropped: whatever it reports has
@@ -57,35 +59,48 @@ public class ProcessReportService {
 		}
 	}
 
-	/** After the task was completed. */
-	public void reportCompletedOrWaitState(final ExternalTask externalTask) {
+	/**
+	 * After the task was completed: COMPLETED, the wait state, or RUNNING at the task once more when the instance runs on.
+	 * care-management holds a step as working until its task reports a second time, and takes the next step's report for
+	 * a concurrent task otherwise.
+	 */
+	public void reportStepCompleted(final ExternalTask externalTask) {
 		try {
-			sendCompletedOrWaitState(toReportTarget(externalTask), externalTask.getProcessDefinitionId());
+			final var target = toReportTarget(externalTask);
+			findCompletedOrWaitState(target.processInstanceId(), externalTask.getProcessDefinitionId())
+				.ifPresentOrElse(report -> sendCompletedOrWaitState(target, report),
+					() -> report(externalTask, ProcessStateReport.running(null, null)));
 		} catch (final Exception e) {
 			logDroppedReport(externalTask.getProcessInstanceId(), e);
 		}
 	}
 
-	/** After a message was correlated to the instance. */
+	/** After a message was correlated to the instance. One that runs on to a step reports nothing, the step reports. */
 	public void reportCompletedOrWaitState(final ReportTarget target, final String processDefinitionId) {
 		try {
-			sendCompletedOrWaitState(target, processDefinitionId);
+			findCompletedOrWaitState(target.processInstanceId(), processDefinitionId)
+				.ifPresent(report -> sendCompletedOrWaitState(target, report));
 		} catch (final Exception e) {
 			logDroppedReport(target.processInstanceId(), e);
 		}
 	}
 
-	/**
-	 * The engine keeps no runtime row for an instance that ended, so one that is gone has completed. One that runs on to a
-	 * step reports nothing here, since the step reports for itself.
-	 */
-	private void sendCompletedOrWaitState(final ReportTarget target, final String processDefinitionId) {
-		if (operatonIntegration.findProcessInstance(target.processInstanceId()).isEmpty()) {
-			sendReport(target, ProcessStateReport.completed());
+	/** The engine keeps no runtime row for an instance that ended, so one that is gone has completed. */
+	private Optional<ProcessStateReport> findCompletedOrWaitState(final String processInstanceId, final String processDefinitionId) {
+		if (operatonIntegration.findProcessInstance(processInstanceId).isEmpty()) {
+			return Optional.of(ProcessStateReport.completed());
+		}
+		return operatonIntegration.findWaitState(processInstanceId, processDefinitionId)
+			.map(waitState -> ProcessStateReport.waiting(waitState.activityId(), waitState.activityName()));
+	}
+
+	/** A wait state belongs to no task. */
+	private void sendCompletedOrWaitState(final ReportTarget target, final ProcessStateReport report) {
+		if (report.status() == WAITING) {
+			sendReport(toTargetWithoutTask(target), report);
 			return;
 		}
-		operatonIntegration.findWaitState(target.processInstanceId(), processDefinitionId)
-			.ifPresent(waitState -> sendReport(toTargetWithoutTask(target), ProcessStateReport.waiting(waitState.activityId(), waitState.activityName())));
+		sendReport(target, report);
 	}
 
 	private void sendReport(final ReportTarget target, final ProcessStateReport report) {

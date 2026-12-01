@@ -4,6 +4,8 @@ Every change to the service, newest date first. One short line per change.
 
 ## 2026-12-01
 
+- Log a step failure that is retried as a warning, not an error.
+- Report a completed step to api-service-caremanagement when the process runs on, so it sees no concurrent steps.
 - Generate the api-service-caremanagement client from that service's own contract.
 - Report a process's state to the errand of its business key.
 - Keep the payment status step locked through its calls and reports.
