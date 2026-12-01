@@ -21,7 +21,7 @@ public class OperatonConfiguration {
 	FeignBuilderCustomizer feignBuilderCustomizer(final ClientRegistrationRepository clientRegistrationRepository, final OperatonProperties properties) {
 		return FeignMultiCustomizer.create()
 			// 400 keeps its status so a message no step waits for can be answered as a conflict. OperatonIntegration turns
-			// every other 400 into a gateway fault.
+			// every other 400 into a gateway fault, or an incident for a decision evaluation.
 			.withErrorDecoder(new JsonPathErrorDecoder(CLIENT_ID, List.of(BAD_REQUEST.value()), new JsonPathSetup("$.type", "$.message")))
 			.withRequestTimeoutsInSeconds(properties.connectTimeout(), properties.readTimeout())
 			.withRetryableOAuth2InterceptorForClientRegistration(clientRegistrationRepository.findByRegistrationId(CLIENT_ID))

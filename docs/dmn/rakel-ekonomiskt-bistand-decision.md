@@ -47,8 +47,8 @@ First row only.
 
 ### When it fails
 
-- Decision missing in tenant `DRAKEL`, or the engine refuses the evaluation: an incident at once.
-- Engine error or timeout: the step is retried, and becomes an incident after the fourth run.
+- Decision missing in tenant `DRAKEL`, or the engine refuses the evaluation as a bad request (400): an incident at once.
+- Engine error, any other refusal or timeout: the step is retried, and becomes an incident after the fourth run.
 - Empty result: the income goes to careM with no `atgard` and is neither unhandled nor flagged. A catch-all row that
   answers `EJ_PA_LISTAN` prevents it.
 

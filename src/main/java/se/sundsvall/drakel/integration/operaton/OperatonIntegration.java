@@ -106,7 +106,8 @@ public class OperatonIntegration {
 
 	/**
 	 * Evaluates the latest version of the decision in tenant DRAKEL, and answers one map of output name to value per rule
-	 * that matched. A decision the tenant does not have, or inputs the engine refuses, are wrong on every retry.
+	 * that matched. A decision the tenant does not have, or inputs the engine refuses as a bad request, are wrong on every
+	 * retry. Any other refusal is retried.
 	 */
 	public List<Map<String, Object>> evaluateDecision(final String decisionKey, final Map<String, Object> inputs) {
 		final var request = new EvaluateDecisionDto().variables(toVariableValues(inputs));
@@ -117,7 +118,10 @@ public class OperatonIntegration {
 				.map(OperatonMapper::toValues)
 				.toList();
 		} catch (final ClientProblem e) {
-			throw new NonRetryableException("Operaton refused to evaluate decision '%s': %s".formatted(decisionKey, toIncidentText(e)), e);
+			if (BAD_REQUEST.equals(e.getStatus())) {
+				throw new NonRetryableException("Operaton refused to evaluate decision '%s': %s".formatted(decisionKey, toIncidentText(e)), e);
+			}
+			throw e;
 		}
 	}
 

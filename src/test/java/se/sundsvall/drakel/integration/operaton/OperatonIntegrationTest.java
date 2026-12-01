@@ -126,6 +126,15 @@ class OperatonIntegrationTest {
 		assertThatThrownBy(() -> operatonIntegration.evaluateDecision(DECISION_KEY, Map.of("forman", "PM"))).isSameAs(serverError);
 	}
 
+	/** Only a bad request is wrong on every retry; a refused token or a rate limit may pass the next time. */
+	@Test
+	void evaluateDecisionLetsAnyOtherClientErrorThroughToBeRetried() {
+		final var refusal = new ClientProblem(BAD_GATEWAY, "operaton error: {status=429 Too Many Requests}");
+		when(operatonClientMock.evaluateDecision(eq(DECISION_KEY), eq("DRAKEL"), any())).thenThrow(refusal);
+
+		assertThatThrownBy(() -> operatonIntegration.evaluateDecision(DECISION_KEY, Map.of("forman", "PM"))).isSameAs(refusal);
+	}
+
 	@Test
 	void evaluateDecisionRefusesAnInputOfATypeItDoesNotSend() {
 		assertThatThrownBy(() -> operatonIntegration.evaluateDecision(DECISION_KEY, Map.of("datum", LocalDate.of(2026, 11, 30))))
