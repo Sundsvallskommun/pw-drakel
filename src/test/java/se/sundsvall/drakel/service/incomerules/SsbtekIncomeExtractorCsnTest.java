@@ -18,7 +18,7 @@ import static se.sundsvall.drakel.service.incomerules.ApplicantRole.APPLICANT;
  */
 class SsbtekIncomeExtractorCsnTest {
 
-	private static Map<String, Object> personBasis(final Map<String, Object> person) {
+	private static Map<String, Object> createPersonBasis(final Map<String, Object> person) {
 		return Map.of("csn", Map.of("Personer", Map.of("Person", person)));
 	}
 
@@ -42,7 +42,7 @@ class SsbtekIncomeExtractorCsnTest {
 						"belopp", "16990",
 						"totbelopp", "16990"))))))))));
 
-		final var income = SsbtekIncomeExtractor.extractIncomes(personBasis(person), APPLICANT).getFirst();
+		final var income = SsbtekIncomeExtractor.extractIncomes(createPersonBasis(person), APPLICANT).getFirst();
 
 		assertThat(income.benefit()).isEqualTo("Studiemedel");
 		assertThat(income.subBenefit()).isEqualTo("Studiemedel för studier i Sverige");
@@ -76,7 +76,7 @@ class SsbtekIncomeExtractorCsnTest {
 					"utbetstatus", "Planerad",
 					"totbelopp", "855")))))));
 
-		final var incomes = SsbtekIncomeExtractor.extractIncomes(personBasis(person), APPLICANT);
+		final var incomes = SsbtekIncomeExtractor.extractIncomes(createPersonBasis(person), APPLICANT);
 
 		// both ärenden's payments are included, and so is the Planerad one - utbetstatus is deliberately not a filter
 		assertThat(incomes).hasSize(2);
@@ -99,13 +99,13 @@ class SsbtekIncomeExtractorCsnTest {
 					"startvecka", "202701",
 					"slutvecka", "202704"))))))));
 
-		final var income = SsbtekIncomeExtractor.extractIncomes(personBasis(person), APPLICANT).getFirst();
+		final var income = SsbtekIncomeExtractor.extractIncomes(createPersonBasis(person), APPLICANT).getFirst();
 
 		// the literal "0" means "not yet scheduled" and must become null, not a bogus date
 		assertThat(income.period()).isNull();
 		assertThat(income.periodFrom()).isEqualTo(LocalDate.of(2027, Month.JANUARY, 4));
 		assertThat(income.periodTo()).isEqualTo(LocalDate.of(2027, Month.JANUARY, 31));
-		// the payment date decides since 2026-09-21, but there is none here, so attributionDate() falls back to
+		// the payment date decides, but there is none here, so attributionDate() falls back to
 		// periodFrom and a dateless-but-scheduled payment still lands in a rule period rather than vanishing
 		assertThat(income.attributionDate()).isEqualTo(income.periodFrom());
 	}
@@ -129,7 +129,7 @@ class SsbtekIncomeExtractorCsnTest {
 					Map.of("startvecka", "2026", "slutvecka", "2026"),
 					weekWithoutEnd))))))));
 
-		final var income = SsbtekIncomeExtractor.extractIncomes(personBasis(person), APPLICANT).getFirst();
+		final var income = SsbtekIncomeExtractor.extractIncomes(createPersonBasis(person), APPLICANT).getFirst();
 
 		// Monday of ISO week 35 2026 to Sunday of ISO week 41 2026, whatever order the weeks arrive in
 		assertThat(income.periodFrom()).isEqualTo(LocalDate.of(2026, Month.AUGUST, 24));
@@ -144,7 +144,7 @@ class SsbtekIncomeExtractorCsnTest {
 			"UtbetalningsPlan", Map.of("Utbetalning", Map.of("utbetdatum", "20260601", "totbelopp", "5000"))))));
 		person.put("Studiehjalp", null); // an empty XML element converts to null, not an empty map
 
-		final var incomes = SsbtekIncomeExtractor.extractIncomes(personBasis(person), APPLICANT);
+		final var incomes = SsbtekIncomeExtractor.extractIncomes(createPersonBasis(person), APPLICANT);
 
 		assertThat(incomes).hasSize(1);
 		assertThat(incomes.getFirst().benefit()).isEqualTo("Studiemedel");
@@ -160,7 +160,7 @@ class SsbtekIncomeExtractorCsnTest {
 				"klartext", "Omställningsstudiestöd",
 				"UtbetalningsPlan", Map.of("Utbetalning", Map.of("utbetdatum", "20260601", "totbelopp", "4000"))))));
 
-		final var incomes = SsbtekIncomeExtractor.extractIncomes(personBasis(person), APPLICANT);
+		final var incomes = SsbtekIncomeExtractor.extractIncomes(createPersonBasis(person), APPLICANT);
 
 		// Omställningsstudiestöd matches Decision_inkomstTroskel's threshold row verbatim, see Rule_ral_omstallning.
 		// Studiestartsstöd has no rålista row yet, which is fine - it falls through to the catch-all warning.

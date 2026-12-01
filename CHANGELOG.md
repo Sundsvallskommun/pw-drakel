@@ -4,6 +4,8 @@ Every change to the service, newest date first. One short line per change.
 
 ## 2026-12-01
 
+- Refuse a signal event without a signal name.
+- Rework workers, event handling, income basis and income rules for readability.
 - Retry an empty answer from api-service-financial-aid instead of reading it as no incomes.
 - Rework failure handling, start variable checks and comments for readability.
 - Raise an incident at once when care-management names no personal number for the applicant.

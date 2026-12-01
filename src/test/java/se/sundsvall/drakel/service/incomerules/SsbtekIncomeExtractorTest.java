@@ -183,7 +183,7 @@ class SsbtekIncomeExtractorTest {
 			"utbetalningar", List.of(Map.of(
 				"utbetalningsdatum", "2026-05-15",
 				"utbetalningsperiod", Map.of("from", "2026-05-01", "tom", "2026-05-31"),
-				"nettobelopp", 12500, // a plain integer, not {summa: ...} - the shape that used to drop every PM row
+				"nettobelopp", 12500, // a plain integer, not {summa: ...}
 				"utbetalningsrader", List.of(Map.of(
 					"utbetalningsforman", Map.of("kod", "ALP", "beskrivning", "Ålderspension"),
 					"beloppstyp", Map.of("kod", "NETTO", "beskrivning", "Nettobelopp"),

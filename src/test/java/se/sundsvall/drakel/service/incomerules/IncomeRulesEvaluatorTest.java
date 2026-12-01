@@ -8,6 +8,8 @@ import java.util.List;
 import java.util.Map;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.CsvSource;
 import org.mockito.ArgumentCaptor;
 import org.mockito.InjectMocks;
 import org.mockito.Mock;
@@ -37,27 +39,27 @@ class IncomeRulesEvaluatorTest {
 		when(operatonIntegrationMock.evaluateDecision(eq(key), anyMap())).thenReturn(List.of(resultRow));
 	}
 
-	/** The threshold table as verksamheten published it 2026-09-17: exact comparison plus the warning text. */
+	/** An exact threshold with its warning text. */
 	private void stubExactThreshold(final String rule) {
 		stubDecision(INCOME_THRESHOLD_DECISION_KEY, Map.of("troskelProcent", 0, "riktning", "ner_upp", "regel", rule));
 	}
 
-	private static SsbtekIncome income(final String benefit, final String period, final String amount) {
+	private static SsbtekIncome createIncome(final String benefit, final String period, final String amount) {
 		return new SsbtekIncome(benefit, null, null, new BigDecimal(amount), LocalDate.parse(period), APPLICANT);
 	}
 
 	/** An income that carries both a payment date and a covered period, so the two can disagree. */
-	private static SsbtekIncome incomeForPeriod(final String benefit, final String paidOn, final String from, final String to, final String amount) {
+	private static SsbtekIncome createIncomeForPeriod(final String benefit, final String paidOn, final String from, final String to, final String amount) {
 		return new SsbtekIncome(benefit, null, null, new BigDecimal(amount), LocalDate.parse(paidOn),
 			LocalDate.parse(from), LocalDate.parse(to), null, APPLICANT);
 	}
 
 	@Test
 	void attributesAnIncomeToTheDayItWasPaidRatherThanThePeriodItCovers() {
-		// verksamheten 2026-09-21: "det är utbetalningsdatumet som styr". Paid 2 October for September, so it is
-		// October's money and falls outside both rule periods for an October application.
+		// The payment date decides: paid 2 October for September, so it is October's money and falls outside both rule
+		// periods for an October application.
 		final var result = evaluator.evaluate(
-			List.of(incomeForPeriod("Bostadsbidrag", "2026-10-02", "2026-09-01", "2026-09-30", "4500")),
+			List.of(createIncomeForPeriod("Bostadsbidrag", "2026-10-02", "2026-09-01", "2026-09-30", "4500")),
 			YearMonth.of(2026, Month.OCTOBER));
 
 		assertThat(result.classified()).isEmpty();
@@ -70,7 +72,7 @@ class IncomeRulesEvaluatorTest {
 
 		// payments split over several detail rows carry no single period; nothing changes for them
 		final var result = evaluator.evaluate(
-			List.of(income("Allmänt barnbidrag", "2026-09-20", "1250")),
+			List.of(createIncome("Allmänt barnbidrag", "2026-09-20", "1250")),
 			YearMonth.of(2026, Month.OCTOBER));
 
 		assertThat(result.classified()).hasSize(1);
@@ -82,9 +84,9 @@ class IncomeRulesEvaluatorTest {
 		stubDecision(INCOME_THRESHOLD_DECISION_KEY, Map.of("troskelProcent", 12));
 
 		// paid 28 September (the control period for an October application) but covering October - the payment
-		// date wins, so it is transferred. This is the exact case that reversed on 2026-09-21.
+		// date wins, so it is transferred.
 		final var result = evaluator.evaluate(
-			List.of(incomeForPeriod("Bostadsbidrag", "2026-09-28", "2026-10-01", "2026-10-31", "4500")),
+			List.of(createIncomeForPeriod("Bostadsbidrag", "2026-09-28", "2026-10-01", "2026-10-31", "4500")),
 			YearMonth.of(2026, Month.OCTOBER));
 
 		assertThat(result.classified()).hasSize(1);
@@ -97,8 +99,8 @@ class IncomeRulesEvaluatorTest {
 		stubDecision(INCOME_THRESHOLD_DECISION_KEY, Map.of("troskelProcent", 12));
 
 		final var result = evaluator.evaluate(List.of(
-			income("Bostadsbidrag", "2026-05-15", "1850"),
-			income("Bostadsbidrag", "2026-04-15", "2400")),
+			createIncome("Bostadsbidrag", "2026-05-15", "1850"),
+			createIncome("Bostadsbidrag", "2026-04-15", "2400")),
 			YearMonth.of(2026, Month.JUNE));
 
 		assertThat(result.classified()).hasSize(1);
@@ -116,8 +118,8 @@ class IncomeRulesEvaluatorTest {
 
 		// 1250 -> 1255 kr is 0,4 % and rounds to 0 %; the exact comparison is what catches it
 		final var result = evaluator.evaluate(List.of(
-			income("Allmänt barnbidrag", "2026-05-20", "1255"),
-			income("Allmänt barnbidrag", "2026-04-20", "1250")),
+			createIncome("Allmänt barnbidrag", "2026-05-20", "1255"),
+			createIncome("Allmänt barnbidrag", "2026-04-20", "1250")),
 			YearMonth.of(2026, Month.JUNE));
 
 		assertThat(result.changeWarnings()).hasSize(1);
@@ -136,8 +138,8 @@ class IncomeRulesEvaluatorTest {
 
 		// same amount, different scale - "samma summa" is about the value, not how SSBTEK wrote it
 		final var result = evaluator.evaluate(List.of(
-			income("Allmänt barnbidrag", "2026-05-20", "1250.00"),
-			income("Allmänt barnbidrag", "2026-04-20", "1250")),
+			createIncome("Allmänt barnbidrag", "2026-05-20", "1250.00"),
+			createIncome("Allmänt barnbidrag", "2026-04-20", "1250")),
 			YearMonth.of(2026, Month.JUNE));
 
 		assertThat(result.changeWarnings()).isEmpty();
@@ -150,7 +152,7 @@ class IncomeRulesEvaluatorTest {
 
 		// the benefit is new this month: nothing in the comparison period, so that side is 0
 		final var result = evaluator.evaluate(List.of(
-			income("Bostadsbidrag", "2026-05-15", "4500")),
+			createIncome("Bostadsbidrag", "2026-05-15", "4500")),
 			YearMonth.of(2026, Month.JUNE));
 
 		assertThat(result.changeWarnings()).hasSize(1);
@@ -163,13 +165,12 @@ class IncomeRulesEvaluatorTest {
 
 	@Test
 	void aVanishedBenefitIsNotAChangeWarningButIsCarriedForTheMissingIncomeWarning() {
-		// Verksamhetens reviderade regelverk (2026-09-21) wants "INKOMST fanns föregående månad i SSBTEK men saknas
-		// nu", raised by caremanagement off jamforelseperiod. Warning here as well would give the handläggare two rows
+		// caremanagement raises "saknas nu" off jamforelseperiod. Warning here as well would give the handläggare two rows
 		// for one fact, and -100 % reads as a measured change rather than as an answer we never got.
 		stubDecision(INCOME_ALLOW_LIST_DECISION_KEY, Map.of("atgard", "TA_MED", "normberakning", "Underhållsstöd", "varning", false, "regel", "Ta med"));
 
 		final var result = evaluator.evaluate(List.of(
-			income("Underhållsstöd", "2026-04-20", "1673")),
+			createIncome("Underhållsstöd", "2026-04-20", "1673")),
 			YearMonth.of(2026, Month.JUNE));
 
 		assertThat(result.changeWarnings()).isEmpty();
@@ -180,30 +181,13 @@ class IncomeRulesEvaluatorTest {
 	}
 
 	@Test
-	void aBenefitThatIsNewThisMonthStillWarns() {
-		// The opposite direction is untouched: nothing in the comparison period, an amount in the control period.
-		stubDecision(INCOME_ALLOW_LIST_DECISION_KEY, Map.of("atgard", "TA_MED", "normberakning", "Underhållsstöd", "varning", false, "regel", "Ta med"));
-		stubExactThreshold("Underhållsstöd föregående månad är inte samma summa som denna månad – kontrollera summan");
-
-		final var result = evaluator.evaluate(List.of(
-			income("Underhållsstöd", "2026-05-20", "1673")),
-			YearMonth.of(2026, Month.JUNE));
-
-		assertThat(result.changeWarnings()).hasSize(1);
-		final var warning = result.changeWarnings().getFirst();
-		assertThat(warning.benefit()).isEqualTo("Underhållsstöd");
-		assertThat(warning.comparisonSum()).isEqualByComparingTo("0");
-		assertThat(warning.controlSum()).isEqualByComparingTo("1673");
-	}
-
-	@Test
 	void aPercentThresholdStillSkipsTheBenefitWithNothingToComparePercentAgainst() {
 		stubDecision(INCOME_ALLOW_LIST_DECISION_KEY, Map.of("atgard", "TA_MED", "normberakning", "Dagersättning", "varning", false, "regel", "Ta med"));
 		stubDecision(INCOME_THRESHOLD_DECISION_KEY, Map.of("troskelProcent", 12, "regel", "Dagersättning skiljer sig mer än 12 %"));
 
 		// only in the control period, and a percentage of zero is undefined - the 12 % benefits keep being skipped
 		final var result = evaluator.evaluate(List.of(
-			income("Dagersättning", "2026-05-10", "5000")),
+			createIncome("Dagersättning", "2026-05-10", "5000")),
 			YearMonth.of(2026, Month.JUNE));
 
 		assertThat(result.changeWarnings()).isEmpty();
@@ -212,12 +196,12 @@ class IncomeRulesEvaluatorTest {
 	@Test
 	void toleratesAThresholdTableWithNoRuleText() {
 		stubDecision(INCOME_ALLOW_LIST_DECISION_KEY, Map.of("atgard", "TA_MED", "normberakning", "Bostadsbidrag", "varning", false, "regel", "Ta med"));
-		// the table published before 2026-09-17 has no regel output at all
+		// a threshold table without a regel output
 		stubDecision(INCOME_THRESHOLD_DECISION_KEY, Map.of("troskelProcent", 12, "riktning", "ner_upp"));
 
 		final var result = evaluator.evaluate(List.of(
-			income("Bostadsbidrag", "2026-05-15", "1850"),
-			income("Bostadsbidrag", "2026-04-15", "2400")),
+			createIncome("Bostadsbidrag", "2026-05-15", "1850"),
+			createIncome("Bostadsbidrag", "2026-04-15", "2400")),
 			YearMonth.of(2026, Month.JUNE));
 
 		assertThat(result.changeWarnings()).hasSize(1);
@@ -231,8 +215,8 @@ class IncomeRulesEvaluatorTest {
 
 		// no troskelProcent at all falls back to 12 %, so a 10 % change stays quiet
 		final var result = evaluator.evaluate(List.of(
-			income("Bostadsbidrag", "2026-05-15", "2200"),
-			income("Bostadsbidrag", "2026-04-15", "2000")),
+			createIncome("Bostadsbidrag", "2026-05-15", "2200"),
+			createIncome("Bostadsbidrag", "2026-04-15", "2000")),
 			YearMonth.of(2026, Month.JUNE));
 
 		assertThat(result.changeWarnings()).isEmpty();
@@ -244,9 +228,9 @@ class IncomeRulesEvaluatorTest {
 		stubDecision(INCOME_THRESHOLD_DECISION_KEY, Map.of("troskelProcent", 12));
 
 		final var result = evaluator.evaluate(List.of(
-			income("Dagersättning", "2026-05-10", "5000"),
-			income("Dagersättning", "2026-04-10", "4800"),
-			income("Barnbidrag", "2026-04-12", "1250")),
+			createIncome("Dagersättning", "2026-05-10", "5000"),
+			createIncome("Dagersättning", "2026-04-10", "4800"),
+			createIncome("Barnbidrag", "2026-04-12", "1250")),
 			YearMonth.of(2026, Month.JUNE));
 
 		// Dagersättning moved 4800 -> 5000 (+4 %, under the 12 % tolerance). Barnbidrag exists only in the comparison
@@ -266,8 +250,8 @@ class IncomeRulesEvaluatorTest {
 
 		// application month June → control May, comparison April. Underhållsstöd only exists in April.
 		final var result = evaluator.evaluate(List.of(
-			income("Bostadsbidrag", "2026-05-15", "1850"),
-			income("Underhållsstöd", "2026-04-20", "1673")),
+			createIncome("Bostadsbidrag", "2026-05-15", "1850"),
+			createIncome("Underhållsstöd", "2026-04-20", "1673")),
 			YearMonth.of(2026, Month.JUNE));
 
 		assertThat(result.classified()).hasSize(2);
@@ -286,33 +270,22 @@ class IncomeRulesEvaluatorTest {
 		assertThat(result.changeWarnings()).isEmpty();
 	}
 
-	@Test
-	void aNegativeThresholdMeansTheBenefitIsNotComparedAtAll() {
+	/** A negative threshold turns the comparison off, where an exact one warns on the same 400 % change. */
+	@ParameterizedTest
+	@CsvSource({
+		"-1, 0", "0, 1"
+	})
+	void comparesTheBenefitOnlyWhenTheThresholdIsNotNegative(final int thresholdPercent, final int expectedWarnings) {
 		stubDecision(INCOME_ALLOW_LIST_DECISION_KEY, Map.of("atgard", "TA_MED", "normberakning", "Dagersättning", "varning", false, "regel", "Ta med"));
-		stubDecision(INCOME_THRESHOLD_DECISION_KEY, Map.of("troskelProcent", -1, "regel", "Dagersättning jämförs inte mot föregående månad"));
+		stubDecision(INCOME_THRESHOLD_DECISION_KEY, Map.of("troskelProcent", thresholdPercent));
 
-		// 1000 → 5000 is a 400 % change; with no comparison at all it still says nothing
 		final var result = evaluator.evaluate(List.of(
-			income("Dagersättning", "2026-04-15", "1000"),
-			income("Dagersättning", "2026-05-15", "5000")),
+			createIncome("Dagersättning", "2026-04-15", "1000"),
+			createIncome("Dagersättning", "2026-05-15", "5000")),
 			YearMonth.of(2026, Month.JUNE));
 
 		assertThat(result.classified()).hasSize(1);
-		assertThat(result.changeWarnings()).isEmpty();
-	}
-
-	@Test
-	void aNegativeThresholdIsNotTheSameAsAWideTolerance() {
-		stubDecision(INCOME_ALLOW_LIST_DECISION_KEY, Map.of("atgard", "TA_MED", "normberakning", "Barnbidrag", "varning", false, "regel", "Ta med"));
-		stubDecision(INCOME_THRESHOLD_DECISION_KEY, Map.of("troskelProcent", 0, "regel", "Barnbidrag är inte samma summa"));
-
-		// the same shape with an exact threshold does warn, so the silence above comes from -1 and nothing else
-		final var result = evaluator.evaluate(List.of(
-			income("Allmänt barnbidrag", "2026-04-15", "1000"),
-			income("Allmänt barnbidrag", "2026-05-15", "5000")),
-			YearMonth.of(2026, Month.JUNE));
-
-		assertThat(result.changeWarnings()).hasSize(1);
+		assertThat(result.changeWarnings()).hasSize(expectedWarnings);
 	}
 
 	@Test
@@ -321,7 +294,7 @@ class IncomeRulesEvaluatorTest {
 		stubDecision(INCOME_THRESHOLD_DECISION_KEY, Map.of("troskelProcent", 0));
 		final var variables = ArgumentCaptor.forClass(Map.class);
 
-		evaluator.evaluate(List.of(income("Studiehjalp", "2026-05-15", "855")), YearMonth.of(2026, Month.JUNE));
+		evaluator.evaluate(List.of(createIncome("Studiehjalp", "2026-05-15", "855")), YearMonth.of(2026, Month.JUNE));
 
 		verify(operatonIntegrationMock, atLeastOnce()).evaluateDecision(eq(INCOME_ALLOW_LIST_DECISION_KEY), variables.capture());
 		assertThat(variables.getAllValues()).anySatisfy(vars -> assertThat(vars)
@@ -338,8 +311,7 @@ class IncomeRulesEvaluatorTest {
 			YearMonth.of(2026, Month.JUNE));
 
 		verify(operatonIntegrationMock, atLeastOnce()).evaluateDecision(eq(INCOME_ALLOW_LIST_DECISION_KEY), variables.capture());
-		// a null amount must reach the table as null, not be left out: an absent key and a null read the same in FEEL,
-		// but only an explicit null keeps the caller honest about having looked
+		// the input is sent as an explicit null, not left out of the variables
 		assertThat(variables.getAllValues()).anySatisfy(vars -> assertThat(vars).containsEntry("belopp", null));
 	}
 }

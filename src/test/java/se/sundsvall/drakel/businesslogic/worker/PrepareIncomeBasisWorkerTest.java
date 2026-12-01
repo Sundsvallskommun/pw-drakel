@@ -18,7 +18,7 @@ import se.sundsvall.drakel.service.IncomeBasisService;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
-import static org.mockito.Mockito.lenient;
+import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
 import static se.sundsvall.drakel.Constants.PROCESS_VARIABLE_APPLICANT;
@@ -79,10 +79,10 @@ class PrepareIncomeBasisWorkerTest {
 		PROCESS_VARIABLE_MUNICIPALITY_ID, PROCESS_VARIABLE_NAMESPACE, PROCESS_VARIABLE_ERRAND_ID, PROCESS_VARIABLE_APPLICANT, PROCESS_VARIABLE_APPLICATION_MONTH,
 		"fromDate", "toDate"
 	})
-	void raisesAnIncidentWithoutReadingAnythingWhenAVariableIsMissing(final String missing) {
+	void raisesAnIncidentWithoutPreparingTheBasisWhenAVariableIsMissing(final String missing) {
 		final var present = new HashMap<>(VARIABLES);
 		present.remove(missing);
-		present.forEach((name, value) -> lenient().when(externalTaskMock.getVariable(name)).thenReturn(value));
+		when(externalTaskMock.getVariable(anyString())).thenAnswer(invocation -> present.get(invocation.getArgument(0)));
 
 		assertThatThrownBy(() -> worker.executeBusinessLogic(externalTaskMock))
 			.isInstanceOf(NonRetryableException.class)
@@ -94,7 +94,7 @@ class PrepareIncomeBasisWorkerTest {
 	void raisesAnIncidentWithoutReadingAnythingWhenTheApplicationMonthIsNoMonth() {
 		final var present = new HashMap<>(VARIABLES);
 		present.put(PROCESS_VARIABLE_APPLICATION_MONTH, "2026-13");
-		present.forEach((name, value) -> lenient().when(externalTaskMock.getVariable(name)).thenReturn(value));
+		when(externalTaskMock.getVariable(anyString())).thenAnswer(invocation -> present.get(invocation.getArgument(0)));
 
 		assertThatThrownBy(() -> worker.executeBusinessLogic(externalTaskMock))
 			.isInstanceOf(NonRetryableException.class)

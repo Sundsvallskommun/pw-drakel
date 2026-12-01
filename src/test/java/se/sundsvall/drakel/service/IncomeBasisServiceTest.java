@@ -12,6 +12,7 @@ import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.ArgumentCaptor;
+import org.mockito.Captor;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 import se.sundsvall.drakel.exception.NonRetryableException;
@@ -58,6 +59,9 @@ class IncomeBasisServiceTest {
 	@Mock
 	private IncomeRulesEvaluator incomeRulesEvaluatorMock;
 
+	@Captor
+	private ArgumentCaptor<List<SsbtekIncome>> incomesCaptor;
+
 	private IncomeBasisService incomeBasisService;
 
 	@BeforeEach
@@ -73,24 +77,24 @@ class IncomeBasisServiceTest {
 		return incomeBasisService.prepareIncomeBasis(MUNICIPALITY_ID, NAMESPACE, ERRAND_ID, APPLICANT_PARTY_ID, null, OCTOBER, "2026-08-01", "2026-10-31", false);
 	}
 
-	private void household(final String applicantPnr, final String coApplicantPnr, final HouseholdChild... children) {
+	private void mockHousehold(final String applicantPnr, final String coApplicantPnr, final HouseholdChild... children) {
 		when(careManagementIntegrationMock.getHouseholdIdentifiers(MUNICIPALITY_ID, NAMESPACE, ERRAND_ID))
 			.thenReturn(new HouseholdIdentifiers().errandNumber("EB-26060001").applicantPersonId(applicantPnr).coApplicantPersonId(coApplicantPnr).children(List.of(children)));
 	}
 
-	private void basisInJune(final String personalNumber, final Map<String, Map<String, Object>> basis) {
+	private void mockBasisInJune(final String personalNumber, final Map<String, Map<String, Object>> basis) {
 		when(financialAidIntegrationMock.getFinancialAidBasis(MUNICIPALITY_ID, personalNumber, "2026-04-01", "2026-06-30")).thenReturn(basis);
 	}
 
-	private void noRulesFire() {
+	private void mockNoRulesFiring() {
 		when(incomeRulesEvaluatorMock.evaluate(any(), any(), any())).thenReturn(new IncomeRulesResult(List.of(), List.of()));
 	}
 
-	private static Map<String, Map<String, Object>> basis() {
+	private static Map<String, Map<String, Object>> createBasis() {
 		return Map.of("fk", Map.of("utlamnare", List.of()));
 	}
 
-	private static Map<String, Map<String, Object>> agencyError() {
+	private static Map<String, Map<String, Object>> createAgencyError() {
 		return Map.of("fk", Map.of("error", Map.of("kalla", "financial-aid")));
 	}
 
@@ -101,10 +105,10 @@ class IncomeBasisServiceTest {
 	}
 
 	@Test
-	void resolvesTheHouseholdFromCareManagementAndReadsBothMembers() {
-		household(APPLICANT_PNR, CO_APPLICANT_PNR);
-		basisInJune(APPLICANT_PNR, basis());
-		basisInJune(CO_APPLICANT_PNR, basis());
+	void postsTheClassifiedIncomesAndWarningsOfTheHousehold() {
+		mockHousehold(APPLICANT_PNR, CO_APPLICANT_PNR);
+		mockBasisInJune(APPLICANT_PNR, createBasis());
+		mockBasisInJune(CO_APPLICANT_PNR, createBasis());
 		when(incomeRulesEvaluatorMock.evaluate(any(), any(), any())).thenReturn(new IncomeRulesResult(
 			List.of(new ClassifiedIncome(new SsbtekIncome("Bostadsbidrag", null, null, BigDecimal.valueOf(4500), null, null, null, null, null), "TA_MED", "Bostadsbidrag", false, "Ta med")),
 			List.of(new ChangeWarning("Bostadsbidrag", BigDecimal.valueOf(23), null, null, "Kontrollera summan"))));
@@ -118,19 +122,24 @@ class IncomeBasisServiceTest {
 		assertThat(request.getCoApplicant()).isEqualTo("co-party-id");
 		assertThat(request.getApplicationMonth()).isEqualTo("2026-06");
 		assertThat(request.getSsbtekError()).isFalse();
-		assertThat(request.getClassifiedIncomes()).contains("Bostadsbidrag");
+		assertThat(request.getClassifiedIncomes()).isEqualTo("""
+			[{"income":{"forman":"Bostadsbidrag","delforman":null,"beloppstyp":null,"netAmount":4500,"period":null,"periodFran":null,"periodTill":null,"dagar":null,\
+			"role":null,"partyId":null},"atgard":"TA_MED","normberakning":"Bostadsbidrag","varning":false,"regel":"Ta med","jamforelseperiod":false}]""");
 		assertThat(request.getChangeWarnings()).containsExactly("Bostadsbidrag: 23% – Kontrollera summan");
 	}
 
-	/** The applicant's AF decision and FK days travel to the day check; an unread AF stays unread, not "no decision". */
+	/**
+	 * The day check reads the applicant's basis only: the co-applicant's AF decision is not taken, and the applicant's
+	 * unread AF stays unread rather than "no decision".
+	 */
 	@Test
-	void sendsTheApplicantsDayCheckBasis() {
-		household(APPLICANT_PNR, CO_APPLICANT_PNR);
-		basisInJune(APPLICANT_PNR, Map.of(
+	void takesTheDayCheckBasisFromTheApplicantOnly() {
+		mockHousehold(APPLICANT_PNR, CO_APPLICANT_PNR);
+		mockBasisInJune(APPLICANT_PNR, Map.of(
 			"fk", Map.of("formansinformation", Map.of("programjobdagar", List.of(Map.of("antalForbrukade", 212, "harForbrukatMaxAntal", false))))));
-		basisInJune(CO_APPLICANT_PNR, Map.of(
+		mockBasisInJune(CO_APPLICANT_PNR, Map.of(
 			"af", Map.of("Svar", Map.of("BeslutInfo", Map.of("EkonomiskaBeslut", Map.of("Beslut", Map.of("BeslutFrom", "2026-05-01")))))));
-		noRulesFire();
+		mockNoRulesFiring();
 
 		prepareJune(false);
 
@@ -142,10 +151,10 @@ class IncomeBasisServiceTest {
 
 	@Test
 	void sendsTheApplicantsEconomicDecisionPeriods() {
-		household(APPLICANT_PNR, null);
-		basisInJune(APPLICANT_PNR, Map.of(
+		mockHousehold(APPLICANT_PNR, null);
+		mockBasisInJune(APPLICANT_PNR, Map.of(
 			"af", Map.of("Svar", Map.of("BeslutInfo", Map.of("EkonomiskaBeslut", Map.of("Beslut", Map.of("BeslutFrom", "2026-05-01", "BeslutTom", "2026-06-30")))))));
-		noRulesFire();
+		mockNoRulesFiring();
 
 		prepareJune(false);
 
@@ -164,16 +173,14 @@ class IncomeBasisServiceTest {
 	 */
 	@Test
 	void skipsTheRulesAndReportsAReadFailureWhenAnAgencyCouldNotAnswer() {
-		household(APPLICANT_PNR, null);
-		basisInJune(APPLICANT_PNR, agencyError());
+		mockHousehold(APPLICANT_PNR, null);
+		mockBasisInJune(APPLICANT_PNR, createAgencyError());
 
 		assertThat(prepareJune(false)).isTrue();
 
 		final var request = captureRequest();
 		assertThat(request.getSsbtekError()).isTrue();
-		// Blank, not an empty list: care-management reads an empty list as "this month has no incomes" and would clear
-		// the rows the previous run transferred.
-		assertThat(request.getClassifiedIncomes()).isEmpty();
+		assertThat(request.getClassifiedIncomes()).isEqualTo("");
 		assertThat(request.getChangeWarnings()).isEmpty();
 		verifyNoInteractions(incomeRulesEvaluatorMock);
 	}
@@ -181,7 +188,7 @@ class IncomeBasisServiceTest {
 	/** A downstream blip rides the retries rather than degrading a recoverable outage into a warning. */
 	@Test
 	void rethrowsWhenTheReadFailsAndRetriesRemain() {
-		household(APPLICANT_PNR, null);
+		mockHousehold(APPLICANT_PNR, null);
 		when(financialAidIntegrationMock.getFinancialAidBasis(any(), any(), any(), any())).thenThrow(new IllegalStateException("gateway down"));
 
 		assertThatThrownBy(() -> prepareJune(false)).isInstanceOf(IllegalStateException.class).hasMessage("gateway down");
@@ -191,7 +198,7 @@ class IncomeBasisServiceTest {
 
 	@Test
 	void reportsAReadFailureWhenTheReadFailsOnTheLastAttempt() {
-		household(APPLICANT_PNR, null);
+		mockHousehold(APPLICANT_PNR, null);
 		when(financialAidIntegrationMock.getFinancialAidBasis(any(), any(), any(), any())).thenThrow(new IllegalStateException("gateway down"));
 
 		assertThat(prepareJune(true)).isTrue();
@@ -203,7 +210,7 @@ class IncomeBasisServiceTest {
 	 */
 	@Test
 	void failsRatherThanDegradingWhenTheApplicantHasNoPersonalNumber() {
-		household(null, null);
+		mockHousehold(null, null);
 
 		assertThatThrownBy(() -> prepareJune(true))
 			.isInstanceOf(NonRetryableException.class)
@@ -215,11 +222,11 @@ class IncomeBasisServiceTest {
 
 	@Test
 	void readsTheWiderWindowForTheSeasonalStudiehjalpRuleInOctober() {
-		household(APPLICANT_PNR, null);
-		when(financialAidIntegrationMock.getFinancialAidBasis(MUNICIPALITY_ID, APPLICANT_PNR, "2026-08-01", "2026-10-31")).thenReturn(basis());
+		mockHousehold(APPLICANT_PNR, null);
+		when(financialAidIntegrationMock.getFinancialAidBasis(MUNICIPALITY_ID, APPLICANT_PNR, "2026-08-01", "2026-10-31")).thenReturn(createBasis());
 		when(financialAidIntegrationMock.getFinancialAidBasis(MUNICIPALITY_ID, null, "2026-08-01", "2026-10-31")).thenReturn(Map.of());
-		when(financialAidIntegrationMock.getFinancialAidBasis(MUNICIPALITY_ID, APPLICANT_PNR, "2026-06-01", "2026-10-31")).thenReturn(basis());
-		noRulesFire();
+		when(financialAidIntegrationMock.getFinancialAidBasis(MUNICIPALITY_ID, APPLICANT_PNR, "2026-06-01", "2026-10-31")).thenReturn(createBasis());
+		mockNoRulesFiring();
 
 		prepareOctober();
 
@@ -229,9 +236,9 @@ class IncomeBasisServiceTest {
 	/** Eleven months a year the rule cannot fire, and an extra disclosure to ask it anyway is not worth paying. */
 	@Test
 	void doesNotReadTheWiderWindowOutsideOctober() {
-		household(APPLICANT_PNR, null);
-		basisInJune(APPLICANT_PNR, basis());
-		noRulesFire();
+		mockHousehold(APPLICANT_PNR, null);
+		mockBasisInJune(APPLICANT_PNR, createBasis());
+		mockNoRulesFiring();
 
 		prepareJune(false);
 
@@ -242,11 +249,11 @@ class IncomeBasisServiceTest {
 	/** The caseworker loses one warning, which the next daily run raises, rather than an otherwise complete calculation. */
 	@Test
 	void preparesAnywayWhenTheSeasonalReadFails() {
-		household(APPLICANT_PNR, null);
-		when(financialAidIntegrationMock.getFinancialAidBasis(MUNICIPALITY_ID, APPLICANT_PNR, "2026-08-01", "2026-10-31")).thenReturn(basis());
+		mockHousehold(APPLICANT_PNR, null);
+		when(financialAidIntegrationMock.getFinancialAidBasis(MUNICIPALITY_ID, APPLICANT_PNR, "2026-08-01", "2026-10-31")).thenReturn(createBasis());
 		when(financialAidIntegrationMock.getFinancialAidBasis(MUNICIPALITY_ID, null, "2026-08-01", "2026-10-31")).thenReturn(Map.of());
 		when(financialAidIntegrationMock.getFinancialAidBasis(MUNICIPALITY_ID, APPLICANT_PNR, "2026-06-01", "2026-10-31")).thenThrow(new IllegalStateException("wider read down"));
-		noRulesFire();
+		mockNoRulesFiring();
 
 		assertThat(prepareOctober()).isFalse();
 		assertThat(captureRequest().getSsbtekError()).isFalse();
@@ -255,8 +262,8 @@ class IncomeBasisServiceTest {
 	/** Phrased as a statement about our check, never about the applicant, and never read as "this person has nothing". */
 	@Test
 	void surfacesAnUnverifiableAgencyAnswerAsUnhandled() {
-		household(APPLICANT_PNR, null);
-		basisInJune(APPLICANT_PNR, basis());
+		mockHousehold(APPLICANT_PNR, null);
+		mockBasisInJune(APPLICANT_PNR, createBasis());
 		when(incomeRulesEvaluatorMock.evaluate(any(), any(), any())).thenReturn(new IncomeRulesResult(List.of(), List.of(), List.of(
 			new ClassifiedAgencyAnswer(new AgencyAnswer("so", "Unionens a-kassa", "okänd", false, false), "EJ_KONTROLLERBAR", "Kunde inte tolkas"),
 			new ClassifiedAgencyAnswer(new AgencyAnswer("so", null, "okänd", false, false), "EJ_KONTROLLERBAR", null),
@@ -271,8 +278,8 @@ class IncomeBasisServiceTest {
 
 	@Test
 	void rendersTwoSumsWhenThereIsNoComparisonPercentage() {
-		household(APPLICANT_PNR, null);
-		basisInJune(APPLICANT_PNR, basis());
+		mockHousehold(APPLICANT_PNR, null);
+		mockBasisInJune(APPLICANT_PNR, createBasis());
 		when(incomeRulesEvaluatorMock.evaluate(any(), any(), any())).thenReturn(new IncomeRulesResult(List.of(), List.of(
 			new ChangeWarning("Bostadsbidrag", null, BigDecimal.ZERO, BigDecimal.valueOf(4500), null))));
 
@@ -281,47 +288,64 @@ class IncomeBasisServiceTest {
 		assertThat(captureRequest().getChangeWarnings()).containsExactly("Bostadsbidrag: 0 kr → 4500 kr");
 	}
 
-	private static Map<String, Map<String, Object>> childPension() {
+	private static Map<String, Map<String, Object>> createChildPension() {
 		return Map.of("fk", Map.of("formansinformation", Map.of("utbetalningsuppgift", List.of(Map.of(
 			"nettobelopp", Map.of("summa", 1200),
 			"formansfamilj", Map.of("beskrivning", "Barnpension"),
 			"datum", "2026-06-25")))));
 	}
 
-	/**
-	 * A child's incomes go through the same rules as the adults', tagged with the child, and a child not read is reported.
-	 */
+	/** A child's incomes go through the same rules as the adults', tagged with the child. */
 	@Test
-	@SuppressWarnings("unchecked")
-	void readsEachHouseholdChildAndTagsTheirIncomesWithTheChildsPartyId() {
-		household(APPLICANT_PNR, null,
-			new HouseholdChild().partyId("child-1").personId(CHILD_PNR),
-			new HouseholdChild().partyId("child-2"),
-			new HouseholdChild().personId("201202020004"));
-		basisInJune(APPLICANT_PNR, basis());
-		basisInJune(null, Map.of());
-		basisInJune(CHILD_PNR, childPension());
-		noRulesFire();
+	void tagsAChildsIncomesWithTheChildsPartyId() {
+		mockHousehold(APPLICANT_PNR, null, new HouseholdChild().partyId("child-1").personId(CHILD_PNR));
+		mockBasisInJune(APPLICANT_PNR, createBasis());
+		mockBasisInJune(null, Map.of());
+		mockBasisInJune(CHILD_PNR, createChildPension());
+		mockNoRulesFiring();
 
 		prepareJune(false);
 
-		final ArgumentCaptor<List<SsbtekIncome>> incomes = ArgumentCaptor.forClass(List.class);
-		verify(incomeRulesEvaluatorMock).evaluate(incomes.capture(), any(), any());
-		assertThat(incomes.getValue()).singleElement().satisfies(income -> {
+		verify(incomeRulesEvaluatorMock).evaluate(incomesCaptor.capture(), any(), any());
+		assertThat(incomesCaptor.getValue()).singleElement().satisfies(income -> {
 			assertThat(income.benefit()).isEqualTo("Barnpension");
 			assertThat(income.role()).isEqualTo(ApplicantRole.CHILD);
 			assertThat(income.partyId()).isEqualTo("child-1");
 		});
-		verify(financialAidIntegrationMock, never()).getFinancialAidBasis(eq(MUNICIPALITY_ID), eq("201202020004"), any(), any());
+	}
+
+	@Test
+	void reportsAChildWithoutAPersonalNumberAsUnread() {
+		mockHousehold(APPLICANT_PNR, null, new HouseholdChild().partyId("child-2"));
+		mockBasisInJune(APPLICANT_PNR, createBasis());
+		mockBasisInJune(null, Map.of());
+		mockNoRulesFiring();
+
+		prepareJune(false);
+
 		assertThat(captureRequest().getUnhandledIncomes()).containsExactly(IncomeBasisService.UNREADABLE_CHILDREN_TEXT.formatted(1));
+	}
+
+	/** A child without a party id cannot be placed in the calculation, so it is neither read nor reported. */
+	@Test
+	void leavesOutAChildWithoutAPartyId() {
+		mockHousehold(APPLICANT_PNR, null, new HouseholdChild().personId("201202020004"));
+		mockBasisInJune(APPLICANT_PNR, createBasis());
+		mockBasisInJune(null, Map.of());
+		mockNoRulesFiring();
+
+		prepareJune(false);
+
+		verify(financialAidIntegrationMock, never()).getFinancialAidBasis(eq(MUNICIPALITY_ID), eq("201202020004"), any(), any());
+		assertThat(captureRequest().getUnhandledIncomes()).isEmpty();
 	}
 
 	@Test
 	void reportsAReadFailureWhenAChildsAgencyCouldNotAnswer() {
-		household(APPLICANT_PNR, null, new HouseholdChild().partyId("child-1").personId(CHILD_PNR));
-		basisInJune(APPLICANT_PNR, basis());
-		basisInJune(null, Map.of());
-		basisInJune(CHILD_PNR, agencyError());
+		mockHousehold(APPLICANT_PNR, null, new HouseholdChild().partyId("child-1").personId(CHILD_PNR));
+		mockBasisInJune(APPLICANT_PNR, createBasis());
+		mockBasisInJune(null, Map.of());
+		mockBasisInJune(CHILD_PNR, createAgencyError());
 
 		assertThat(prepareJune(false)).isTrue();
 		assertThat(captureRequest().getSsbtekError()).isTrue();
@@ -331,9 +355,9 @@ class IncomeBasisServiceTest {
 	/** Studiehjälp is a youth's income, so the seasonal rule reads each child's wider window too. */
 	@Test
 	void readsTheWiderStudiehjalpWindowForEachChildInOctober() {
-		household(APPLICANT_PNR, null, new HouseholdChild().partyId("child-1").personId(CHILD_PNR));
-		when(financialAidIntegrationMock.getFinancialAidBasis(eq(MUNICIPALITY_ID), any(), any(), any())).thenReturn(basis());
-		noRulesFire();
+		mockHousehold(APPLICANT_PNR, null, new HouseholdChild().partyId("child-1").personId(CHILD_PNR));
+		when(financialAidIntegrationMock.getFinancialAidBasis(eq(MUNICIPALITY_ID), any(), any(), any())).thenReturn(createBasis());
+		mockNoRulesFiring();
 
 		prepareOctober();
 

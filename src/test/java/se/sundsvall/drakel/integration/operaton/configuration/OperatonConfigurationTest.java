@@ -89,14 +89,14 @@ class OperatonConfigurationTest {
 	@Test
 	void decodesOperatonExceptionDto() {
 
-		final var response = errorResponse(400, """
+		final var response = createErrorResponse(400, """
 			{
 				"type": "MismatchingMessageCorrelationException",
 				"message": "Cannot correlate message 'errandUpdated': No process definition or execution matches the parameters"
 			}
 			""");
 
-		final var exception = configuredErrorDecoder().decode("test", response);
+		final var exception = getConfiguredErrorDecoder().decode("test", response);
 
 		assertThat(exception)
 			.isInstanceOf(ClientProblem.class)
@@ -112,20 +112,20 @@ class OperatonConfigurationTest {
 	@Test
 	void decodesTwoCorrelationFailuresWithTheSameTypeDifferently() {
 
-		final var noMatch = errorResponse(400, """
+		final var noMatch = createErrorResponse(400, """
 			{
 				"type": "MismatchingMessageCorrelationException",
 				"message": "Cannot correlate message 'errandUpdated': No process definition or execution matches the parameters"
 			}
 			""");
-		final var severalMatches = errorResponse(400, """
+		final var severalMatches = createErrorResponse(400, """
 			{
 				"type": "MismatchingMessageCorrelationException",
 				"message": "Cannot correlate message 'errandUpdated': 2 executions match the correlation keys"
 			}
 			""");
 
-		final var errorDecoder = configuredErrorDecoder();
+		final var errorDecoder = getConfiguredErrorDecoder();
 
 		assertThat(errorDecoder.decode("test", severalMatches))
 			.hasMessageContaining("detail=Cannot correlate message 'errandUpdated': 2 executions match the correlation keys")
@@ -141,13 +141,13 @@ class OperatonConfigurationTest {
 	@Test
 	void fallsBackWhenBodyCarriesNoMessage() {
 
-		final var response = errorResponse(400, """
+		final var response = createErrorResponse(400, """
 			{
 				"type": "MismatchingMessageCorrelationException"
 			}
 			""");
 
-		assertThat(configuredErrorDecoder().decode("test", response))
+		assertThat(getConfiguredErrorDecoder().decode("test", response))
 			.isInstanceOf(ClientProblem.class)
 			.hasMessageContaining("title=Unknown error")
 			.hasMessageNotContaining("MismatchingMessageCorrelationException");
@@ -157,7 +157,7 @@ class OperatonConfigurationTest {
 	 * Returns the decoder that the configuration actually wires in, so the decoding tests run against the real setup
 	 * rather than a hand-built copy of it.
 	 */
-	private ErrorDecoder configuredErrorDecoder() {
+	private ErrorDecoder getConfiguredErrorDecoder() {
 
 		when(propertiesMock.connectTimeout()).thenReturn(1);
 		when(propertiesMock.readTimeout()).thenReturn(1);
@@ -174,7 +174,7 @@ class OperatonConfigurationTest {
 		return errorDecoderCaptor.getValue();
 	}
 
-	private static Response errorResponse(final int status, final String body) {
+	private static Response createErrorResponse(final int status, final String body) {
 		return Response.builder()
 			.body(body, UTF_8)
 			.request(Request.create(POST, "/message", emptyMap(), null, UTF_8, new RequestTemplate()))

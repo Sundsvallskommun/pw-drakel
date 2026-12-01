@@ -40,7 +40,7 @@ class OperatonExternalTaskAuthInterceptorTest {
 	@Captor
 	private ArgumentCaptor<OAuth2AuthorizeRequest> authorizeRequestCaptor;
 
-	private static OAuth2AuthorizedClient authorizedClientWithToken(final String tokenValue) {
+	private static OAuth2AuthorizedClient createAuthorizedClientWithToken(final String tokenValue) {
 		final var issuedAt = Instant.parse("2026-01-01T00:00:00Z");
 		final var accessToken = new OAuth2AccessToken(OAuth2AccessToken.TokenType.BEARER, tokenValue, issuedAt, issuedAt.plusSeconds(60));
 		final var authorizedClient = mock(OAuth2AuthorizedClient.class);
@@ -51,7 +51,7 @@ class OperatonExternalTaskAuthInterceptorTest {
 	@Test
 	void addsBearerTokenHeader() {
 		// The authorized client has to be stubbed before the outer when(), or Mockito sees a nested stubbing
-		final var authorizedClient = authorizedClientWithToken("the-token");
+		final var authorizedClient = createAuthorizedClientWithToken("the-token");
 		when(authorizedClientManagerMock.authorize(any(OAuth2AuthorizeRequest.class))).thenReturn(authorizedClient);
 
 		new OperatonExternalTaskAuthInterceptor(authorizedClientManagerMock, authorizedClientServiceMock).intercept(requestContextMock);
@@ -64,7 +64,7 @@ class OperatonExternalTaskAuthInterceptorTest {
 
 	@Test
 	void evictsTheCachedTokenBeforeEveryAuthorize() {
-		final var authorizedClient = authorizedClientWithToken("the-token");
+		final var authorizedClient = createAuthorizedClientWithToken("the-token");
 		when(authorizedClientManagerMock.authorize(any(OAuth2AuthorizeRequest.class))).thenReturn(authorizedClient);
 
 		final var interceptor = new OperatonExternalTaskAuthInterceptor(authorizedClientManagerMock, authorizedClientServiceMock);

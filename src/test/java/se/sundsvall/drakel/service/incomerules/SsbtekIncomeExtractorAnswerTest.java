@@ -14,14 +14,14 @@ import static se.sundsvall.drakel.service.incomerules.ApplicantRole.APPLICANT;
  */
 class SsbtekIncomeExtractorAnswerTest {
 
-	private static Map<String, Object> soBasis(final Object... organisations) {
+	private static Map<String, Object> createSoBasis(final Object... organisations) {
 		return Map.of("so", Map.of("ArbetsloshetsersattningLista",
 			Map.of("Arbetsloshetsersattning", List.of(organisations))));
 	}
 
 	@Test
 	void readsOrganisationStatusAndTheStructuralSignals() {
-		final var answers = SsbtekIncomeExtractor.extractAnswers(soBasis(Map.of(
+		final var answers = SsbtekIncomeExtractor.extractAnswers(createSoBasis(Map.of(
 			"SvarandeOrganisation", "Unionens a-kassa",
 			"StatusSvarandeOrganisation", "1",
 			"AnsoktOmErsattning", Map.of("AnsokanOmUtbetalningInlamnad", "false"),
@@ -38,7 +38,7 @@ class SsbtekIncomeExtractorAnswerTest {
 
 	@Test
 	void anOrganisationThatSaidNothingAboutAnApplicationIsNotTheSameAsSayingThereIsNone() {
-		final var answers = SsbtekIncomeExtractor.extractAnswers(soBasis(Map.of(
+		final var answers = SsbtekIncomeExtractor.extractAnswers(createSoBasis(Map.of(
 			"SvarandeOrganisation", "Akademikernas a-kassa",
 			"StatusSvarandeOrganisation", "9")));
 
@@ -50,7 +50,7 @@ class SsbtekIncomeExtractorAnswerTest {
 
 	@Test
 	void qualityIsPerOrganisationSoOneCanAnswerWhileAnotherCannot() {
-		final var answers = SsbtekIncomeExtractor.extractAnswers(soBasis(
+		final var answers = SsbtekIncomeExtractor.extractAnswers(createSoBasis(
 			Map.of("SvarandeOrganisation", "A", "StatusSvarandeOrganisation", "1",
 				"Utbetalningar", List.of(Map.of("NettoEfterSkatt", "100"))),
 			Map.of("SvarandeOrganisation", "B", "StatusSvarandeOrganisation", "9")));
@@ -62,8 +62,8 @@ class SsbtekIncomeExtractorAnswerTest {
 
 	@Test
 	void anOrganisationWithNoPaymentsStillProducesAnAnswerToClassify() {
-		// The regression this guards: reading only the income list makes an unanswerable a-kassa invisible.
-		final var basis = soBasis(Map.of("SvarandeOrganisation", "Tom", "StatusSvarandeOrganisation", "9"));
+		// Reading only the income list would make an unanswerable a-kassa invisible.
+		final var basis = createSoBasis(Map.of("SvarandeOrganisation", "Tom", "StatusSvarandeOrganisation", "9"));
 
 		assertThat(SsbtekIncomeExtractor.extractIncomes(basis, APPLICANT)).isEmpty();
 		assertThat(SsbtekIncomeExtractor.extractAnswers(basis)).hasSize(1);
@@ -71,7 +71,7 @@ class SsbtekIncomeExtractorAnswerTest {
 
 	@Test
 	void missingStatusIsCarriedAsNullRatherThanInvented() {
-		final var answers = SsbtekIncomeExtractor.extractAnswers(soBasis(Map.of("SvarandeOrganisation", "Utan status")));
+		final var answers = SsbtekIncomeExtractor.extractAnswers(createSoBasis(Map.of("SvarandeOrganisation", "Utan status")));
 
 		assertThat(answers).singleElement().satisfies(answer -> assertThat(answer.status()).isNull());
 	}

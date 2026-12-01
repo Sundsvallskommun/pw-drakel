@@ -18,21 +18,21 @@ class SsbtekIncomeExtractorDayCheckTest {
 
 	private static final Map<String, Object> AGENCY_ERROR = Map.of("error", Map.of("kalla", "AF", "felkod", "1", "felmeddelande", "Tekniskt fel"));
 
-	private static Map<String, Object> af(final Object beslut) {
+	private static Map<String, Object> createAfBasis(final Object beslut) {
 		return Map.of("Svar", Map.of("Schemaversion", "4.0", "BeslutInfo", Map.of("EkonomiskaBeslut", Map.of("Beslut", beslut))));
 	}
 
-	private static Map<String, Object> fk(final Object programjobdagar) {
+	private static Map<String, Object> createFkBasis(final Object programjobdagar) {
 		return Map.of("formansinformation", Map.of("utbetalningsuppgift", List.of(), "programjobdagar", programjobdagar));
 	}
 
 	@Test
 	void readsTheDecisionPeriodsAndTheConsumedDays() {
 		final var facts = SsbtekIncomeExtractor.extractDayCheckFacts(Map.of(
-			"af", af(List.of(
+			"af", createAfBasis(List.of(
 				Map.of("ErsattningTyp", "AKT", "BeslutFrom", "2026-08-01+02:00", "BeslutTom", "2026-12-31+01:00"),
 				Map.of("ErsattningTyp", "AKT", "BeslutFrom", "2027-01-01"))),
-			"fk", fk(List.of(
+			"fk", createFkBasis(List.of(
 				Map.of("antalForbrukade", 212, "harForbrukatMaxAntal", false),
 				Map.of("antalForbrukade", 300, "harForbrukatMaxAntal", false)))));
 
@@ -46,8 +46,8 @@ class SsbtekIncomeExtractorDayCheckTest {
 	@Test
 	void aSingleDecisionAndAStringFlagAreReadLikeLists() {
 		final var facts = SsbtekIncomeExtractor.extractDayCheckFacts(Map.of(
-			"af", af(Map.of("BeslutFrom", "2026-08-01", "BeslutTom", "2026-08-31")),
-			"fk", fk(Map.of("antalForbrukade", "450", "harForbrukatMaxAntal", "true"))));
+			"af", createAfBasis(Map.of("BeslutFrom", "2026-08-01", "BeslutTom", "2026-08-31")),
+			"fk", createFkBasis(Map.of("antalForbrukade", "450", "harForbrukatMaxAntal", "true"))));
 
 		assertThat(facts.economicDecisionPeriods()).containsExactly(
 			new DayCheckFacts.DecisionPeriod(LocalDate.of(2026, Month.AUGUST, 1), LocalDate.of(2026, Month.AUGUST, 31)));
@@ -87,8 +87,8 @@ class SsbtekIncomeExtractorDayCheckTest {
 		beslutWithNullDates.put("BeslutTom", null);
 
 		final var facts = SsbtekIncomeExtractor.extractDayCheckFacts(Map.of(
-			"af", af(List.of(beslutWithNullDates)),
-			"fk", fk(List.of(Map.of("antalForbrukade", "okänt")))));
+			"af", createAfBasis(List.of(beslutWithNullDates)),
+			"fk", createFkBasis(List.of(Map.of("antalForbrukade", "okänt")))));
 
 		assertThat(facts.economicDecisionPeriods()).isEmpty();
 		assertThat(facts.consumedDays()).isNull();

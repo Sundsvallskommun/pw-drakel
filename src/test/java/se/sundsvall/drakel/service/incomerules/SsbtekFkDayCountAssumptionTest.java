@@ -16,7 +16,7 @@ import static se.sundsvall.drakel.service.incomerules.ApplicantRole.APPLICANT;
  */
 class SsbtekFkDayCountAssumptionTest {
 
-	private static Map<String, Object> payment(final String benefit, final String datum, final String fran,
+	private static Map<String, Object> createPayment(final String benefit, final String datum, final String fran,
 		final String till, final String net, final List<Object> details) {
 		return Map.of(
 			"formansfamilj", Map.of("id", "X", "beskrivning", benefit),
@@ -26,7 +26,7 @@ class SsbtekFkDayCountAssumptionTest {
 			"utbetalningsdetalj", details);
 	}
 
-	private static Map<String, Object> detail(final String amountType, final Object days) {
+	private static Map<String, Object> createDetail(final String amountType, final Object days) {
 		return Map.of(
 			"forman", Map.of("beskrivning", "Föräldrapenning"),
 			"beloppstyp", Map.of("beskrivning", amountType),
@@ -41,8 +41,8 @@ class SsbtekFkDayCountAssumptionTest {
 
 	@Test
 	void aHalfDayIsCarriedAsAHalfDay() {
-		final var income = extract(payment("Föräldrapenning", "2026-09-18", "2026-09-15", "2026-09-15", "420",
-			List.of(detail("Belopp", 0.5)))).getFirst();
+		final var income = extract(createPayment("Föräldrapenning", "2026-09-18", "2026-09-15", "2026-09-15", "420",
+			List.of(createDetail("Belopp", 0.5)))).getFirst();
 
 		assertThat(income.days()).isEqualByComparingTo("0.5");
 		assertThat(income.days()).isNotEqualByComparingTo(BigDecimal.ZERO);
@@ -55,8 +55,8 @@ class SsbtekFkDayCountAssumptionTest {
 	@Test
 	void aGapBetweenTwoPeriodsIsCarriedButNotFlagged() {
 		final var incomes = extract(
-			payment("Föräldrapenning", "2026-09-14", "2026-09-01", "2026-09-10", "4200", List.of(detail("Belopp", 10))),
-			payment("Föräldrapenning", "2026-09-30", "2026-09-20", "2026-09-30", "4620", List.of(detail("Belopp", 11))));
+			createPayment("Föräldrapenning", "2026-09-14", "2026-09-01", "2026-09-10", "4200", List.of(createDetail("Belopp", 10))),
+			createPayment("Föräldrapenning", "2026-09-30", "2026-09-20", "2026-09-30", "4620", List.of(createDetail("Belopp", 11))));
 
 		assertThat(incomes).hasSize(2);
 		assertThat(incomes.getFirst().periodTo()).isEqualTo(LocalDate.of(2026, Month.SEPTEMBER, 10));

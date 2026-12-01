@@ -35,7 +35,8 @@ class CareManagementIntegrationTest {
 	private static final String MUNICIPALITY_ID = "2281";
 	private static final String NAMESPACE = "FINANCIAL_ASSISTANCE";
 	private static final String ERRAND_ID = UUID.randomUUID().toString();
-	private static final ClientProblem NOT_FOUND = new ClientProblem(BAD_GATEWAY,
+	// A refusal whose detail names a personal number, which must not reach the incident text.
+	private static final ClientProblem REFUSAL_NAMING_A_PERSON = new ClientProblem(BAD_GATEWAY,
 		"care-management error: {detail=Errand for 199001012385 not found, status=404 Not Found, title=Not Found}");
 
 	@Mock
@@ -58,13 +59,13 @@ class CareManagementIntegrationTest {
 	@Test
 	void updateErrandRaisesAnIncidentWhenCareManagementRefusesIt() {
 		final var patchErrand = new PatchErrand().status("GRANTED");
-		doThrow(NOT_FOUND).when(careManagementClientMock).updateErrand(MUNICIPALITY_ID, NAMESPACE, ERRAND_ID, patchErrand);
+		doThrow(REFUSAL_NAMING_A_PERSON).when(careManagementClientMock).updateErrand(MUNICIPALITY_ID, NAMESPACE, ERRAND_ID, patchErrand);
 
 		assertThatThrownBy(() -> careManagementIntegration.updateErrand(MUNICIPALITY_ID, NAMESPACE, ERRAND_ID, patchErrand))
 			.isInstanceOf(NonRetryableException.class)
 			.hasMessage("Care management refused the update of errand '%s': ClientProblem 502 from care-management (remote 404 Not Found)".formatted(ERRAND_ID))
 			.hasMessageNotContaining("199001012385")
-			.hasCause(NOT_FOUND);
+			.hasCause(REFUSAL_NAMING_A_PERSON);
 	}
 
 	@Test
@@ -96,7 +97,7 @@ class CareManagementIntegrationTest {
 
 	@Test
 	void getErrandRaisesAnIncidentWhenCareManagementRefusesIt() {
-		when(careManagementClientMock.getErrand(MUNICIPALITY_ID, NAMESPACE, ERRAND_ID)).thenThrow(NOT_FOUND);
+		when(careManagementClientMock.getErrand(MUNICIPALITY_ID, NAMESPACE, ERRAND_ID)).thenThrow(REFUSAL_NAMING_A_PERSON);
 
 		assertThatThrownBy(() -> careManagementIntegration.getErrand(MUNICIPALITY_ID, NAMESPACE, ERRAND_ID))
 			.isInstanceOf(NonRetryableException.class)
@@ -116,11 +117,12 @@ class CareManagementIntegrationTest {
 	@Test
 	void createNotificationRaisesAnIncidentWhenCareManagementRefusesIt() {
 		final var notification = new Notification().ownerId("caseworker");
-		when(careManagementClientMock.createNotification(MUNICIPALITY_ID, NAMESPACE, ERRAND_ID, notification)).thenThrow(NOT_FOUND);
+		when(careManagementClientMock.createNotification(MUNICIPALITY_ID, NAMESPACE, ERRAND_ID, notification)).thenThrow(REFUSAL_NAMING_A_PERSON);
 
 		assertThatThrownBy(() -> careManagementIntegration.createNotification(MUNICIPALITY_ID, NAMESPACE, ERRAND_ID, notification))
 			.isInstanceOf(NonRetryableException.class)
-			.hasMessageStartingWith("Care management refused the notification on errand '%s'".formatted(ERRAND_ID));
+			.hasMessageStartingWith("Care management refused the notification on errand '%s'".formatted(ERRAND_ID))
+			.hasMessageNotContaining("199001012385");
 	}
 
 	@Test
@@ -142,11 +144,12 @@ class CareManagementIntegrationTest {
 	@Test
 	void createActualisationRaisesAnIncidentWhenCareManagementRefusesIt() {
 		final var request = new ActualisationRequest().errandId(ERRAND_ID);
-		when(careManagementClientMock.createActualisation(MUNICIPALITY_ID, NAMESPACE, request)).thenThrow(NOT_FOUND);
+		when(careManagementClientMock.createActualisation(MUNICIPALITY_ID, NAMESPACE, request)).thenThrow(REFUSAL_NAMING_A_PERSON);
 
 		assertThatThrownBy(() -> careManagementIntegration.createActualisation(MUNICIPALITY_ID, NAMESPACE, request))
 			.isInstanceOf(NonRetryableException.class)
-			.hasMessageStartingWith("Care management refused the actualisation for errand '%s'".formatted(ERRAND_ID));
+			.hasMessageStartingWith("Care management refused the actualisation for errand '%s'".formatted(ERRAND_ID))
+			.hasMessageNotContaining("199001012385");
 	}
 
 	@Test
@@ -169,11 +172,12 @@ class CareManagementIntegrationTest {
 	@Test
 	void checkPaymentStatusRaisesAnIncidentWhenCareManagementRefusesIt() {
 		final var request = new PaymentStatusRequest().errandId(ERRAND_ID);
-		when(careManagementClientMock.checkPaymentStatus(MUNICIPALITY_ID, NAMESPACE, request)).thenThrow(NOT_FOUND);
+		when(careManagementClientMock.checkPaymentStatus(MUNICIPALITY_ID, NAMESPACE, request)).thenThrow(REFUSAL_NAMING_A_PERSON);
 
 		assertThatThrownBy(() -> careManagementIntegration.checkPaymentStatus(MUNICIPALITY_ID, NAMESPACE, request))
 			.isInstanceOf(NonRetryableException.class)
-			.hasMessageStartingWith("Care management refused the payment status of errand '%s'".formatted(ERRAND_ID));
+			.hasMessageStartingWith("Care management refused the payment status of errand '%s'".formatted(ERRAND_ID))
+			.hasMessageNotContaining("199001012385");
 	}
 
 	@Test
@@ -195,7 +199,7 @@ class CareManagementIntegrationTest {
 
 	@Test
 	void getHouseholdIdentifiersRaisesAnIncidentWhenCareManagementRefusesIt() {
-		when(careManagementClientMock.getHouseholdIdentifiers(MUNICIPALITY_ID, NAMESPACE, ERRAND_ID)).thenThrow(NOT_FOUND);
+		when(careManagementClientMock.getHouseholdIdentifiers(MUNICIPALITY_ID, NAMESPACE, ERRAND_ID)).thenThrow(REFUSAL_NAMING_A_PERSON);
 
 		assertThatThrownBy(() -> careManagementIntegration.getHouseholdIdentifiers(MUNICIPALITY_ID, NAMESPACE, ERRAND_ID))
 			.isInstanceOf(NonRetryableException.class)
@@ -215,10 +219,11 @@ class CareManagementIntegrationTest {
 	@Test
 	void prepareCalculationRaisesAnIncidentWhenCareManagementRefusesIt() {
 		final var request = new CalculationRequest().errandId(ERRAND_ID);
-		when(careManagementClientMock.prepareCalculation(MUNICIPALITY_ID, NAMESPACE, request)).thenThrow(NOT_FOUND);
+		when(careManagementClientMock.prepareCalculation(MUNICIPALITY_ID, NAMESPACE, request)).thenThrow(REFUSAL_NAMING_A_PERSON);
 
 		assertThatThrownBy(() -> careManagementIntegration.prepareCalculation(MUNICIPALITY_ID, NAMESPACE, request))
 			.isInstanceOf(NonRetryableException.class)
-			.hasMessageStartingWith("Care management refused the calculation of errand '%s'".formatted(ERRAND_ID));
+			.hasMessageStartingWith("Care management refused the calculation of errand '%s'".formatted(ERRAND_ID))
+			.hasMessageNotContaining("199001012385");
 	}
 }

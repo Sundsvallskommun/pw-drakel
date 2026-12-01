@@ -18,7 +18,7 @@ import se.sundsvall.drakel.service.FinancialAssistanceService;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
-import static org.mockito.Mockito.lenient;
+import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
 import static se.sundsvall.drakel.Constants.PROCESS_VARIABLE_ERRAND_ID;
@@ -72,7 +72,7 @@ class CreateActualisationWorkerTest {
 	void raisesAnIncidentWithoutCallingCareManagementWhenAVariableIsMissing(final String missing) {
 		final var present = new HashMap<>(VARIABLES);
 		present.remove(missing);
-		present.forEach((name, value) -> lenient().when(externalTaskMock.getVariable(name)).thenReturn(value));
+		when(externalTaskMock.getVariable(anyString())).thenAnswer(invocation -> present.get(invocation.getArgument(0)));
 
 		assertThatThrownBy(() -> worker.executeBusinessLogic(externalTaskMock))
 			.isInstanceOf(NonRetryableException.class)

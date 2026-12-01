@@ -33,7 +33,7 @@ class ProcessResourceFailuresTest {
 	@Autowired
 	private WebTestClient webTestClient;
 
-	private static ErrandEvent validEvent() {
+	private static ErrandEvent createValidEvent() {
 		final var errandEvent = new ErrandEvent();
 		errandEvent.setEventId(randomUUID().toString());
 		errandEvent.setEventType(UPDATE);
@@ -42,7 +42,7 @@ class ProcessResourceFailuresTest {
 		return errandEvent;
 	}
 
-	private ConstraintViolationProblem post(final String path, final ErrandEvent errandEvent) {
+	private ConstraintViolationProblem postExpectingBadRequest(final String path, final ErrandEvent errandEvent) {
 		return webTestClient.post().uri(path)
 			.bodyValue(errandEvent)
 			.exchange()
@@ -57,11 +57,11 @@ class ProcessResourceFailuresTest {
 	void errandIdIsNotUUID() {
 
 		// Arrange
-		final var errandEvent = validEvent();
+		final var errandEvent = createValidEvent();
 		errandEvent.setErrandId("invalid");
 
 		// Act
-		final var response = post("/2281/FINANCIAL_ASSISTANCE/process/errand-events", errandEvent);
+		final var response = postExpectingBadRequest("/2281/FINANCIAL_ASSISTANCE/process/errand-events", errandEvent);
 
 		// Assert
 		assertThat(response).isNotNull();
@@ -77,11 +77,11 @@ class ProcessResourceFailuresTest {
 	void eventIdIsMissing() {
 
 		// Arrange
-		final var errandEvent = validEvent();
+		final var errandEvent = createValidEvent();
 		errandEvent.setEventId(null);
 
 		// Act
-		final var response = post("/2281/FINANCIAL_ASSISTANCE/process/errand-events", errandEvent);
+		final var response = postExpectingBadRequest("/2281/FINANCIAL_ASSISTANCE/process/errand-events", errandEvent);
 
 		// Assert
 		assertThat(response).isNotNull();
@@ -95,11 +95,11 @@ class ProcessResourceFailuresTest {
 	void eventTypeIsMissing() {
 
 		// Arrange
-		final var errandEvent = validEvent();
+		final var errandEvent = createValidEvent();
 		errandEvent.setEventType(null);
 
 		// Act
-		final var response = post("/2281/FINANCIAL_ASSISTANCE/process/errand-events", errandEvent);
+		final var response = postExpectingBadRequest("/2281/FINANCIAL_ASSISTANCE/process/errand-events", errandEvent);
 
 		// Assert
 		assertThat(response).isNotNull();
@@ -113,7 +113,7 @@ class ProcessResourceFailuresTest {
 	void invalidNamespace() {
 
 		// Act
-		final var response = post("/2281/SBK.FA/process/errand-events", validEvent());
+		final var response = postExpectingBadRequest("/2281/SBK.FA/process/errand-events", createValidEvent());
 
 		// Assert
 		assertThat(response).isNotNull();
@@ -129,13 +129,13 @@ class ProcessResourceFailuresTest {
 	void startVariablesAreValidated() {
 
 		// Arrange
-		final var errandEvent = validEvent()
+		final var errandEvent = createValidEvent()
 			.withStartVariables(StartVariables.create()
 				.withApplicant("not-a-party-id")
 				.withApplicationMonth("2026-13"));
 
 		// Act
-		final var response = post("/2281/FINANCIAL_ASSISTANCE/process/errand-events", errandEvent);
+		final var response = postExpectingBadRequest("/2281/FINANCIAL_ASSISTANCE/process/errand-events", errandEvent);
 
 		// Assert
 		assertThat(response).isNotNull();

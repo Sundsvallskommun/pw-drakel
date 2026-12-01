@@ -35,7 +35,7 @@ class IncomeRulesEvaluatorAnswerQualityTest {
 	@InjectMocks
 	private IncomeRulesEvaluator evaluator;
 
-	private static AgencyAnswer answer() {
+	private static AgencyAnswer createAnswer() {
 		return new AgencyAnswer("so", "Unionens a-kassa", "1", false, false);
 	}
 
@@ -47,7 +47,7 @@ class IncomeRulesEvaluatorAnswerQualityTest {
 	void carriesTheVerdictAndRuleTextFromTheTable() {
 		stubAnswerQuality(Map.of("kvalitet", "SVARAT", "regel", "Organisationen har lämnat utbetalningar"));
 
-		final var result = evaluator.evaluate(List.of(), List.of(answer()), MONTH);
+		final var result = evaluator.evaluate(List.of(), List.of(createAnswer()), MONTH);
 
 		assertThat(result.answers()).singleElement().satisfies(classified -> {
 			assertThat(classified.quality()).isEqualTo("SVARAT");
@@ -61,7 +61,7 @@ class IncomeRulesEvaluatorAnswerQualityTest {
 	void anUnverifiableVerdictIsFlagged() {
 		stubAnswerQuality(Map.of("kvalitet", "EJ_KONTROLLERBAR", "regel", "Statuskodens innebörd är inte fastställd"));
 
-		assertThat(evaluator.evaluate(List.of(), List.of(answer()), MONTH).answers())
+		assertThat(evaluator.evaluate(List.of(), List.of(createAnswer()), MONTH).answers())
 			.singleElement()
 			.satisfies(classified -> assertThat(classified.isUnverifiable()).isTrue());
 	}
@@ -70,7 +70,7 @@ class IncomeRulesEvaluatorAnswerQualityTest {
 	void aTableThatReturnsNoQualityDegradesToUnverifiable() {
 		stubAnswerQuality(Map.of("regel", "rad utan kvalitet"));
 
-		assertThat(evaluator.evaluate(List.of(), List.of(answer()), MONTH).answers())
+		assertThat(evaluator.evaluate(List.of(), List.of(createAnswer()), MONTH).answers())
 			.singleElement()
 			.satisfies(classified -> assertThat(classified.quality()).isEqualTo("EJ_KONTROLLERBAR"));
 	}
@@ -79,7 +79,7 @@ class IncomeRulesEvaluatorAnswerQualityTest {
 	void aBlankQualityDegradesToUnverifiable() {
 		stubAnswerQuality(Map.of("kvalitet", "   "));
 
-		assertThat(evaluator.evaluate(List.of(), List.of(answer()), MONTH).answers())
+		assertThat(evaluator.evaluate(List.of(), List.of(createAnswer()), MONTH).answers())
 			.singleElement()
 			.satisfies(classified -> assertThat(classified.quality()).isEqualTo("EJ_KONTROLLERBAR"));
 	}
@@ -91,7 +91,7 @@ class IncomeRulesEvaluatorAnswerQualityTest {
 		when(operatonIntegrationMock.evaluateDecision(eq(ANSWER_QUALITY_DECISION_KEY), anyMap()))
 			.thenThrow(new IllegalStateException("no decision definition deployed with key"));
 
-		final var result = evaluator.evaluate(List.of(), List.of(answer()), MONTH);
+		final var result = evaluator.evaluate(List.of(), List.of(createAnswer()), MONTH);
 
 		assertThat(result.answers()).singleElement().satisfies(classified -> {
 			assertThat(classified.quality()).isEqualTo("EJ_KONTROLLERBAR");

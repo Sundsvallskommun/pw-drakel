@@ -71,7 +71,7 @@ abstract class AbstractOperatonAppTest extends AbstractAppTest {
 	private ExternalTaskClient externalTaskClient;
 
 	@DynamicPropertySource
-	static synchronized void engine(final DynamicPropertyRegistry registry) {
+	static synchronized void registerEngine(final DynamicPropertyRegistry registry) {
 		if (!OPERATON.isRunning()) {
 			OPERATON.start();
 		}
