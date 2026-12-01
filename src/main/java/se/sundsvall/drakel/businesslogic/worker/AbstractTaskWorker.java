@@ -41,11 +41,7 @@ public abstract class AbstractTaskWorker implements ExternalTaskHandler {
 	public void execute(final ExternalTask externalTask, final ExternalTaskService externalTaskService) {
 		RequestId.init(externalTask.getVariable(PROCESS_VARIABLE_REQUEST_ID));
 		try {
-			externalTaskService.complete(externalTask, executeBusinessLogic(externalTask));
-		} catch (final NotFoundException e) {
-			// The task is gone: the process was cancelled or deleted while the step ran, or another worker completed it after
-			// the lock ran out. There is nothing to retry.
-			logInfo(LOG_TASK_GONE, sanitizeForLogging(externalTask.getId()), sanitizeForLogging(externalTask.getProcessInstanceId()));
+			completeTask(externalTask, externalTaskService, executeBusinessLogic(externalTask));
 		} catch (final NonRetryableException e) {
 			logException(externalTask, e);
 			failureHandler.raiseIncident(externalTaskService, externalTask, toIncidentText(e));
@@ -54,6 +50,20 @@ public abstract class AbstractTaskWorker implements ExternalTaskHandler {
 			failureHandler.reportRetryableFailure(externalTaskService, externalTask, toIncidentText(e));
 		} finally {
 			RequestId.reset();
+		}
+	}
+
+	private void completeTask(final ExternalTask externalTask, final ExternalTaskService externalTaskService, final Map<String, Object> variables) {
+		try {
+			externalTaskService.complete(externalTask, variables);
+		} catch (final NotFoundException e) {
+			// The task is gone: the process was cancelled or deleted while the step ran, or another worker completed it after
+			// the lock ran out. There is nothing to retry.
+			logInfo(LOG_TASK_GONE, sanitizeForLogging(externalTask.getId()), sanitizeForLogging(externalTask.getProcessInstanceId()));
+		} catch (final Exception e) {
+			// The step has run, so reporting a failure would run it again at once. The engine hands the task out again once its
+			// lock runs out.
+			logException(externalTask, e);
 		}
 	}
 

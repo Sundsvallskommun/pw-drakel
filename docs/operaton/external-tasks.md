@@ -67,6 +67,9 @@ When the engine answers that the task is gone, at completion or when it is told 
 because the process was cancelled or another worker took the task after the lock ran out, the service logs it and
 does nothing more.
 
+When completing the task fails for any other reason, the service logs it at error level and does not tell the engine,
+since a reported failure would run the step again at once. The step runs again only once its lock has run out.
+
 ## Code and configuration
 
 - `src/main/java/se/sundsvall/drakel/businesslogic/worker/AbstractTaskWorker.java`

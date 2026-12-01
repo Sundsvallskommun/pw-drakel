@@ -1,5 +1,9 @@
 package se.sundsvall.drakel.businesslogic.worker;
 
+import ch.qos.logback.classic.Level;
+import ch.qos.logback.classic.Logger;
+import ch.qos.logback.classic.spi.ILoggingEvent;
+import ch.qos.logback.core.read.ListAppender;
 import java.util.ArrayList;
 import java.util.Map;
 import java.util.UUID;
@@ -12,6 +16,7 @@ import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
+import org.slf4j.LoggerFactory;
 import se.sundsvall.dept44.requestid.RequestId;
 import se.sundsvall.drakel.Constants;
 import se.sundsvall.drakel.businesslogic.handler.FailureHandler;
@@ -70,6 +75,25 @@ class AbstractTaskWorkerTest {
 		assertThatNoException().isThrownBy(() -> worker.execute(externalTaskMock, externalTaskServiceMock));
 
 		verifyNoInteractions(failureHandlerMock);
+	}
+
+	/** Reporting a failure would run a step that already ran again at once, so the task is left to its lock. */
+	@Test
+	void executeLogsAFailedCompletionWithoutReportingAFailure() {
+		final var logAppender = new ListAppender<ILoggingEvent>();
+		logAppender.start();
+		((Logger) LoggerFactory.getLogger(Worker.class)).addAppender(logAppender);
+		doThrow(new IllegalStateException("Engine down")).when(externalTaskServiceMock).complete(any(), any());
+
+		try {
+			worker.execute(externalTaskMock, externalTaskServiceMock);
+		} finally {
+			((Logger) LoggerFactory.getLogger(Worker.class)).detachAppender(logAppender);
+		}
+
+		verifyNoInteractions(failureHandlerMock);
+		assertThat(logAppender.list).extracting(ILoggingEvent::getLevel).containsExactly(Level.ERROR);
+		assertThat(RequestId.get()).isNull();
 	}
 
 	/**
