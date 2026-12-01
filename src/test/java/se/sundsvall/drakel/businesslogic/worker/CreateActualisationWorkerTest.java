@@ -5,7 +5,6 @@ import java.util.Map;
 import java.util.Optional;
 import org.camunda.bpm.client.spring.annotation.ExternalTaskSubscription;
 import org.camunda.bpm.client.task.ExternalTask;
-import org.camunda.bpm.client.task.ExternalTaskService;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.junit.jupiter.params.ParameterizedTest;
@@ -45,9 +44,6 @@ class CreateActualisationWorkerTest {
 	@Mock
 	private ExternalTask externalTaskMock;
 
-	@Mock
-	private ExternalTaskService externalTaskServiceMock;
-
 	@InjectMocks
 	private CreateActualisationWorker worker;
 
@@ -56,7 +52,7 @@ class CreateActualisationWorkerTest {
 		VARIABLES.forEach((name, value) -> when(externalTaskMock.getVariable(name)).thenReturn(value));
 		when(financialAssistanceServiceMock.createActualisation("2281", "FINANCIAL_ASSISTANCE", "errand-id", "party-id", "2026-11")).thenReturn(Optional.of(4711));
 
-		assertThat(worker.executeBusinessLogic(externalTaskMock, externalTaskServiceMock)).isEqualTo(Map.of("actualisationId", 4711));
+		assertThat(worker.executeBusinessLogic(externalTaskMock)).isEqualTo(Map.of("actualisationId", 4711));
 		verifyNoInteractions(failureHandlerMock);
 	}
 
@@ -65,7 +61,7 @@ class CreateActualisationWorkerTest {
 		VARIABLES.forEach((name, value) -> when(externalTaskMock.getVariable(name)).thenReturn(value));
 		when(financialAssistanceServiceMock.createActualisation("2281", "FINANCIAL_ASSISTANCE", "errand-id", "party-id", "2026-11")).thenReturn(Optional.empty());
 
-		assertThat(worker.executeBusinessLogic(externalTaskMock, externalTaskServiceMock)).isEmpty();
+		assertThat(worker.executeBusinessLogic(externalTaskMock)).isEmpty();
 	}
 
 	/** Without the errand care-management cannot tell that an earlier attempt already created the actualisation. */
@@ -78,7 +74,7 @@ class CreateActualisationWorkerTest {
 		present.remove(missing);
 		present.forEach((name, value) -> lenient().when(externalTaskMock.getVariable(name)).thenReturn(value));
 
-		assertThatThrownBy(() -> worker.executeBusinessLogic(externalTaskMock, externalTaskServiceMock))
+		assertThatThrownBy(() -> worker.executeBusinessLogic(externalTaskMock))
 			.isInstanceOf(NonRetryableException.class)
 			.hasMessage("Process variable '%s' is missing".formatted(missing));
 		verifyNoInteractions(financialAssistanceServiceMock);

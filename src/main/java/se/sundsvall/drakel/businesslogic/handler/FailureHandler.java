@@ -38,16 +38,26 @@ public class FailureHandler {
 	}
 
 	public void reportRetryableFailure(final ExternalTaskService externalTaskService, final ExternalTask externalTask, final String description) {
-		handleFailure(externalTaskService, externalTask, toFailureMessage(externalTask, description, true), retriesLeftAfterThisFailure(externalTask));
+		final var message = RETRIED_FAILURE.formatted(description, attemptOf(externalTask), maxRetries + 1, RequestId.get());
+		reportFailure(externalTaskService, externalTask, message, retriesLeftAfterThisFailure(externalTask));
 	}
 
 	/** For a failure no retry can fix: the incident is raised on the first attempt. */
 	public void raiseIncident(final ExternalTaskService externalTaskService, final ExternalTask externalTask, final String description) {
-		handleFailure(externalTaskService, externalTask, toFailureMessage(externalTask, description, false), 0);
+		final var message = NOT_RETRIED_FAILURE.formatted(description, attemptOf(externalTask), RequestId.get());
+		reportFailure(externalTaskService, externalTask, message, 0);
 	}
 
-	/** A task that is gone was taken away by a cancellation or deletion; there is no failure to log. */
-	private void handleFailure(final ExternalTaskService externalTaskService, final ExternalTask externalTask, final String message, final int retries) {
+	/** Whether a failure now would raise the incident, so a step can settle for less instead of failing for good. */
+	public boolean isLastAttempt(final ExternalTask externalTask) {
+		return retriesLeftAfterThisFailure(externalTask) == 0;
+	}
+
+	/**
+	 * Logs the incident when no retries remain. A task that is gone was taken away by a cancellation or deletion; there is
+	 * no failure to log.
+	 */
+	private void reportFailure(final ExternalTaskService externalTaskService, final ExternalTask externalTask, final String message, final int retries) {
 		try {
 			externalTaskService.handleFailure(externalTask.getId(),
 				message, // errorMessage - surfaces as the incident message
@@ -65,21 +75,9 @@ public class FailureHandler {
 		}
 	}
 
-	private String toFailureMessage(final ExternalTask externalTask, final String description, final boolean retryable) {
-		if (retryable) {
-			return RETRIED_FAILURE.formatted(description, attemptOf(externalTask), maxRetries + 1, RequestId.get());
-		}
-		return NOT_RETRIED_FAILURE.formatted(description, attemptOf(externalTask), RequestId.get());
-	}
-
-	/** Whether a failure now would raise the incident, so a step can settle for less instead of failing for good. */
-	public boolean isLastAttempt(final ExternalTask externalTask) {
-		return retriesLeftAfterThisFailure(externalTask) == 0;
-	}
-
 	/**
-	 * The engine holds no retries before the first failure and the retries left after it. Clamped, since a max.retries
-	 * changed while a task is failing would otherwise count past the end.
+	 * Retries is null before the first failure and then counts down from max.retries, so the attempt is max.retries -
+	 * retries + 2. Clamped in case max.retries changed while the task was failing.
 	 */
 	private int attemptOf(final ExternalTask externalTask) {
 		return Optional.ofNullable(externalTask.getRetries())

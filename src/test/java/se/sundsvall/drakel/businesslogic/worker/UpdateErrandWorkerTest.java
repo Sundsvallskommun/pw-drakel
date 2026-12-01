@@ -4,7 +4,6 @@ import java.util.HashMap;
 import java.util.Map;
 import org.camunda.bpm.client.spring.annotation.ExternalTaskSubscription;
 import org.camunda.bpm.client.task.ExternalTask;
-import org.camunda.bpm.client.task.ExternalTaskService;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.junit.jupiter.params.ParameterizedTest;
@@ -42,9 +41,6 @@ class UpdateErrandWorkerTest {
 	@Mock
 	private ExternalTask externalTaskMock;
 
-	@Mock
-	private ExternalTaskService externalTaskServiceMock;
-
 	@InjectMocks
 	private UpdateErrandWorker worker;
 
@@ -56,7 +52,7 @@ class UpdateErrandWorkerTest {
 		when(externalTaskMock.getVariable(PROCESS_VARIABLE_ERRAND_ID)).thenReturn(ERRAND_ID);
 		when(externalTaskMock.getAllVariables()).thenReturn(variables);
 
-		final var result = worker.executeBusinessLogic(externalTaskMock, externalTaskServiceMock);
+		final var result = worker.executeBusinessLogic(externalTaskMock);
 
 		assertThat(result).isEmpty();
 		verify(errandServiceMock).updateErrand(MUNICIPALITY_ID, NAMESPACE, ERRAND_ID, variables);
@@ -73,7 +69,7 @@ class UpdateErrandWorkerTest {
 		present.remove(missing);
 		present.forEach((name, value) -> lenient().when(externalTaskMock.getVariable(name)).thenReturn(value));
 
-		assertThatThrownBy(() -> worker.executeBusinessLogic(externalTaskMock, externalTaskServiceMock))
+		assertThatThrownBy(() -> worker.executeBusinessLogic(externalTaskMock))
 			.isInstanceOf(NonRetryableException.class)
 			.hasMessage("Process variable '%s' is missing".formatted(missing));
 		verifyNoInteractions(errandServiceMock);

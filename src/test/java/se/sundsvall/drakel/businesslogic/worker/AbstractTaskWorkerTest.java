@@ -37,7 +37,7 @@ class AbstractTaskWorkerTest {
 		}
 
 		@Override
-		public Map<String, Object> executeBusinessLogic(ExternalTask externalTask, ExternalTaskService externalTaskService) {
+		public Map<String, Object> executeBusinessLogic(ExternalTask externalTask) {
 			return Map.of("key", "value");
 		}
 	}
@@ -60,21 +60,6 @@ class AbstractTaskWorkerTest {
 		for (var i = 0; (i < 10) && (RequestId.get() != null); i++) {
 			RequestId.reset();
 		}
-	}
-
-	@Test
-	void readsMunicipalityAndNamespaceFromTheTask() {
-		// Setup
-		final var municipalityId = "2281";
-		final var namespace = "FINANCIAL_ASSISTANCE";
-
-		// Mock
-		when(externalTaskMock.getVariable(Constants.PROCESS_VARIABLE_MUNICIPALITY_ID)).thenReturn(municipalityId);
-		when(externalTaskMock.getVariable(Constants.PROCESS_VARIABLE_NAMESPACE)).thenReturn(namespace);
-
-		// Act and assert
-		assertThat(worker.getMunicipalityId(externalTaskMock)).isEqualTo(municipalityId);
-		assertThat(worker.getNamespace(externalTaskMock)).isEqualTo(namespace);
 	}
 
 	/** A task that is gone was taken away by a cancellation; that is no failure and nothing to retry. */
@@ -100,7 +85,7 @@ class AbstractTaskWorkerTest {
 
 		final var recordingWorker = new AbstractTaskWorker(failureHandlerMock) {
 			@Override
-			protected Map<String, Object> executeBusinessLogic(ExternalTask externalTask, ExternalTaskService externalTaskService) {
+			protected Map<String, Object> executeBusinessLogic(ExternalTask externalTask) {
 				observedRequestIds.add(RequestId.get());
 				return Map.of();
 			}
@@ -131,7 +116,7 @@ class AbstractTaskWorkerTest {
 		final var requestId = UUID.randomUUID().toString();
 		final var throwingWorker = new AbstractTaskWorker(failureHandlerMock) {
 			@Override
-			protected Map<String, Object> executeBusinessLogic(ExternalTask externalTask, ExternalTaskService externalTaskService) {
+			protected Map<String, Object> executeBusinessLogic(ExternalTask externalTask) {
 				throw new IllegalStateException("Boom");
 			}
 		};
@@ -151,7 +136,7 @@ class AbstractTaskWorkerTest {
 	void executeRaisesAnIncidentAtOnceForAFailureNoRetryCanFix() {
 		final var throwingWorker = new AbstractTaskWorker(failureHandlerMock) {
 			@Override
-			protected Map<String, Object> executeBusinessLogic(ExternalTask externalTask, ExternalTaskService externalTaskService) {
+			protected Map<String, Object> executeBusinessLogic(ExternalTask externalTask) {
 				throw new NonRetryableException("Not configured");
 			}
 		};

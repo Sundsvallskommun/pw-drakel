@@ -4,7 +4,6 @@ import generated.se.sundsvall.caremanagement.PaymentStatusResponse;
 import java.util.Map;
 import org.camunda.bpm.client.spring.annotation.ExternalTaskSubscription;
 import org.camunda.bpm.client.task.ExternalTask;
-import org.camunda.bpm.client.task.ExternalTaskService;
 import org.springframework.stereotype.Component;
 import se.sundsvall.drakel.businesslogic.handler.FailureHandler;
 import se.sundsvall.drakel.service.FinancialAssistanceService;
@@ -33,7 +32,7 @@ public class CheckPaymentStatusWorker extends AbstractTaskWorker {
 	}
 
 	@Override
-	protected Map<String, Object> executeBusinessLogic(final ExternalTask externalTask, final ExternalTaskService externalTaskService) {
+	protected Map<String, Object> executeBusinessLogic(final ExternalTask externalTask) {
 		final var errandId = getErrandIdOrBusinessKey(externalTask);
 		final var paymentStatus = financialAssistanceService.checkPaymentStatus(
 			getRequiredVariable(externalTask, PROCESS_VARIABLE_MUNICIPALITY_ID),

@@ -5,7 +5,6 @@ import java.util.HashMap;
 import java.util.Map;
 import org.camunda.bpm.client.spring.annotation.ExternalTaskSubscription;
 import org.camunda.bpm.client.task.ExternalTask;
-import org.camunda.bpm.client.task.ExternalTaskService;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.junit.jupiter.params.ParameterizedTest;
@@ -49,9 +48,6 @@ class PrepareIncomeBasisWorkerTest {
 	@Mock
 	private ExternalTask externalTaskMock;
 
-	@Mock
-	private ExternalTaskService externalTaskServiceMock;
-
 	@InjectMocks
 	private PrepareIncomeBasisWorker worker;
 
@@ -64,7 +60,7 @@ class PrepareIncomeBasisWorkerTest {
 		when(incomeBasisServiceMock.prepareIncomeBasis("2281", "FINANCIAL_ASSISTANCE", "errand-id", "party-id", "co-party-id", YearMonth.of(2026, 6),
 			"2026-04-01", "2026-06-30", false)).thenReturn(true);
 
-		assertThat(worker.executeBusinessLogic(externalTaskMock, externalTaskServiceMock)).isEqualTo(Map.of("ssbtekError", true));
+		assertThat(worker.executeBusinessLogic(externalTaskMock)).isEqualTo(Map.of("ssbtekError", true));
 	}
 
 	@Test
@@ -75,7 +71,7 @@ class PrepareIncomeBasisWorkerTest {
 		when(incomeBasisServiceMock.prepareIncomeBasis("2281", "FINANCIAL_ASSISTANCE", "errand-id", "party-id", null, YearMonth.of(2026, 6),
 			"2026-04-01", "2026-06-30", true)).thenReturn(false);
 
-		assertThat(worker.executeBusinessLogic(externalTaskMock, externalTaskServiceMock)).isEqualTo(Map.of("ssbtekError", false));
+		assertThat(worker.executeBusinessLogic(externalTaskMock)).isEqualTo(Map.of("ssbtekError", false));
 	}
 
 	@ParameterizedTest
@@ -88,7 +84,7 @@ class PrepareIncomeBasisWorkerTest {
 		present.remove(missing);
 		present.forEach((name, value) -> lenient().when(externalTaskMock.getVariable(name)).thenReturn(value));
 
-		assertThatThrownBy(() -> worker.executeBusinessLogic(externalTaskMock, externalTaskServiceMock))
+		assertThatThrownBy(() -> worker.executeBusinessLogic(externalTaskMock))
 			.isInstanceOf(NonRetryableException.class)
 			.hasMessage("Process variable '%s' is missing".formatted(missing));
 		verifyNoInteractions(incomeBasisServiceMock);
@@ -100,7 +96,7 @@ class PrepareIncomeBasisWorkerTest {
 		present.put(PROCESS_VARIABLE_APPLICATION_MONTH, "2026-13");
 		present.forEach((name, value) -> lenient().when(externalTaskMock.getVariable(name)).thenReturn(value));
 
-		assertThatThrownBy(() -> worker.executeBusinessLogic(externalTaskMock, externalTaskServiceMock))
+		assertThatThrownBy(() -> worker.executeBusinessLogic(externalTaskMock))
 			.isInstanceOf(NonRetryableException.class)
 			.hasMessage("Process variable 'applicationMonth' is not a year and month: 2026-13");
 		verifyNoInteractions(incomeBasisServiceMock);

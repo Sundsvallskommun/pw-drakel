@@ -3,7 +3,6 @@ package se.sundsvall.drakel.businesslogic.worker;
 import java.util.Map;
 import org.camunda.bpm.client.spring.annotation.ExternalTaskSubscription;
 import org.camunda.bpm.client.task.ExternalTask;
-import org.camunda.bpm.client.task.ExternalTaskService;
 import org.springframework.stereotype.Component;
 import se.sundsvall.drakel.businesslogic.handler.FailureHandler;
 import se.sundsvall.drakel.service.ErrandService;
@@ -25,7 +24,7 @@ public class UpdateErrandWorker extends AbstractTaskWorker {
 	}
 
 	@Override
-	protected Map<String, Object> executeBusinessLogic(final ExternalTask externalTask, final ExternalTaskService externalTaskService) {
+	protected Map<String, Object> executeBusinessLogic(final ExternalTask externalTask) {
 		final var errandId = getRequiredVariable(externalTask, PROCESS_VARIABLE_ERRAND_ID);
 		errandService.updateErrand(
 			getRequiredVariable(externalTask, PROCESS_VARIABLE_MUNICIPALITY_ID),

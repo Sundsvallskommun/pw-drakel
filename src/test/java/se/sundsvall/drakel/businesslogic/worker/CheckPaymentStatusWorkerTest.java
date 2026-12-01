@@ -5,7 +5,6 @@ import java.util.Map;
 import java.util.Optional;
 import org.camunda.bpm.client.spring.annotation.ExternalTaskSubscription;
 import org.camunda.bpm.client.task.ExternalTask;
-import org.camunda.bpm.client.task.ExternalTaskService;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.InjectMocks;
@@ -34,9 +33,6 @@ class CheckPaymentStatusWorkerTest {
 	@Mock
 	private ExternalTask externalTaskMock;
 
-	@Mock
-	private ExternalTaskService externalTaskServiceMock;
-
 	@InjectMocks
 	private CheckPaymentStatusWorker worker;
 
@@ -47,7 +43,7 @@ class CheckPaymentStatusWorkerTest {
 		when(financialAssistanceServiceMock.checkPaymentStatus("2281", "FINANCIAL_ASSISTANCE", "errand-id", "party-id", "2026-11"))
 			.thenReturn(Optional.of(new PaymentStatusResponse().effectuated(false).detail("1 av 2 utbetalningar gjorda").overdue(true)));
 
-		assertThat(worker.executeBusinessLogic(externalTaskMock, externalTaskServiceMock)).isEqualTo(Map.of(
+		assertThat(worker.executeBusinessLogic(externalTaskMock)).isEqualTo(Map.of(
 			"paymentEffectuated", false,
 			"paymentStatusDetail", "1 av 2 utbetalningar gjorda",
 			"paymentOverdue", true));
@@ -60,7 +56,7 @@ class CheckPaymentStatusWorkerTest {
 		when(financialAssistanceServiceMock.checkPaymentStatus("2281", "FINANCIAL_ASSISTANCE", "errand-id", "party-id", "2026-11"))
 			.thenReturn(Optional.of(new PaymentStatusResponse().overdue(true)));
 
-		assertThat(worker.executeBusinessLogic(externalTaskMock, externalTaskServiceMock)).isEqualTo(Map.of(
+		assertThat(worker.executeBusinessLogic(externalTaskMock)).isEqualTo(Map.of(
 			"paymentEffectuated", false,
 			"paymentStatusDetail", "",
 			"paymentOverdue", true));
@@ -71,7 +67,7 @@ class CheckPaymentStatusWorkerTest {
 		mockVariablesWithoutErrandId();
 		when(financialAssistanceServiceMock.checkPaymentStatus("2281", "FINANCIAL_ASSISTANCE", "errand-id", "party-id", "2026-11")).thenReturn(Optional.empty());
 
-		assertThat(worker.executeBusinessLogic(externalTaskMock, externalTaskServiceMock)).isEqualTo(Map.of(
+		assertThat(worker.executeBusinessLogic(externalTaskMock)).isEqualTo(Map.of(
 			"paymentEffectuated", false,
 			"paymentStatusDetail", "",
 			"paymentOverdue", false));
@@ -92,7 +88,7 @@ class CheckPaymentStatusWorkerTest {
 		when(externalTaskMock.getVariable(PROCESS_VARIABLE_MUNICIPALITY_ID)).thenReturn("2281");
 		when(externalTaskMock.getVariable(PROCESS_VARIABLE_NAMESPACE)).thenReturn("FINANCIAL_ASSISTANCE");
 
-		assertThatThrownBy(() -> worker.executeBusinessLogic(externalTaskMock, externalTaskServiceMock))
+		assertThatThrownBy(() -> worker.executeBusinessLogic(externalTaskMock))
 			.isInstanceOf(NonRetryableException.class)
 			.hasMessage("Process variable 'applicant' is missing");
 		verifyNoInteractions(financialAssistanceServiceMock);

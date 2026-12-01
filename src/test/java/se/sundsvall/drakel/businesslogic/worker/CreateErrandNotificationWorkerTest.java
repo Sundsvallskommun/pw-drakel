@@ -2,7 +2,6 @@ package se.sundsvall.drakel.businesslogic.worker;
 
 import org.camunda.bpm.client.spring.annotation.ExternalTaskSubscription;
 import org.camunda.bpm.client.task.ExternalTask;
-import org.camunda.bpm.client.task.ExternalTaskService;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.InjectMocks;
@@ -33,9 +32,6 @@ class CreateErrandNotificationWorkerTest {
 	@Mock
 	private ExternalTask externalTaskMock;
 
-	@Mock
-	private ExternalTaskService externalTaskServiceMock;
-
 	@InjectMocks
 	private CreateErrandNotificationWorker worker;
 
@@ -48,7 +44,7 @@ class CreateErrandNotificationWorkerTest {
 		when(externalTaskMock.getVariable("notificationContent")).thenReturn("Kontrollera utbetalningen");
 		when(externalTaskMock.getVariable("notificationSubType")).thenReturn("ERRAND");
 
-		assertThat(worker.executeBusinessLogic(externalTaskMock, externalTaskServiceMock)).isEmpty();
+		assertThat(worker.executeBusinessLogic(externalTaskMock)).isEmpty();
 
 		verify(errandServiceMock).notifyAssignedCaseworker("2281", "FINANCIAL_ASSISTANCE", "errand-id", "Utbetalning dröjer", "Kontrollera utbetalningen", "ERRAND");
 		verifyNoInteractions(failureHandlerMock);
@@ -62,7 +58,7 @@ class CreateErrandNotificationWorkerTest {
 		when(externalTaskMock.getVariable(PROCESS_VARIABLE_NAMESPACE)).thenReturn("FINANCIAL_ASSISTANCE");
 		when(externalTaskMock.getVariable("notificationDescription")).thenReturn("Utbetalning dröjer");
 
-		worker.executeBusinessLogic(externalTaskMock, externalTaskServiceMock);
+		worker.executeBusinessLogic(externalTaskMock);
 
 		verify(errandServiceMock).notifyAssignedCaseworker("2281", "FINANCIAL_ASSISTANCE", "errand-id", "Utbetalning dröjer", null, null);
 	}
@@ -73,7 +69,7 @@ class CreateErrandNotificationWorkerTest {
 		when(externalTaskMock.getVariable(PROCESS_VARIABLE_MUNICIPALITY_ID)).thenReturn("2281");
 		when(externalTaskMock.getVariable(PROCESS_VARIABLE_NAMESPACE)).thenReturn("FINANCIAL_ASSISTANCE");
 
-		assertThatThrownBy(() -> worker.executeBusinessLogic(externalTaskMock, externalTaskServiceMock))
+		assertThatThrownBy(() -> worker.executeBusinessLogic(externalTaskMock))
 			.isInstanceOf(NonRetryableException.class)
 			.hasMessage("Process variable 'notificationDescription' is missing");
 		verifyNoInteractions(errandServiceMock);

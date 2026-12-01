@@ -5,7 +5,6 @@ import java.time.format.DateTimeParseException;
 import java.util.Map;
 import org.camunda.bpm.client.spring.annotation.ExternalTaskSubscription;
 import org.camunda.bpm.client.task.ExternalTask;
-import org.camunda.bpm.client.task.ExternalTaskService;
 import org.springframework.stereotype.Component;
 import se.sundsvall.drakel.businesslogic.handler.FailureHandler;
 import se.sundsvall.drakel.exception.NonRetryableException;
@@ -39,8 +38,10 @@ public class PrepareIncomeBasisWorker extends AbstractTaskWorker {
 	}
 
 	@Override
-	protected Map<String, Object> executeBusinessLogic(final ExternalTask externalTask, final ExternalTaskService externalTaskService) {
+	protected Map<String, Object> executeBusinessLogic(final ExternalTask externalTask) {
 		final var errandId = getRequiredVariable(externalTask, PROCESS_VARIABLE_ERRAND_ID);
+		// On the last attempt an unreadable SSBTEK is prepared as a read failure instead of raising an incident.
+		final var lastAttempt = failureHandler.isLastAttempt(externalTask);
 		final var ssbtekError = incomeBasisService.prepareIncomeBasis(
 			getRequiredVariable(externalTask, PROCESS_VARIABLE_MUNICIPALITY_ID),
 			getRequiredVariable(externalTask, PROCESS_VARIABLE_NAMESPACE),
@@ -50,7 +51,7 @@ public class PrepareIncomeBasisWorker extends AbstractTaskWorker {
 			toApplicationMonth(getRequiredVariable(externalTask, PROCESS_VARIABLE_APPLICATION_MONTH)),
 			getRequiredVariable(externalTask, PROCESS_VARIABLE_FROM_DATE),
 			getRequiredVariable(externalTask, PROCESS_VARIABLE_TO_DATE),
-			failureHandler.isLastAttempt(externalTask));
+			lastAttempt);
 
 		logInfo("Income basis of errand {} prepared (SSBTEK error: {})", sanitizeForLogging(errandId), ssbtekError);
 
