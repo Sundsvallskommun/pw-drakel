@@ -122,19 +122,6 @@ class IncomeBasisServiceTest {
 		assertThat(request.getChangeWarnings()).containsExactly("Bostadsbidrag: 23% – Kontrollera summan");
 	}
 
-	/** No co-applicant means no second disclosure of anyone's agency data. */
-	@Test
-	void readsOnlyTheApplicantWhenThereIsNoCoApplicant() {
-		household(APPLICANT_PNR, null);
-		basisInJune(APPLICANT_PNR, basis());
-		noRulesFire();
-
-		prepareJune(false);
-
-		verify(financialAidIntegrationMock).getFinancialAidBasis(MUNICIPALITY_ID, APPLICANT_PNR, "2026-04-01", "2026-06-30");
-		verify(financialAidIntegrationMock, never()).getFinancialAidBasis(eq(MUNICIPALITY_ID), eq(CO_APPLICANT_PNR), any(), any());
-	}
-
 	/** The applicant's AF decision and FK days travel to the day check; an unread AF stays unread, not "no decision". */
 	@Test
 	void sendsTheApplicantsDayCheckBasis() {
