@@ -1,0 +1,233 @@
+openapi: 3.1.0
+info:
+  title: pw-drakel
+  contact: {}
+  license:
+    name: MIT License
+    url: https://opensource.org/licenses/MIT
+  version: "0.1"
+servers:
+- url: http://localhost:49239
+  description: Generated server url
+tags:
+- name: Process endpoints
+  description: Endpoints for driving the financial assistance processes
+paths:
+  /{municipalityId}/{namespace}/process/errand-events:
+    post:
+      tags:
+      - Process endpoints
+      description: "Take an errand event from api-service-caremanagement and act on\
+        \ it: start a process for the errand, move a running one along, or delete\
+        \ it when the errand is gone. An event that needs no action is accepted as\
+        \ well."
+      operationId: handleErrandEvent
+      parameters:
+      - name: municipalityId
+        in: path
+        description: Municipality ID
+        required: true
+        schema:
+          type: string
+        example: 2281
+      - name: namespace
+        in: path
+        description: Namespace
+        required: true
+        schema:
+          type: string
+        example: my.namespace
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/ErrandEvent"
+        required: true
+      responses:
+        "202":
+          description: "Accepted - handled, or deliberately ignored"
+        "400":
+          description: Bad request
+          content:
+            application/problem+json:
+              schema:
+                oneOf:
+                - $ref: "#/components/schemas/Problem"
+                - $ref: "#/components/schemas/ConstraintViolationProblem"
+        "409":
+          description: No step of the running process waits for the message the event
+            carries. Deliver again later
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/Problem"
+        "422":
+          description: The process key matches no deployed process definition. Permanent
+            - do not deliver again
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/Problem"
+        "500":
+          description: Internal Server error
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/Problem"
+        "502":
+          description: Bad Gateway
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/Problem"
+  /api-docs:
+    get:
+      tags:
+      - API
+      summary: OpenAPI
+      operationId: getApiDocs
+      responses:
+        "200":
+          description: OK
+          content:
+            application/yaml:
+              schema:
+                type: string
+      x-auth-type: None
+      x-throttling-tier: Unlimited
+      x-wso2-mutual-ssl: Optional
+components:
+  schemas:
+    ErrandEvent:
+      type: object
+      description: "An event on a financial assistance errand, published by api-service-caremanagement"
+      properties:
+        eventId:
+          type: string
+          description: "Id of the event, unique per published event"
+          example: 3f2b91c4-7d5e-4a10-9c33-8e6b2f0a1d77
+          minLength: 1
+        eventType:
+          type: string
+          description: What happened to the errand
+          enum:
+          - CREATE
+          - UPDATE
+          - DELETE
+        eventSubType:
+          type: string
+          description: "What kind of change it was: ERRAND, DECISION, WITHDRAWN or\
+            \ SIGNAL"
+          example: DECISION
+        errandId:
+          type: string
+          description: api-service-caremanagement errand ID
+          example: f0882f1d-06bc-47fd-b017-1d8307f5ce95
+        processKey:
+          type: string
+          description: "Key of the process to start for the errand, by its type"
+          example: rakel-ekonomiskt-bistand
+        startAllowed:
+          type: boolean
+          description: |
+            Whether this event may start a new process instance. The sender works it out, since a process that already ran to
+            its end is invisible to this service. Read as false when absent.
+        startVariables:
+          $ref: "#/components/schemas/StartVariables"
+          description: "The variables the process reads at start, sent with the event\
+            \ that may start it"
+        decision:
+          type: string
+          description: "The case worker's decision, set only when eventSubType is\
+            \ DECISION"
+          enum:
+          - APPROVED
+          - REJECTED
+          example: APPROVED
+        signalName:
+          type: string
+          description: "Name of the message to correlate, set only when eventSubType\
+            \ is SIGNAL"
+          example: PaymentDecisionReceived
+        occurredAt:
+          type: string
+          format: date-time
+          description: When the event occurred
+          example: 2026-08-19T09:12:03.221+02:00
+      required:
+      - errandId
+      - eventId
+      - eventType
+    StartVariables:
+      type: object
+      description: |
+        The variables a process reads at start, worked out by the sender from the errand. Party ids only: no personal number
+        is a process variable.
+      properties:
+        applicant:
+          type: string
+          description: Party id of the applicant. Required by every process
+          example: cbfdcea3-72d9-40ee-ad9c-4472b6b37bd1
+        coApplicant:
+          type: string
+          description: "Party id of the co-applicant, when there is one"
+          example: 5c3a1d02-9b7e-4f61-8a2c-0d4e6f8b1a93
+        applicationMonth:
+          type: string
+          description: "The month applied for, yyyy-MM. Required by every process"
+          example: 2026-12
+          pattern: "[0-9]{4}-(0[1-9]|1[0-2])"
+        fromDate:
+          type: string
+          format: date
+          description: First day of the SSBTEK window. Required by the renewal
+          example: 2026-10-01
+        toDate:
+          type: string
+          format: date
+          description: Last day of the SSBTEK window. Required by the renewal
+          example: 2026-12-31
+    Problem:
+      type: object
+      properties:
+        instance:
+          type: string
+          format: uri
+        type:
+          type: string
+          format: uri
+        detail:
+          type: string
+        title:
+          type: string
+        status:
+          type: integer
+          format: int32
+    ConstraintViolationProblem:
+      type: object
+      properties:
+        type:
+          type: string
+          format: uri
+        status:
+          type: integer
+          format: int32
+        violations:
+          type: array
+          items:
+            $ref: "#/components/schemas/Violation"
+        title:
+          type: string
+        instance:
+          type: string
+          format: uri
+        detail:
+          type: string
+    Violation:
+      type: object
+      properties:
+        field:
+          type: string
+        message:
+          type: string
+  securitySchemes: {}

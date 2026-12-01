@@ -1,0 +1,26 @@
+{
+	"request": {
+		"method": "POST",
+		"urlPath": "/api-caremanagement/2281/FINANCIAL_ASSISTANCE/errands/financial-assistance/payment-status",
+		"headers": {
+			"X-Sent-By": {
+				"equalTo": "pw-drakel; type=processEngine"
+			}
+		},
+		"bodyPatterns": [
+			{
+				"matchesJsonPath": "$[?(@.errandId == '3b9d6f12-7ea4-4059-88a3-1d2e4f0c5b78')]"
+			}
+		]
+	},
+	"response": {
+		"status": 200,
+		"headers": {
+			"Content-Type": "application/json"
+		},
+		"jsonBody": {
+			"effectuated": true,
+			"detail": "Utbetald"
+		}
+	}
+}

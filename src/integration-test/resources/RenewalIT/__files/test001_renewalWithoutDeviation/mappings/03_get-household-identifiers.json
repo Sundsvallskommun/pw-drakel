@@ -1,0 +1,22 @@
+{
+	"request": {
+		"method": "GET",
+		"urlPath": "/api-caremanagement/2281/FINANCIAL_ASSISTANCE/errands/financial-assistance/1e7d4b90-5c82-4f37-a6e1-9b0c2d8a3f56/household-identifiers",
+		"headers": {
+			"X-Sent-By": {
+				"equalTo": "pw-drakel; type=processEngine"
+			}
+		}
+	},
+	"response": {
+		"status": 200,
+		"headers": {
+			"Content-Type": "application/json"
+		},
+		"jsonBody": {
+			"errandNumber": "EB-26120001",
+			"applicantPersonId": "199001011234",
+			"children": []
+		}
+	}
+}

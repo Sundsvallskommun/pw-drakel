@@ -1,0 +1,19 @@
+{
+	"request": {
+		"method": "PATCH",
+		"urlPath": "/api-caremanagement/2281/FINANCIAL_ASSISTANCE/errands/2a8c5e01-6d93-4f48-b7f2-0c1d3e9b4a67",
+		"headers": {
+			"X-Sent-By": {
+				"equalTo": "pw-drakel; type=processEngine"
+			}
+		},
+		"bodyPatterns": [
+			{
+				"matchesJsonPath": "$[?(@.status == 'CLOSED')]"
+			}
+		]
+	},
+	"response": {
+		"status": 204
+	}
+}

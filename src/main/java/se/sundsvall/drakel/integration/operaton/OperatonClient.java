@@ -5,6 +5,7 @@ import generated.se.sundsvall.operaton.CorrelationMessageDto;
 import generated.se.sundsvall.operaton.DeploymentDto;
 import generated.se.sundsvall.operaton.DeploymentWithDefinitionsDto;
 import generated.se.sundsvall.operaton.EvaluateDecisionDto;
+import generated.se.sundsvall.operaton.EventSubscriptionDto;
 import generated.se.sundsvall.operaton.ExternalTaskDto;
 import generated.se.sundsvall.operaton.HistoricActivityInstanceDto;
 import generated.se.sundsvall.operaton.HistoricProcessInstanceDto;
@@ -78,6 +79,9 @@ public interface OperatonClient {
 
 	@GetMapping(path = "history/activity-instance", produces = APPLICATION_JSON_VALUE)
 	List<HistoricActivityInstanceDto> getHistoricActivities(@RequestParam("processInstanceId") String processInstanceId);
+
+	@GetMapping(path = "event-subscription", produces = APPLICATION_JSON_VALUE)
+	List<EventSubscriptionDto> getEventSubscriptions(@RequestParam("processInstanceId") String processInstanceId, @RequestParam("eventType") String eventType);
 
 	@GetMapping(path = "external-task", produces = APPLICATION_JSON_VALUE)
 	List<ExternalTaskDto> findExternalTasks(@RequestParam("processInstanceId") String processInstanceId, @RequestParam("noRetriesLeft") boolean noRetriesLeft);

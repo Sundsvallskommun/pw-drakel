@@ -28,8 +28,12 @@ reports the failure. How tasks are fetched and locked, and how workers retry, ra
    mvn spring-boot:run
    ```
 
-Unit tests run with `mvn test`. The local engine ignores the token, but the service fetches one before it deploys, so
-the token endpoint has to answer.
+The local engine ignores the token, but the service fetches one before it deploys, so the token endpoint has to
+answer.
+
+Unit tests run with `mvn test`. `mvn verify` also runs the integration tests under `src/integration-test`, which start
+an Operaton container through Testcontainers, so Docker must be running. They drive each process from its start event
+to its end through the errand event endpoint, with WireMock in place of care-management and financial-aid.
 
 ## Configuration
 
