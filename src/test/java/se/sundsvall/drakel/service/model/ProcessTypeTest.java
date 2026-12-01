@@ -21,8 +21,8 @@ class ProcessTypeTest {
 	/** Only the renewal prepares the income basis, so only it needs the SSBTEK window. */
 	@Test
 	void onlyTheRenewalReadsTheSsbtekWindow() {
-		assertThat(ProcessType.RENEWAL.isReadingSsbtekWindow()).isTrue();
-		assertThat(ProcessType.NEW_APPLICATION.isReadingSsbtekWindow()).isFalse();
-		assertThat(ProcessType.SUPPLEMENTARY_APPLICATION.isReadingSsbtekWindow()).isFalse();
+		assertThat(ProcessType.RENEWAL.needsSsbtekWindow()).isTrue();
+		assertThat(ProcessType.NEW_APPLICATION.needsSsbtekWindow()).isFalse();
+		assertThat(ProcessType.SUPPLEMENTARY_APPLICATION.needsSsbtekWindow()).isFalse();
 	}
 }

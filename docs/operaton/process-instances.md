@@ -22,13 +22,14 @@ After an `UPDATE` with subtype `ERRAND` or `DECISION`, every external task of th
 more attempt, so a caseworker who corrects the errand restarts a step that stood on an incident. A failure there is
 logged; the event still succeeds.
 
-A start is refused:
+An event is refused:
 
 |                                                 Cause                                                 |          Status           |
 |-------------------------------------------------------------------------------------------------------|---------------------------|
 | `processKey` is none of the three processes                                                           | 422, do not deliver again |
 | `applicant` or `applicationMonth` missing; for `rakel-ekonomiskt-bistand` also `fromDate` or `toDate` | 400                       |
 | `DECISION` without `decision`                                                                         | 400                       |
+| `SIGNAL` without `signalName`                                                                         | 400                       |
 
 A start that finds a running instance starts nothing, so the sender may deliver a start again. The start variables
 are those the models read, see [processes/](../processes/); an absent `coApplicant` is not set.

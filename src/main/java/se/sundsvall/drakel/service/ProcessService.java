@@ -45,22 +45,22 @@ public class ProcessService {
 
 	public void handleErrandEvent(final String municipalityId, final String namespace, final ErrandEvent errandEvent) {
 		if (errandEvent.getEventType() == ErrandEvent.EventType.DELETE) {
-			deleteProcess(errandEvent);
+			deleteProcessInstances(errandEvent);
 			return;
 		}
 
 		final var instances = operatonIntegration.findProcessInstances(errandEvent.getErrandId(), errandEvent.getProcessKey());
 		if (instances.isEmpty()) {
-			startProcess(municipalityId, namespace, errandEvent);
+			startProcessWhenAllowed(municipalityId, namespace, errandEvent);
 		} else {
 			correlateMessage(errandEvent);
-			if (errandEvent.getEventType() == ErrandEvent.EventType.UPDATE && givesStuckTasksANewAttempt(errandEvent.getEventSubType())) {
+			if (errandEvent.getEventType() == ErrandEvent.EventType.UPDATE && isCorrectionOrDecision(errandEvent.getEventSubType())) {
 				instances.forEach(instance -> retryStuckTasks(errandEvent, instance.getId()));
 			}
 		}
 	}
 
-	private static boolean givesStuckTasksANewAttempt(final String eventSubType) {
+	private static boolean isCorrectionOrDecision(final String eventSubType) {
 		return SUB_TYPE_ERRAND.equalsIgnoreCase(eventSubType) || SUB_TYPE_DECISION.equalsIgnoreCase(eventSubType);
 	}
 
@@ -77,7 +77,7 @@ public class ProcessService {
 		}
 	}
 
-	private void deleteProcess(final ErrandEvent errandEvent) {
+	private void deleteProcessInstances(final ErrandEvent errandEvent) {
 		operatonIntegration.findProcessInstances(errandEvent.getErrandId(), null)
 			.forEach(processInstance -> {
 				LOG.info("Deleting process instance {} of deleted errand {}", sanitizeForLogging(processInstance.getId()), sanitizeForLogging(errandEvent.getErrandId()));
@@ -85,7 +85,7 @@ public class ProcessService {
 			});
 	}
 
-	private void startProcess(final String municipalityId, final String namespace, final ErrandEvent errandEvent) {
+	private void startProcessWhenAllowed(final String municipalityId, final String namespace, final ErrandEvent errandEvent) {
 		if (!hasText(errandEvent.getProcessKey())) {
 			LOG.info("Errand {} carries no process key, so there is no process to start", sanitizeForLogging(errandEvent.getErrandId()));
 			return;
@@ -125,7 +125,7 @@ public class ProcessService {
 	 */
 	private static void requireStartVariables(final ProcessType processType, final Map<String, String> startVariables) {
 		final var required = new ArrayList<>(List.of(PROCESS_VARIABLE_APPLICANT, PROCESS_VARIABLE_APPLICATION_MONTH));
-		if (processType.isReadingSsbtekWindow()) {
+		if (processType.needsSsbtekWindow()) {
 			required.addAll(List.of(PROCESS_VARIABLE_FROM_DATE, PROCESS_VARIABLE_TO_DATE));
 		}
 		final var missing = required.stream().filter(name -> !hasText(startVariables.get(name))).toList();
@@ -135,35 +135,44 @@ public class ProcessService {
 	}
 
 	private void correlateMessage(final ErrandEvent errandEvent) {
-		final var subType = Optional.ofNullable(errandEvent.getEventSubType()).orElse("");
-		final String messageName;
-		final Map<String, String> processVariables;
+		final var messageName = toMessageName(errandEvent);
+		if (messageName.isEmpty()) {
+			return;
+		}
+
+		final var name = messageName.get();
+		operatonIntegration.correlateMessage(name, errandEvent.getErrandId(), toMessageVariables(errandEvent))
+			.ifPresentOrElse(
+				instanceId -> LOG.info("Correlated '{}' for errand {} to process instance {}", sanitizeForLogging(name), sanitizeForLogging(errandEvent.getErrandId()),
+					sanitizeForLogging(instanceId)),
+				() -> LOG.info("Message '{}' reached no running process of errand {}", sanitizeForLogging(name), sanitizeForLogging(errandEvent.getErrandId())));
+	}
+
+	private static Optional<String> toMessageName(final ErrandEvent errandEvent) {
+		final var subType = errandEvent.getEventSubType();
 		if (SUB_TYPE_DECISION.equalsIgnoreCase(subType)) {
+			return Optional.of(MESSAGE_PAYMENT_DECISION_RECEIVED);
+		}
+		if (SUB_TYPE_WITHDRAWN.equalsIgnoreCase(subType)) {
+			// The withdrawal reaches every instance of the errand, not only the first.
+			return Optional.of(MESSAGE_ERRAND_WITHDRAWN);
+		}
+		if (SUB_TYPE_SIGNAL.equalsIgnoreCase(subType)) {
+			if (!hasText(errandEvent.getSignalName())) {
+				throw Problem.valueOf(BAD_REQUEST, "A signal event must carry the signal name");
+			}
+			return Optional.of(errandEvent.getSignalName());
+		}
+		// Nothing in the models waits for any other change of the errand.
+		return Optional.empty();
+	}
+
+	private static Map<String, String> toMessageVariables(final ErrandEvent errandEvent) {
+		if (SUB_TYPE_DECISION.equalsIgnoreCase(errandEvent.getEventSubType())) {
 			final var decision = Optional.ofNullable(errandEvent.getDecision())
 				.orElseThrow(() -> Problem.valueOf(BAD_REQUEST, "A decision event must carry the decision"));
-			messageName = MESSAGE_PAYMENT_DECISION_RECEIVED;
-			processVariables = Map.of(PROCESS_VARIABLE_PAYMENT_DECISION, decision.name());
-		} else if (SUB_TYPE_WITHDRAWN.equalsIgnoreCase(subType)) {
-			messageName = MESSAGE_ERRAND_WITHDRAWN;
-			processVariables = Map.of();
-		} else if (SUB_TYPE_SIGNAL.equalsIgnoreCase(subType)) {
-			messageName = errandEvent.getSignalName();
-			processVariables = Map.of();
-		} else {
-			// Nothing in the models waits for any other change of the errand.
-			return;
+			return Map.of(PROCESS_VARIABLE_PAYMENT_DECISION, decision.name());
 		}
-
-		if (!hasText(messageName)) {
-			LOG.error("Event {} on errand {} is a signal without a name, so there is no message to correlate", sanitizeForLogging(errandEvent.getEventId()),
-				sanitizeForLogging(errandEvent.getErrandId()));
-			return;
-		}
-
-		operatonIntegration.correlateMessage(messageName, errandEvent.getErrandId(), processVariables)
-			.ifPresentOrElse(
-				instanceId -> LOG.info("Correlated '{}' for errand {} to process instance {}", sanitizeForLogging(messageName), sanitizeForLogging(errandEvent.getErrandId()),
-					sanitizeForLogging(instanceId)),
-				() -> LOG.info("Message '{}' reached no running process of errand {}", sanitizeForLogging(messageName), sanitizeForLogging(errandEvent.getErrandId())));
+		return Map.of();
 	}
 }

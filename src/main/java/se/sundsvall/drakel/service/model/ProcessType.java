@@ -29,7 +29,7 @@ public enum ProcessType {
 	}
 
 	/** Whether the process prepares the income basis, and so needs the SSBTEK window, fromDate and toDate, at start. */
-	public boolean isReadingSsbtekWindow() {
+	public boolean needsSsbtekWindow() {
 		return readsSsbtekWindow;
 	}
 }

@@ -215,11 +215,12 @@ class ProcessServiceTest {
 	}
 
 	@Test
-	void correlatesNothingForASignalWithoutAName() {
+	void refusesASignalEventWithoutTheSignalName() {
 		runningProcess();
 
-		processService.handleErrandEvent(MUNICIPALITY_ID, NAMESPACE, event(UPDATE, "SIGNAL"));
-
+		assertThatThrownBy(() -> processService.handleErrandEvent(MUNICIPALITY_ID, NAMESPACE, event(UPDATE, "SIGNAL")))
+			.isInstanceOfSatisfying(ThrowableProblem.class, problem -> assertThat(problem.getStatus()).isEqualTo(BAD_REQUEST))
+			.hasMessageContaining("A signal event must carry the signal name");
 		verify(operatonIntegrationMock, never()).correlateMessage(anyString(), anyString(), anyMap());
 	}
 
