@@ -1,6 +1,7 @@
 package se.sundsvall.drakel.integration.operaton;
 
 import generated.se.sundsvall.operaton.EvaluateDecisionDto;
+import generated.se.sundsvall.operaton.EventSubscriptionDto;
 import generated.se.sundsvall.operaton.ExecutionDto;
 import generated.se.sundsvall.operaton.ExternalTaskDto;
 import generated.se.sundsvall.operaton.MessageCorrelationResultWithVariableDto;
@@ -9,6 +10,7 @@ import generated.se.sundsvall.operaton.ProcessInstanceWithVariablesDto;
 import generated.se.sundsvall.operaton.RetriesDto;
 import java.util.List;
 import java.util.Map;
+import java.util.Objects;
 import java.util.Optional;
 import org.springframework.stereotype.Component;
 import se.sundsvall.dept44.exception.ClientProblem;
@@ -19,6 +21,7 @@ import se.sundsvall.drakel.integration.operaton.mapper.OperatonMapper;
 import static org.springframework.http.HttpStatus.BAD_GATEWAY;
 import static org.springframework.http.HttpStatus.BAD_REQUEST;
 import static org.springframework.http.HttpStatus.CONFLICT;
+import static se.sundsvall.drakel.Constants.MESSAGE_ERRAND_WITHDRAWN;
 import static se.sundsvall.drakel.Constants.TENANT_ID_DRAKEL;
 import static se.sundsvall.drakel.integration.operaton.mapper.OperatonMapper.toCorrelationMessageDto;
 import static se.sundsvall.drakel.integration.operaton.mapper.OperatonMapper.toStartProcessInstanceDto;
@@ -28,10 +31,39 @@ import static se.sundsvall.drakel.util.FailureDescription.toIncidentText;
 @Component
 public class OperatonIntegration {
 
-	private final OperatonClient operatonClient;
+	private static final String EVENT_TYPE_MESSAGE = "message";
 
-	OperatonIntegration(final OperatonClient operatonClient) {
+	private final OperatonClient operatonClient;
+	private final ProcessModelCache processModelCache;
+
+	OperatonIntegration(final OperatonClient operatonClient, final ProcessModelCache processModelCache) {
 		this.operatonClient = operatonClient;
+		this.processModelCache = processModelCache;
+	}
+
+	/** Empty for an instance that is no longer running, since the engine keeps no runtime row for one that ended. */
+	public Optional<ProcessInstanceDto> findProcessInstance(final String processInstanceId) {
+		return operatonClient.getProcessInstance(processInstanceId);
+	}
+
+	/**
+	 * The catch event the instance waits at for a message. Empty when it waits for none, which means it stands on a step
+	 * or a timer. The withdrawal listens wherever the instance stands, so it says nothing about where that is.
+	 */
+	public Optional<WaitState> findWaitState(final String processInstanceId, final String processDefinitionId) {
+		// Sorted because the engine answers in no defined order, and an unchanged wait state must report the same way twice.
+		return operatonClient.getEventSubscriptions(processInstanceId, EVENT_TYPE_MESSAGE).stream()
+			.filter(subscription -> !MESSAGE_ERRAND_WITHDRAWN.equals(subscription.getEventName()))
+			.map(EventSubscriptionDto::getActivityId)
+			.filter(Objects::nonNull)
+			.sorted()
+			.findFirst()
+			.map(activityId -> new WaitState(activityId, processModelCache.getActivityName(processDefinitionId, activityId)));
+	}
+
+	/** Null when the model gives the element no name. */
+	public String getActivityName(final String processDefinitionId, final String activityId) {
+		return processModelCache.getActivityName(processDefinitionId, activityId);
 	}
 
 	/** The running instances of the errand in tenant DRAKEL, of the given process or, without a key, of any. */

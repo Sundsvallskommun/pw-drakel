@@ -10,6 +10,7 @@ import generated.se.sundsvall.operaton.ExternalTaskDto;
 import generated.se.sundsvall.operaton.HistoricActivityInstanceDto;
 import generated.se.sundsvall.operaton.HistoricProcessInstanceDto;
 import generated.se.sundsvall.operaton.MessageCorrelationResultWithVariableDto;
+import generated.se.sundsvall.operaton.ProcessDefinitionDiagramDto;
 import generated.se.sundsvall.operaton.ProcessInstanceDto;
 import generated.se.sundsvall.operaton.ProcessInstanceWithVariablesDto;
 import generated.se.sundsvall.operaton.RetriesDto;
@@ -66,6 +67,10 @@ public interface OperatonClient {
 	@GetMapping(path = "deployment", produces = APPLICATION_JSON_VALUE)
 	List<DeploymentDto> getDeployments(@RequestParam("source") String source, @RequestParam("nameLike") String nameLike, @RequestParam("tenantIdIn") String tenantIdIn);
 
+	/** Empty for an instance that is no longer running, which is what dismiss404 turns the 404 into. */
+	@GetMapping(path = "process-instance/{id}", produces = APPLICATION_JSON_VALUE)
+	Optional<ProcessInstanceDto> getProcessInstance(@PathVariable String id);
+
 	@GetMapping(path = "process-instance", produces = APPLICATION_JSON_VALUE)
 	List<ProcessInstanceDto> findProcessInstances(
 		@RequestParam("businessKey") String businessKey,
@@ -83,6 +88,9 @@ public interface OperatonClient {
 
 	@GetMapping(path = "event-subscription", produces = APPLICATION_JSON_VALUE)
 	List<EventSubscriptionDto> getEventSubscriptions(@RequestParam("processInstanceId") String processInstanceId, @RequestParam("eventType") String eventType);
+
+	@GetMapping(path = "process-definition/{id}/xml", produces = APPLICATION_JSON_VALUE)
+	ProcessDefinitionDiagramDto getProcessDefinitionXml(@PathVariable String id);
 
 	@GetMapping(path = "external-task", produces = APPLICATION_JSON_VALUE)
 	List<ExternalTaskDto> findExternalTasks(@RequestParam("processInstanceId") String processInstanceId, @RequestParam("noRetriesLeft") boolean noRetriesLeft);

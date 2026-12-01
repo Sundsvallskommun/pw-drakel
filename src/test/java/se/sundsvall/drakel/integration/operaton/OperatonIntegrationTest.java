@@ -2,6 +2,7 @@ package se.sundsvall.drakel.integration.operaton;
 
 import generated.se.sundsvall.operaton.CorrelationMessageDto;
 import generated.se.sundsvall.operaton.EvaluateDecisionDto;
+import generated.se.sundsvall.operaton.EventSubscriptionDto;
 import generated.se.sundsvall.operaton.ExecutionDto;
 import generated.se.sundsvall.operaton.ExternalTaskDto;
 import generated.se.sundsvall.operaton.MessageCorrelationResultWithVariableDto;
@@ -34,6 +35,7 @@ import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.doThrow;
 import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
 import static org.springframework.http.HttpStatus.BAD_GATEWAY;
 import static org.springframework.http.HttpStatus.BAD_REQUEST;
@@ -46,9 +48,13 @@ class OperatonIntegrationTest {
 	private static final String DECISION_KEY = "Decision_inkomstRalista";
 	private static final String ERRAND_ID = "3ddab9bd-2913-479c-bcba-2bdedc372d0b";
 	private static final String PROCESS_KEY = "rakel-ekonomiskt-bistand";
+	private static final String DEFINITION_ID = "rakel-ekonomiskt-bistand-nyansokan:1:3c3755ad-b1a7-11f1-af7f-7aca4f79b75a";
 
 	@Mock
 	private OperatonClient operatonClientMock;
+
+	@Mock
+	private ProcessModelCache processModelCacheMock;
 
 	@Captor
 	private ArgumentCaptor<EvaluateDecisionDto> requestCaptor;
@@ -264,5 +270,88 @@ class OperatonIntegrationTest {
 
 		assertThatThrownBy(() -> operatonIntegration.retryStuckExternalTasks("instance-id"))
 			.isInstanceOfSatisfying(ThrowableProblem.class, problem -> assertThat(problem.getStatus()).isEqualTo(BAD_GATEWAY));
+	}
+
+	@Test
+	void findProcessInstanceAnswersTheRunningInstance() {
+		final var instance = new ProcessInstanceDto().id("instance-id");
+		when(operatonClientMock.getProcessInstance("instance-id")).thenReturn(Optional.of(instance));
+
+		assertThat(operatonIntegration.findProcessInstance("instance-id")).contains(instance);
+	}
+
+	/** dismiss404 on the client, so an instance that ended comes back as an empty answer rather than as a failure. */
+	@Test
+	void findProcessInstanceIsEmptyForAnInstanceThatEnded() {
+		when(operatonClientMock.getProcessInstance("instance-id")).thenReturn(Optional.empty());
+
+		assertThat(operatonIntegration.findProcessInstance("instance-id")).isEmpty();
+	}
+
+	@Test
+	void findWaitStateNamesTheCatchEventTheInstanceWaitsAt() {
+		when(operatonClientMock.getEventSubscriptions("instance-id", "message"))
+			.thenReturn(List.of(subscription("handlaggare_decision", "PaymentDecisionReceived")));
+		when(processModelCacheMock.getActivityName(DEFINITION_ID, "handlaggare_decision")).thenReturn("Handläggarbeslut");
+
+		assertThat(operatonIntegration.findWaitState("instance-id", DEFINITION_ID)).contains(new WaitState("handlaggare_decision", "Handläggarbeslut"));
+	}
+
+	/**
+	 * The withdrawal listens wherever the instance stands, so it must not decide where that is, whatever its id sorts as.
+	 */
+	@Test
+	void findWaitStateLeavesTheWithdrawalOut() {
+		when(operatonClientMock.getEventSubscriptions("instance-id", "message"))
+			.thenReturn(List.of(subscription("aterkallad", "ErrandWithdrawn"), subscription("handlaggare_decision", "PaymentDecisionReceived")));
+		when(processModelCacheMock.getActivityName(DEFINITION_ID, "handlaggare_decision")).thenReturn("Handläggarbeslut");
+
+		assertThat(operatonIntegration.findWaitState("instance-id", DEFINITION_ID)).contains(new WaitState("handlaggare_decision", "Handläggarbeslut"));
+	}
+
+	/** While a step runs only the withdrawal listens, and an instance on a step waits for no message. */
+	@Test
+	void findWaitStateIsEmptyWhenOnlyTheWithdrawalListens() {
+		when(operatonClientMock.getEventSubscriptions("instance-id", "message")).thenReturn(List.of(subscription("start_aterkallad", "ErrandWithdrawn")));
+
+		assertThat(operatonIntegration.findWaitState("instance-id", DEFINITION_ID)).isEmpty();
+		verifyNoInteractions(processModelCacheMock);
+	}
+
+	@Test
+	void findWaitStateIsEmptyForAnInstanceWaitingForNoMessage() {
+		when(operatonClientMock.getEventSubscriptions("instance-id", "message")).thenReturn(List.of());
+
+		assertThat(operatonIntegration.findWaitState("instance-id", DEFINITION_ID)).isEmpty();
+		verifyNoInteractions(processModelCacheMock);
+	}
+
+	@Test
+	void findWaitStateLeavesOutASubscriptionWithoutAnActivityId() {
+		when(operatonClientMock.getEventSubscriptions("instance-id", "message"))
+			.thenReturn(List.of(subscription(null, "PaymentDecisionReceived")));
+
+		assertThat(operatonIntegration.findWaitState("instance-id", DEFINITION_ID)).isEmpty();
+	}
+
+	/** The engine answers in no defined order, so an unchanged wait state would otherwise report a different event. */
+	@Test
+	void findWaitStateReportsTheSameEventWhateverOrderTheEngineAnswersIn() {
+		final var subscriptions = List.of(subscription("await_b", "B"), subscription("await_a", "A"));
+		when(operatonClientMock.getEventSubscriptions("instance-id", "message")).thenReturn(subscriptions, subscriptions.reversed());
+
+		assertThat(operatonIntegration.findWaitState("instance-id", DEFINITION_ID)).contains(new WaitState("await_a", null));
+		assertThat(operatonIntegration.findWaitState("instance-id", DEFINITION_ID)).contains(new WaitState("await_a", null));
+	}
+
+	@Test
+	void getActivityNameReadsTheModel() {
+		when(processModelCacheMock.getActivityName(DEFINITION_ID, "close_errand")).thenReturn("Avsluta ärende");
+
+		assertThat(operatonIntegration.getActivityName(DEFINITION_ID, "close_errand")).isEqualTo("Avsluta ärende");
+	}
+
+	private static EventSubscriptionDto subscription(final String activityId, final String eventName) {
+		return new EventSubscriptionDto().activityId(activityId).eventName(eventName).eventType("message");
 	}
 }
