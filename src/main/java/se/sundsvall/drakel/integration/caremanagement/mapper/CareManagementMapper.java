@@ -65,8 +65,7 @@ public final class CareManagementMapper {
 
 	/**
 	 * Only the fields that identify the errand and household; the caller sets the income fields. Without a co-applicant
-	 * none
-	 * is sent, not a blank one.
+	 * none is sent, not a blank one.
 	 */
 	public static CalculationRequest toCalculationRequest(final String errandId, final YearMonth applicationMonth, final String applicant, final String coApplicant) {
 		final var calculationRequest = new CalculationRequest()

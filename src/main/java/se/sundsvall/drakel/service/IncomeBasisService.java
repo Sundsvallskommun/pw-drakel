@@ -63,10 +63,11 @@ public class IncomeBasisService {
 	}
 
 	/**
-	 * A read that fails is thrown to be retried; only on the last attempt is it prepared as a read failure, so a short
-	 * outage does not stop the rules. Any failure while reading counts as a read failure on the last attempt.
+	 * Reads the household's SSBTEK basis, runs the income rules and prepares the calculation. A call that fails is thrown
+	 * to be retried and only on the last attempt prepared as a read failure; an agency that answers with an error is
+	 * prepared as a read failure at once.
 	 *
-	 * @return true when SSBTEK could not be read and the calculation was prepared as a read failure
+	 * @return true when prepared as a read failure
 	 */
 	public boolean prepareIncomeBasis(final String municipalityId, final String namespace, final String errandId, final String applicant, final String coApplicant,
 		final YearMonth applicationMonth, final String fromDate, final String toDate, final boolean lastAttempt) {
@@ -128,18 +129,18 @@ public class IncomeBasisService {
 	 * A child's incomes go through the same rules as the adults'. care-management transfers them on the applicant's column.
 	 */
 	private List<ChildBasis> readChildBases(final String municipalityId, final HouseholdIdentifiers household, final String fromDate, final String toDate) {
-		return findReadableChildren(household)
+		return streamReadableChildren(household)
 			.map(child -> new ChildBasis(child.getPartyId(), financialAidIntegration.getFinancialAidBasis(municipalityId, child.getPersonId(), fromDate, toDate)))
 			.toList();
 	}
 
-	private static Stream<HouseholdChild> findReadableChildren(final HouseholdIdentifiers household) {
-		return streamNamedChildren(household)
+	private static Stream<HouseholdChild> streamReadableChildren(final HouseholdIdentifiers household) {
+		return streamChildrenWithPartyId(household)
 			.filter(child -> hasText(child.getPersonId()));
 	}
 
-	// A child without a party id cannot be placed in the calculation and is left out.
-	private static Stream<HouseholdChild> streamNamedChildren(final HouseholdIdentifiers household) {
+	// A child without a party id cannot be placed in the calculation.
+	private static Stream<HouseholdChild> streamChildrenWithPartyId(final HouseholdIdentifiers household) {
 		return ofNullable(household.getChildren()).orElseGet(List::of).stream()
 			.filter(child -> hasText(child.getPartyId()));
 	}
@@ -164,7 +165,8 @@ public class IncomeBasisService {
 
 		final var result = incomeRulesEvaluator.evaluate(collectIncomes(basis), collectAnswers(basis), applicationMonth);
 		final var unhandled = collectUnhandledIncomes(result, household);
-		final var changeWarnings = toChangeWarningTexts(result, readStudiehjalpWarnings(municipalityId, household, applicationMonth));
+		final var studiehjalpWarnings = readStudiehjalpWarnings(municipalityId, household, applicationMonth);
+		final var changeWarnings = toChangeWarningTexts(result, studiehjalpWarnings);
 
 		careManagementIntegration.prepareCalculation(municipalityId, namespace, toCalculationRequest(errandId, applicationMonth, applicant, coApplicant)
 			.classifiedIncomes(jsonMapper.writeValueAsString(result.classified()))
@@ -236,7 +238,7 @@ public class IncomeBasisService {
 
 	/** A child care-management names without a personal number has not been read, and the caseworker must know it. */
 	private static long countUnreadableChildren(final HouseholdIdentifiers household) {
-		return streamNamedChildren(household)
+		return streamChildrenWithPartyId(household)
 			.filter(child -> !hasText(child.getPersonId()))
 			.count();
 	}
@@ -249,7 +251,7 @@ public class IncomeBasisService {
 		if (!StudiehjalpSeptemberRule.appliesTo(applicationMonth)) {
 			return List.of();
 		}
-		return concat(Stream.of(household.getApplicantPersonId()), findReadableChildren(household).map(HouseholdChild::getPersonId))
+		return concat(Stream.of(household.getApplicantPersonId()), streamReadableChildren(household).map(HouseholdChild::getPersonId))
 			.map(personalNumber -> readStudiehjalpWarning(municipalityId, personalNumber, applicationMonth))
 			.flatMap(Optional::stream)
 			.distinct()
