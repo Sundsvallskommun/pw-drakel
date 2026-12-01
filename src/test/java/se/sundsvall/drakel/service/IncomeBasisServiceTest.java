@@ -11,6 +11,8 @@ import java.util.Map;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.NullAndEmptySource;
 import org.mockito.ArgumentCaptor;
 import org.mockito.Captor;
 import org.mockito.Mock;
@@ -35,6 +37,7 @@ import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.verifyNoInteractions;
+import static org.mockito.Mockito.verifyNoMoreInteractions;
 import static org.mockito.Mockito.when;
 
 @ExtendWith(MockitoExtension.class)
@@ -149,6 +152,20 @@ class IncomeBasisServiceTest {
 		assertThat(dayCheckBasis.getAllDaysConsumed()).isFalse();
 	}
 
+	/** A household without a co-applicant has nobody to read SSBTEK for in that column. */
+	@ParameterizedTest
+	@NullAndEmptySource
+	void readsNoBasisForACoApplicantTheHouseholdDoesNotHave(final String coApplicantPnr) {
+		mockHousehold(APPLICANT_PNR, coApplicantPnr);
+		mockBasisInJune(APPLICANT_PNR, createBasis());
+		mockNoRulesFiring();
+
+		prepareJune(false);
+
+		verify(financialAidIntegrationMock).getFinancialAidBasis(MUNICIPALITY_ID, APPLICANT_PNR, "2026-04-01", "2026-06-30");
+		verifyNoMoreInteractions(financialAidIntegrationMock);
+	}
+
 	@Test
 	void sendsTheApplicantsEconomicDecisionPeriods() {
 		mockHousehold(APPLICANT_PNR, null);
@@ -224,7 +241,6 @@ class IncomeBasisServiceTest {
 	void readsTheWiderWindowForTheSeasonalStudiehjalpRuleInOctober() {
 		mockHousehold(APPLICANT_PNR, null);
 		when(financialAidIntegrationMock.getFinancialAidBasis(MUNICIPALITY_ID, APPLICANT_PNR, "2026-08-01", "2026-10-31")).thenReturn(createBasis());
-		when(financialAidIntegrationMock.getFinancialAidBasis(MUNICIPALITY_ID, null, "2026-08-01", "2026-10-31")).thenReturn(Map.of());
 		when(financialAidIntegrationMock.getFinancialAidBasis(MUNICIPALITY_ID, APPLICANT_PNR, "2026-06-01", "2026-10-31")).thenReturn(createBasis());
 		mockNoRulesFiring();
 
@@ -251,7 +267,6 @@ class IncomeBasisServiceTest {
 	void preparesAnywayWhenTheSeasonalReadFails() {
 		mockHousehold(APPLICANT_PNR, null);
 		when(financialAidIntegrationMock.getFinancialAidBasis(MUNICIPALITY_ID, APPLICANT_PNR, "2026-08-01", "2026-10-31")).thenReturn(createBasis());
-		when(financialAidIntegrationMock.getFinancialAidBasis(MUNICIPALITY_ID, null, "2026-08-01", "2026-10-31")).thenReturn(Map.of());
 		when(financialAidIntegrationMock.getFinancialAidBasis(MUNICIPALITY_ID, APPLICANT_PNR, "2026-06-01", "2026-10-31")).thenThrow(new IllegalStateException("wider read down"));
 		mockNoRulesFiring();
 
@@ -300,7 +315,6 @@ class IncomeBasisServiceTest {
 	void tagsAChildsIncomesWithTheChildsPartyId() {
 		mockHousehold(APPLICANT_PNR, null, new HouseholdChild().partyId("child-1").personId(CHILD_PNR));
 		mockBasisInJune(APPLICANT_PNR, createBasis());
-		mockBasisInJune(null, Map.of());
 		mockBasisInJune(CHILD_PNR, createChildPension());
 		mockNoRulesFiring();
 
@@ -318,7 +332,6 @@ class IncomeBasisServiceTest {
 	void reportsAChildWithoutAPersonalNumberAsUnread() {
 		mockHousehold(APPLICANT_PNR, null, new HouseholdChild().partyId("child-2"));
 		mockBasisInJune(APPLICANT_PNR, createBasis());
-		mockBasisInJune(null, Map.of());
 		mockNoRulesFiring();
 
 		prepareJune(false);
@@ -331,7 +344,6 @@ class IncomeBasisServiceTest {
 	void leavesOutAChildWithoutAPartyId() {
 		mockHousehold(APPLICANT_PNR, null, new HouseholdChild().personId("201202020004"));
 		mockBasisInJune(APPLICANT_PNR, createBasis());
-		mockBasisInJune(null, Map.of());
 		mockNoRulesFiring();
 
 		prepareJune(false);
@@ -344,7 +356,6 @@ class IncomeBasisServiceTest {
 	void reportsAReadFailureWhenAChildsAgencyCouldNotAnswer() {
 		mockHousehold(APPLICANT_PNR, null, new HouseholdChild().partyId("child-1").personId(CHILD_PNR));
 		mockBasisInJune(APPLICANT_PNR, createBasis());
-		mockBasisInJune(null, Map.of());
 		mockBasisInJune(CHILD_PNR, createAgencyError());
 
 		assertThat(prepareJune(false)).isTrue();

@@ -111,8 +111,17 @@ public class IncomeBasisService {
 	private HouseholdBasis readHouseholdBasis(final String municipalityId, final HouseholdIdentifiers household, final String fromDate, final String toDate) {
 		return new HouseholdBasis(
 			financialAidIntegration.getFinancialAidBasis(municipalityId, household.getApplicantPersonId(), fromDate, toDate),
-			financialAidIntegration.getFinancialAidBasis(municipalityId, household.getCoApplicantPersonId(), fromDate, toDate),
+			readCoApplicantBasis(municipalityId, household, fromDate, toDate),
 			readChildBases(municipalityId, household, fromDate, toDate));
+	}
+
+	/** A household without a co-applicant has an empty basis for one, so the rules find no incomes and no answers. */
+	private Map<String, Map<String, Object>> readCoApplicantBasis(final String municipalityId, final HouseholdIdentifiers household, final String fromDate,
+		final String toDate) {
+		if (!hasText(household.getCoApplicantPersonId())) {
+			return Map.of();
+		}
+		return financialAidIntegration.getFinancialAidBasis(municipalityId, household.getCoApplicantPersonId(), fromDate, toDate);
 	}
 
 	/**
