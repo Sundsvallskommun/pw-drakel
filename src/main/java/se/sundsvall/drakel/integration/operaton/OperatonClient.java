@@ -45,6 +45,7 @@ public interface OperatonClient {
 	@PostMapping(path = "decision-definition/key/{key}/tenant-id/{tenantId}/evaluate", produces = APPLICATION_JSON_VALUE, consumes = APPLICATION_JSON_VALUE)
 	Optional<List<Map<String, VariableValueDto>>> evaluateDecision(@PathVariable String key, @PathVariable String tenantId, EvaluateDecisionDto evaluateDecisionDto);
 
+	// Parameters missing from the path are sent as multipart form fields by Spring Cloud OpenFeign.
 	@PostMapping(path = "deployment/create", produces = APPLICATION_JSON_VALUE, consumes = MULTIPART_FORM_DATA_VALUE)
 	DeploymentWithDefinitionsDto deploy(
 		@PathVariable("tenant-id") String tenantId,

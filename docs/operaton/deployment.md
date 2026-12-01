@@ -81,6 +81,7 @@ How it authenticates is in [authentication.md](authentication.md).
 - `src/main/java/se/sundsvall/drakel/integration/operaton/deployment/TenantAwareAutoDeployment.java`
 - `src/main/java/se/sundsvall/drakel/integration/operaton/OperatonClient.java`
 - `src/main/java/se/sundsvall/drakel/integration/operaton/OperatonIntegration.java`
+- `src/main/java/se/sundsvall/drakel/integration/operaton/mapper/OperatonMapper.java`
 - `process-engine.deployment`, `integration.operaton` and the `operaton` circuit breaker in `application.yaml`. What
   each key means is in the root README.
 

@@ -7,10 +7,6 @@ import generated.se.sundsvall.operaton.MessageCorrelationResultWithVariableDto;
 import generated.se.sundsvall.operaton.ProcessInstanceDto;
 import generated.se.sundsvall.operaton.ProcessInstanceWithVariablesDto;
 import generated.se.sundsvall.operaton.RetriesDto;
-import generated.se.sundsvall.operaton.VariableValueDto;
-import java.math.BigDecimal;
-import java.util.HashMap;
-import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
@@ -18,6 +14,7 @@ import org.springframework.stereotype.Component;
 import se.sundsvall.dept44.exception.ClientProblem;
 import se.sundsvall.dept44.problem.Problem;
 import se.sundsvall.drakel.exception.NonRetryableException;
+import se.sundsvall.drakel.integration.operaton.mapper.OperatonMapper;
 
 import static org.springframework.http.HttpStatus.BAD_GATEWAY;
 import static org.springframework.http.HttpStatus.BAD_REQUEST;
@@ -25,6 +22,7 @@ import static org.springframework.http.HttpStatus.CONFLICT;
 import static se.sundsvall.drakel.Constants.TENANT_ID_DRAKEL;
 import static se.sundsvall.drakel.integration.operaton.mapper.OperatonMapper.toCorrelationMessageDto;
 import static se.sundsvall.drakel.integration.operaton.mapper.OperatonMapper.toStartProcessInstanceDto;
+import static se.sundsvall.drakel.integration.operaton.mapper.OperatonMapper.toVariableValues;
 import static se.sundsvall.drakel.util.FailureDescription.toIncidentText;
 
 @Component
@@ -55,14 +53,15 @@ public class OperatonIntegration {
 	}
 
 	/**
-	 * Returns the instance the message reached. The engine refuses a message no step waits for; that is a conflict the
+	 * Returns the first instance the message reached. The engine refuses a message no step waits for; that is a conflict
+	 * the
 	 * sender can retry, since a step that runs now may wait for the message once it is done.
 	 */
 	public Optional<String> correlateMessage(final String messageName, final String errandId, final Map<String, String> processVariables) {
 		try {
 			return operatonClient.correlateMessage(toCorrelationMessageDto(messageName, errandId, processVariables)).stream()
 				.findFirst()
-				.map(OperatonIntegration::toProcessInstanceId);
+				.flatMap(OperatonIntegration::toProcessInstanceId);
 		} catch (final ClientProblem e) {
 			if (BAD_REQUEST.equals(e.getStatus())) {
 				throw Problem.valueOf(CONFLICT, "No step of the process of errand '%s' waits for message '%s'".formatted(errandId, messageName));
@@ -91,12 +90,10 @@ public class OperatonIntegration {
 	}
 
 	/** An intermediate catch event answers with the execution, a message start event with the instance. */
-	private static String toProcessInstanceId(final MessageCorrelationResultWithVariableDto result) {
+	private static Optional<String> toProcessInstanceId(final MessageCorrelationResultWithVariableDto result) {
 		return Optional.ofNullable(result.getExecution())
 			.map(ExecutionDto::getProcessInstanceId)
-			.orElseGet(() -> Optional.ofNullable(result.getProcessInstance())
-				.map(ProcessInstanceDto::getId)
-				.orElse(null));
+			.or(() -> Optional.ofNullable(result.getProcessInstance()).map(ProcessInstanceDto::getId));
 	}
 
 	/** The engine refusing a request this service built is this service's fault toward the engine, not the sender's. */
@@ -117,39 +114,11 @@ public class OperatonIntegration {
 			return operatonClient.evaluateDecision(decisionKey, TENANT_ID_DRAKEL, request)
 				.orElseThrow(() -> new NonRetryableException("Decision '%s' is not published in tenant %s".formatted(decisionKey, TENANT_ID_DRAKEL)))
 				.stream()
-				.map(OperatonIntegration::toValues)
+				.map(OperatonMapper::toValues)
 				.toList();
 		} catch (final ClientProblem e) {
 			throw new NonRetryableException("Operaton refused to evaluate decision '%s': %s".formatted(decisionKey, toIncidentText(e)), e);
 		}
 	}
 
-	// The REST API reads an untyped number as an integer or a double depending on its digits, so every input is typed.
-	private static Map<String, VariableValueDto> toVariableValues(final Map<String, Object> inputs) {
-		final var variableValues = new HashMap<String, VariableValueDto>();
-		inputs.forEach((name, value) -> variableValues.put(name, toVariableValue(name, value)));
-		return variableValues;
-	}
-
-	private static VariableValueDto toVariableValue(final String name, final Object value) {
-		if (value == null) {
-			return new VariableValueDto().type("Null");
-		}
-		if (value instanceof final String text) {
-			return new VariableValueDto().type("String").value(text);
-		}
-		if (value instanceof final Boolean flag) {
-			return new VariableValueDto().type("Boolean").value(flag);
-		}
-		if (value instanceof final BigDecimal amount) {
-			return new VariableValueDto().type("Double").value(amount.doubleValue());
-		}
-		throw new IllegalArgumentException("Decision input '%s' has a type the engine is not sent: %s".formatted(name, value.getClass().getName()));
-	}
-
-	private static Map<String, Object> toValues(final Map<String, VariableValueDto> row) {
-		final var values = new LinkedHashMap<String, Object>();
-		row.forEach((name, variableValue) -> values.put(name, variableValue.getValue()));
-		return values;
-	}
 }

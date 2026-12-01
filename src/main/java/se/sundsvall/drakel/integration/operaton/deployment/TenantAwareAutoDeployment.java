@@ -19,7 +19,7 @@ import static se.sundsvall.dept44.util.ResourceUtils.requireNotBlank;
 
 /**
  * Deploys every process resource matched by the configured patterns to the tenant that owns it, at startup. Each folder
- * under {@code processmodels/} has a pattern of its own, so adding a schema to one of them is enough to have it
+ * under {@code processmodels/} has a pattern of its own, so adding a model to one of them is enough to have it
  * deployed.
  */
 @Configuration
