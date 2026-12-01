@@ -60,6 +60,7 @@ class PrepareIncomeBasisWorkerTest {
 	void writesNothingButTheSsbtekErrorFlagToTheProcess() {
 		VARIABLES.forEach((name, value) -> when(externalTaskMock.getVariable(name)).thenReturn(value));
 		when(externalTaskMock.getVariable("coApplicant")).thenReturn("co-party-id");
+		when(failureHandlerMock.isLastAttempt(externalTaskMock)).thenReturn(false);
 		when(incomeBasisServiceMock.prepareIncomeBasis("2281", "FINANCIAL_ASSISTANCE", "errand-id", "party-id", "co-party-id", YearMonth.of(2026, 6),
 			"2026-04-01", "2026-06-30", false)).thenReturn(true);
 

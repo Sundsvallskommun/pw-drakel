@@ -30,7 +30,6 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.eq;
-import static org.mockito.Mockito.lenient;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.verifyNoInteractions;
@@ -79,7 +78,7 @@ class IncomeBasisServiceTest {
 	}
 
 	private void basisInJune(final String personalNumber, final Map<String, Map<String, Object>> basis) {
-		lenient().when(financialAidIntegrationMock.getFinancialAidBasis(MUNICIPALITY_ID, personalNumber, "2026-04-01", "2026-06-30")).thenReturn(basis);
+		when(financialAidIntegrationMock.getFinancialAidBasis(MUNICIPALITY_ID, personalNumber, "2026-04-01", "2026-06-30")).thenReturn(basis);
 	}
 
 	private void noRulesFire() {
@@ -229,8 +228,9 @@ class IncomeBasisServiceTest {
 	@Test
 	void readsTheWiderWindowForTheSeasonalStudiehjalpRuleInOctober() {
 		household(APPLICANT_PNR, null);
-		lenient().when(financialAidIntegrationMock.getFinancialAidBasis(MUNICIPALITY_ID, APPLICANT_PNR, "2026-08-01", "2026-10-31")).thenReturn(basis());
-		lenient().when(financialAidIntegrationMock.getFinancialAidBasis(MUNICIPALITY_ID, APPLICANT_PNR, "2026-06-01", "2026-10-31")).thenReturn(basis());
+		when(financialAidIntegrationMock.getFinancialAidBasis(MUNICIPALITY_ID, APPLICANT_PNR, "2026-08-01", "2026-10-31")).thenReturn(basis());
+		when(financialAidIntegrationMock.getFinancialAidBasis(MUNICIPALITY_ID, null, "2026-08-01", "2026-10-31")).thenReturn(Map.of());
+		when(financialAidIntegrationMock.getFinancialAidBasis(MUNICIPALITY_ID, APPLICANT_PNR, "2026-06-01", "2026-10-31")).thenReturn(basis());
 		noRulesFire();
 
 		prepareOctober();
@@ -255,8 +255,9 @@ class IncomeBasisServiceTest {
 	@Test
 	void preparesAnywayWhenTheSeasonalReadFails() {
 		household(APPLICANT_PNR, null);
-		lenient().when(financialAidIntegrationMock.getFinancialAidBasis(MUNICIPALITY_ID, APPLICANT_PNR, "2026-08-01", "2026-10-31")).thenReturn(basis());
-		lenient().when(financialAidIntegrationMock.getFinancialAidBasis(MUNICIPALITY_ID, APPLICANT_PNR, "2026-06-01", "2026-10-31")).thenThrow(new IllegalStateException("wider read down"));
+		when(financialAidIntegrationMock.getFinancialAidBasis(MUNICIPALITY_ID, APPLICANT_PNR, "2026-08-01", "2026-10-31")).thenReturn(basis());
+		when(financialAidIntegrationMock.getFinancialAidBasis(MUNICIPALITY_ID, null, "2026-08-01", "2026-10-31")).thenReturn(Map.of());
+		when(financialAidIntegrationMock.getFinancialAidBasis(MUNICIPALITY_ID, APPLICANT_PNR, "2026-06-01", "2026-10-31")).thenThrow(new IllegalStateException("wider read down"));
 		noRulesFire();
 
 		assertThat(prepareOctober()).isFalse();
@@ -310,6 +311,7 @@ class IncomeBasisServiceTest {
 			new HouseholdChild().partyId("child-2"),
 			new HouseholdChild().personId("201202020004"));
 		basisInJune(APPLICANT_PNR, basis());
+		basisInJune(null, Map.of());
 		basisInJune(CHILD_PNR, childPension());
 		noRulesFire();
 
@@ -330,6 +332,7 @@ class IncomeBasisServiceTest {
 	void reportsAReadFailureWhenAChildsAgencyCouldNotAnswer() {
 		household(APPLICANT_PNR, null, new HouseholdChild().partyId("child-1").personId(CHILD_PNR));
 		basisInJune(APPLICANT_PNR, basis());
+		basisInJune(null, Map.of());
 		basisInJune(CHILD_PNR, agencyError());
 
 		assertThat(prepareJune(false)).isTrue();
@@ -341,7 +344,7 @@ class IncomeBasisServiceTest {
 	@Test
 	void readsTheWiderStudiehjalpWindowForEachChildInOctober() {
 		household(APPLICANT_PNR, null, new HouseholdChild().partyId("child-1").personId(CHILD_PNR));
-		lenient().when(financialAidIntegrationMock.getFinancialAidBasis(eq(MUNICIPALITY_ID), any(), any(), any())).thenReturn(basis());
+		when(financialAidIntegrationMock.getFinancialAidBasis(eq(MUNICIPALITY_ID), any(), any(), any())).thenReturn(basis());
 		noRulesFire();
 
 		prepareOctober();
