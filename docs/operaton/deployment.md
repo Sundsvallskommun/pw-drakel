@@ -29,6 +29,11 @@ runs workers against models it could not deploy.
 
 `process-engine.deployment.autoDeployEnabled: false` deploys nothing. The junit profile sets it.
 
+The models are the three in `src/main/resources/processmodels/`, one per process in [processes/](../processes/).
+They have the same keys as the definitions deployed without a tenant in the Drakel engine today. care-management
+starts by key without a tenant, which works only while a key exists in one tenant, so those definitions must be gone
+before the first deployment there, see [todo-deploy.md](../todo-deploy.md).
+
 ## DMN, from the modeler
 
 The decision tables are not deployed from this repository. The business edits them in the modeler, which publishes

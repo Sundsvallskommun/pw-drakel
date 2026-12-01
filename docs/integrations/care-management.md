@@ -13,6 +13,8 @@ behalf. The process reaches it through this service's workers.
 | `CreateErrandNotificationWorker` | `CreateErrandNotificationTask` | Notifies the errand's caseworker                                           | –                                                             |
 | `PrepareIncomeBasisWorker`       | `PrepareIncomeBasisTask`       | Reads the household, and posts the income basis to the calculation prepare | `ssbtekError`                                                 |
 
+The steps that run them are listed per process in [processes/](../processes/).
+
 The workers go through `ErrandService`, `FinancialAssistanceService` or `IncomeBasisService`, which go through
 `CareManagementIntegration`.
 

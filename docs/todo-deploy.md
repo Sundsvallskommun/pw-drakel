@@ -1,5 +1,18 @@
 # To do: deployment
 
+## Remove the process definitions without a tenant before the first deployment
+
+The Drakel engine holds `rakel-ekonomiskt-bistand`, `rakel-ekonomiskt-bistand-nyansokan` and
+`rakel-ekonomiskt-bistand-tillaggsansokan` deployed without a tenant, with api-service-operaton's topics. This service
+deploys the same keys under `DRAKEL` at startup. care-management starts the processes by key without a tenant, which
+fails once a key exists in two tenants.
+
+Delete the definitions without a tenant from the Drakel engine before this service first starts there. The engine refuses
+to delete a definition with running instances unless the delete cascades, which deletes the instances too, so
+finish or cancel them first.
+
+Done when each of the three keys exists in tenant `DRAKEL` only.
+
 ## Publish the income decisions under tenant DRAKEL
 
 `PrepareIncomeBasisTask` evaluates `Decision_inkomstRalista`, `Decision_inkomstTroskel` and
