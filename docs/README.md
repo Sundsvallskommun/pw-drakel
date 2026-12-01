@@ -28,5 +28,6 @@ Getting started and configuration are in the [root README](../README.md). Change
 | [adr/0005-oauth2-to-the-engine.md](adr/0005-oauth2-to-the-engine.md)                                           | OAuth2 client credentials to the engine, on its internal host in Drakel                                       |
 | [adr/0006-errand-events-from-care-management.md](adr/0006-errand-events-from-care-management.md)               | The event contract: start variables in the event, errand events rather than messages, retries with the sender |
 | [adr/0007-report-process-state-to-care-management.md](adr/0007-report-process-state-to-care-management.md)     | Process state reports to care-management: status only, completion found in code, failures dropped             |
+| [adr/0008-no-signal-events.md](adr/0008-no-signal-events.md)                                                   | Errand events have no `SIGNAL` subtype; one sent anyway is an unknown subtype                                 |
 
 Ownership, environments and contacts: Confluence. TODO: link to the service page.

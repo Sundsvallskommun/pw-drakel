@@ -116,8 +116,7 @@ components:
           - DELETE
         eventSubType:
           type: string
-          description: "What kind of change it was: ERRAND, DECISION, WITHDRAWN or\
-            \ SIGNAL"
+          description: "What kind of change it was: ERRAND, DECISION or WITHDRAWN"
           example: DECISION
         errandId:
           type: string
@@ -144,11 +143,6 @@ components:
           - APPROVED
           - REJECTED
           example: APPROVED
-        signalName:
-          type: string
-          description: "Name of the message to correlate, set only when eventSubType\
-            \ is SIGNAL"
-          example: PaymentDecisionReceived
         occurredAt:
           type: string
           format: date-time

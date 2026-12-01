@@ -49,25 +49,23 @@ class ErrandEventTest {
 		final var bean = ErrandEvent.create()
 			.withEventId(eventId)
 			.withEventType(UPDATE)
-			.withEventSubType("SIGNAL")
+			.withEventSubType("DECISION")
 			.withErrandId(errandId)
 			.withProcessKey("rakel-ekonomiskt-bistand")
 			.withStartAllowed(true)
 			.withStartVariables(startVariables)
 			.withDecision(APPROVED)
-			.withSignalName("PaymentDecisionReceived")
 			.withOccurredAt(occurredAt);
 
 		assertThat(bean).isNotNull().hasNoNullFieldsOrProperties();
 		assertThat(bean.getEventId()).isEqualTo(eventId);
 		assertThat(bean.getEventType()).isEqualTo(UPDATE);
-		assertThat(bean.getEventSubType()).isEqualTo("SIGNAL");
+		assertThat(bean.getEventSubType()).isEqualTo("DECISION");
 		assertThat(bean.getErrandId()).isEqualTo(errandId);
 		assertThat(bean.getProcessKey()).isEqualTo("rakel-ekonomiskt-bistand");
 		assertThat(bean.isStartAllowed()).isTrue();
 		assertThat(bean.getStartVariables()).isSameAs(startVariables);
 		assertThat(bean.getDecision()).isEqualTo(APPROVED);
-		assertThat(bean.getSignalName()).isEqualTo("PaymentDecisionReceived");
 		assertThat(bean.getOccurredAt()).isEqualTo(occurredAt);
 	}
 

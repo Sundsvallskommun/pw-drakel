@@ -31,7 +31,7 @@ public class ErrandEvent {
 	@NotNull
 	private EventType eventType;
 
-	@Schema(description = "What kind of change it was: ERRAND, DECISION, WITHDRAWN or SIGNAL", example = "DECISION")
+	@Schema(description = "What kind of change it was: ERRAND, DECISION or WITHDRAWN", example = "DECISION")
 	private String eventSubType;
 
 	@Schema(description = "api-service-caremanagement errand ID", example = "f0882f1d-06bc-47fd-b017-1d8307f5ce95", requiredMode = REQUIRED)
@@ -53,9 +53,6 @@ public class ErrandEvent {
 
 	@Schema(description = "The case worker's decision, set only when eventSubType is DECISION", example = "APPROVED")
 	private Decision decision;
-
-	@Schema(description = "Name of the message to correlate, set only when eventSubType is SIGNAL", example = "PaymentDecisionReceived")
-	private String signalName;
 
 	@Schema(description = "When the event occurred", example = "2026-08-19T09:12:03.221+02:00")
 	private OffsetDateTime occurredAt;
@@ -168,19 +165,6 @@ public class ErrandEvent {
 		return this;
 	}
 
-	public String getSignalName() {
-		return signalName;
-	}
-
-	public void setSignalName(final String signalName) {
-		this.signalName = signalName;
-	}
-
-	public ErrandEvent withSignalName(final String signalName) {
-		this.signalName = signalName;
-		return this;
-	}
-
 	public OffsetDateTime getOccurredAt() {
 		return occurredAt;
 	}
@@ -205,17 +189,17 @@ public class ErrandEvent {
 		return Objects.equals(eventId, that.eventId) && eventType == that.eventType && Objects.equals(eventSubType, that.eventSubType)
 			&& Objects.equals(errandId, that.errandId) && Objects.equals(processKey, that.processKey) && startAllowed == that.startAllowed
 			&& Objects.equals(startVariables, that.startVariables) && decision == that.decision
-			&& Objects.equals(signalName, that.signalName) && Objects.equals(occurredAt, that.occurredAt);
+			&& Objects.equals(occurredAt, that.occurredAt);
 	}
 
 	@Override
 	public int hashCode() {
-		return Objects.hash(eventId, eventType, eventSubType, errandId, processKey, startAllowed, startVariables, decision, signalName, occurredAt);
+		return Objects.hash(eventId, eventType, eventSubType, errandId, processKey, startAllowed, startVariables, decision, occurredAt);
 	}
 
 	@Override
 	public String toString() {
-		return "ErrandEvent{eventId='%s', eventType=%s, eventSubType='%s', errandId='%s', processKey='%s', startAllowed=%s, startVariables=%s, decision=%s, signalName='%s', occurredAt=%s}"
-			.formatted(eventId, eventType, eventSubType, errandId, processKey, startAllowed, startVariables, decision, signalName, occurredAt);
+		return "ErrandEvent{eventId='%s', eventType=%s, eventSubType='%s', errandId='%s', processKey='%s', startAllowed=%s, startVariables=%s, decision=%s, occurredAt=%s}"
+			.formatted(eventId, eventType, eventSubType, errandId, processKey, startAllowed, startVariables, decision, occurredAt);
 	}
 }

@@ -213,9 +213,9 @@ class ProcessServiceTest {
 	@Test
 	void reportsNothingWhenTheMessageReachedNoInstance() {
 		mockRunningProcessOfAnyKey();
-		when(operatonIntegrationMock.correlateMessage("SomeMessage", ERRAND_ID, Map.of())).thenReturn(Optional.empty());
+		when(operatonIntegrationMock.correlateMessage("ErrandWithdrawn", ERRAND_ID, Map.of())).thenReturn(Optional.empty());
 
-		processService.handleErrandEvent(MUNICIPALITY_ID, NAMESPACE, createEvent(UPDATE, "SIGNAL").withSignalName("SomeMessage"));
+		processService.handleErrandEvent(MUNICIPALITY_ID, NAMESPACE, createEvent(UPDATE, "WITHDRAWN"));
 
 		verifyNoInteractions(processReportServiceMock);
 	}
@@ -241,22 +241,13 @@ class ProcessServiceTest {
 	}
 
 	@Test
-	void correlatesASignalByItsName() {
+	void correlatesNothingForASignal() {
 		mockRunningProcessOfAnyKey();
-		when(operatonIntegrationMock.correlateMessage("SomeMessage", ERRAND_ID, Map.of())).thenReturn(Optional.empty());
 
-		processService.handleErrandEvent(MUNICIPALITY_ID, NAMESPACE, createEvent(UPDATE, "SIGNAL").withSignalName("SomeMessage"));
+		processService.handleErrandEvent(MUNICIPALITY_ID, NAMESPACE, createEvent(UPDATE, "SIGNAL"));
 
-		verify(operatonIntegrationMock).correlateMessage("SomeMessage", ERRAND_ID, Map.of());
-	}
-
-	/** The event is wrong whether or not a process runs, so the engine is not asked. */
-	@Test
-	void refusesASignalEventWithoutTheSignalName() {
-		assertThatThrownBy(() -> processService.handleErrandEvent(MUNICIPALITY_ID, NAMESPACE, createEvent(UPDATE, "SIGNAL")))
-			.isInstanceOfSatisfying(ThrowableProblem.class, problem -> assertThat(problem.getStatus()).isEqualTo(BAD_REQUEST))
-			.hasMessageContaining("A signal event must carry the signal name");
-		verifyNoInteractions(operatonIntegrationMock);
+		verify(operatonIntegrationMock, never()).correlateMessage(anyString(), anyString(), anyMap());
+		verifyNoInteractions(processReportServiceMock);
 	}
 
 	/** The sender keeps the decision and delivers it again once the step that runs now waits for it. */
@@ -307,9 +298,7 @@ class ProcessServiceTest {
 	})
 	void retriesNothingForAnotherKindOfChange(final String eventSubType) {
 		mockRunningProcessOfAnyKey();
-		when(operatonIntegrationMock.correlateMessage(anyString(), anyString(), anyMap())).thenReturn(Optional.empty());
-
-		processService.handleErrandEvent(MUNICIPALITY_ID, NAMESPACE, createEvent(UPDATE, eventSubType).withSignalName("SomeMessage"));
+		processService.handleErrandEvent(MUNICIPALITY_ID, NAMESPACE, createEvent(UPDATE, eventSubType));
 
 		verify(operatonIntegrationMock, never()).retryStuckExternalTasks(anyString());
 	}

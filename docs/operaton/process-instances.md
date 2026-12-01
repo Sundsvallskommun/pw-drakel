@@ -15,8 +15,8 @@ errand id as business key.
 | any other                     | none             | A start, when the event has a `processKey` and `startAllowed`. Otherwise nothing |
 | `UPDATE`, subtype `DECISION`  | yes              | `PaymentDecisionReceived` with `paymentDecision` = the event's `decision`        |
 | `UPDATE`, subtype `WITHDRAWN` | yes              | `ErrandWithdrawn`                                                                |
-| `UPDATE`, subtype `SIGNAL`    | yes              | The message named in `signalName`                                                |
 | `UPDATE`, subtype `ERRAND`    | yes              | No message: nothing in the models waits for one                                  |
+| any other subtype             | yes              | Nothing; it answers 202. `SIGNAL` is one of these: no model waits for a signal   |
 
 After an `UPDATE` with subtype `ERRAND` or `DECISION`, every external task of the instance without retries gets one
 more attempt, so a caseworker who corrects the errand restarts a step that stood on an incident. A failure there is
@@ -29,7 +29,6 @@ An event is refused:
 | `processKey` is none of the three processes                                                           | 422, do not deliver again |
 | `applicant` or `applicationMonth` missing; for `rakel-ekonomiskt-bistand` also `fromDate` or `toDate` | 400                       |
 | `DECISION` without `decision`                                                                         | 400                       |
-| `SIGNAL` without `signalName`                                                                         | 400                       |
 
 A start that finds a running instance starts nothing, so the sender may deliver a start again. The start variables
 are those the models read, see [processes/](../processes/); an absent `coApplicant` is not set.

@@ -37,7 +37,6 @@ public class ProcessService {
 	private static final String SUB_TYPE_ERRAND = "ERRAND";
 	private static final String SUB_TYPE_DECISION = "DECISION";
 	private static final String SUB_TYPE_WITHDRAWN = "WITHDRAWN";
-	private static final String SUB_TYPE_SIGNAL = "SIGNAL";
 
 	private final OperatonIntegration operatonIntegration;
 	private final ProcessReportService processReportService;
@@ -66,12 +65,8 @@ public class ProcessService {
 	}
 
 	private static void requireEventFields(final ErrandEvent errandEvent) {
-		final var subType = errandEvent.getEventSubType();
-		if (SUB_TYPE_DECISION.equalsIgnoreCase(subType) && errandEvent.getDecision() == null) {
+		if (SUB_TYPE_DECISION.equalsIgnoreCase(errandEvent.getEventSubType()) && errandEvent.getDecision() == null) {
 			throw Problem.valueOf(BAD_REQUEST, "A decision event must carry the decision");
-		}
-		if (SUB_TYPE_SIGNAL.equalsIgnoreCase(subType) && !hasText(errandEvent.getSignalName())) {
-			throw Problem.valueOf(BAD_REQUEST, "A signal event must carry the signal name");
 		}
 	}
 
@@ -186,9 +181,6 @@ public class ProcessService {
 		}
 		if (SUB_TYPE_WITHDRAWN.equalsIgnoreCase(subType)) {
 			return Optional.of(MESSAGE_ERRAND_WITHDRAWN);
-		}
-		if (SUB_TYPE_SIGNAL.equalsIgnoreCase(subType)) {
-			return Optional.of(errandEvent.getSignalName());
 		}
 		// Nothing in the models waits for any other change of the errand.
 		return Optional.empty();
