@@ -156,7 +156,7 @@ class CareManagementMapperTest {
 	}
 
 	@Test
-	void toErrandProcessReportCarriesTheStateWithoutActivitiesOrSignals() {
+	void toErrandProcessReportCarriesTheStateWithoutActivities() {
 		final var target = new ReportTarget("2281", "FINANCIAL_ASSISTANCE", "errand-id", "instance-id", "rakel-ekonomiskt-bistand", "task-id");
 		final var report = new ProcessStateReport(FAILED, "close_errand", "Avsluta ärende", new ProcessError().code("INCIDENT").message("Timeout"));
 
@@ -173,7 +173,6 @@ class CareManagementMapperTest {
 		assertThat(result.getErrandVersion()).isNull();
 		assertThat(result.getStarted()).isNull();
 		assertThat(result.getActivities()).isEmpty();
-		assertThat(result.getAwaitingSignals()).isEmpty();
 	}
 
 	@Test

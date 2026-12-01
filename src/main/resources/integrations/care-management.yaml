@@ -7,7 +7,7 @@ info:
     url: https://opensource.org/licenses/MIT
   version: "1.0"
 servers:
-- url: http://localhost:50684
+- url: http://localhost:61401
   description: Generated server url
 security:
 - sentBy: []
@@ -39,9 +39,6 @@ tags:
   description: "The errand number and the household's personal numbers, served on\
     \ demand to the process's beredning step (prepare-income-basis) so they never\
     \ become process variables. Every read lands in the errand's event log."
-- name: Errand processes
-  description: "The process pw-drakel runs for an errand: its reports, and the signals\
-    \ a caseworker steps it on with"
 - name: User settings
   description: Per-user (AD account) settings
 - name: Notifications
@@ -50,6 +47,8 @@ tags:
     purged by a daily background job.
 - name: Status History
   description: Status transition log for an errand
+- name: Errand processes
+  description: "The process pw-drakel runs for an errand, as pw-drakel reports it"
 - name: Financial Assistance · SSBTEK
   description: "Read the applicant's SSBTEK basis live so a caseworker can see the\
     \ source behind the classified incomes — the payments per responding agency (fk\
@@ -125,9 +124,9 @@ paths:
       description: "Called by pw-drakel: takes the state of a process instance and\
         \ the activities it performed. Creates the row for the instance on the first\
         \ report about it (201) and updates it after (200). The sender (X-Sent-By)\
-        \ must be the process service, not an ad account, and processService must\
-        \ be pw-drakel. The first report on an errand without a process instance links\
-        \ the errand to it. errandVersion is accepted but not checked."
+        \ must be pw-drakel, not an ad account, and processService must be pw-drakel.\
+        \ The first report on an errand without a process instance links the errand\
+        \ to it. errandVersion is accepted but not checked."
       operationId: reportProcess
       parameters:
       - name: municipalityId
@@ -1835,90 +1834,6 @@ paths:
                 oneOf:
                 - $ref: "#/components/schemas/Problem"
                 - $ref: "#/components/schemas/ConstraintViolationProblem"
-        "500":
-          description: Internal server error
-          content:
-            application/problem+json:
-              schema:
-                $ref: "#/components/schemas/Problem"
-  /{municipalityId}/{namespace}/errands/{errandId}/processes/{processInstanceId}/signals:
-    post:
-      tags:
-      - Errand processes
-      summary: Signal process
-      description: "Steps a process past the gate it waits at, by sending one of the\
-        \ signals listed in awaitingSignals of the process. The signal is recorded\
-        \ and handed on to pw-drakel, so 202 says it is on its way, not that the process\
-        \ has moved on. Only an ad account may send a signal."
-      operationId: signalProcess
-      parameters:
-      - name: municipalityId
-        in: path
-        description: Municipality id
-        required: true
-        schema:
-          type: string
-        example: 2281
-      - name: namespace
-        in: path
-        description: Namespace
-        required: true
-        schema:
-          type: string
-          pattern: "[\\w\\-]+"
-        example: MY_NAMESPACE
-      - name: errandId
-        in: path
-        description: Errand id
-        required: true
-        schema:
-          type: string
-        example: b82bd8ac-1507-4d9a-958d-369261eecc15
-      - name: processInstanceId
-        in: path
-        description: Process instance id
-        required: true
-        schema:
-          type: string
-          maxLength: 64
-          minLength: 0
-        example: 8f1c2b6e-1f4a-4d61-9a0e-2b7c1f0a5e33
-      requestBody:
-        content:
-          application/json:
-            schema:
-              $ref: "#/components/schemas/ProcessSignalRequest"
-        required: true
-      responses:
-        "202":
-          description: Accepted - the signal is recorded and handed on to the process
-        "403":
-          description: Forbidden - the caller is not an ad account
-          content:
-            application/problem+json:
-              schema:
-                $ref: "#/components/schemas/Problem"
-        "409":
-          description: "Conflict - the process does not wait for the signal right\
-            \ now, or has completed"
-          content:
-            application/problem+json:
-              schema:
-                $ref: "#/components/schemas/Problem"
-        "400":
-          description: Bad request
-          content:
-            application/problem+json:
-              schema:
-                oneOf:
-                - $ref: "#/components/schemas/Problem"
-                - $ref: "#/components/schemas/ConstraintViolationProblem"
-        "404":
-          description: Not found
-          content:
-            application/problem+json:
-              schema:
-                $ref: "#/components/schemas/Problem"
         "500":
           description: Internal server error
           content:
@@ -3979,28 +3894,28 @@ paths:
       summary: Besluta och utbetala — finalize the errand (caseworker)
       description: "Records the caseworker's decision as a PAYMENT decision on the\
         \ errand, stores the chosen communication channels and household-size flag,\
-        \ and correlates PaymentDecisionReceived to the process (paymentDecision APPROVED\
-        \ for BIFALL/DELAVSLAG, REJECTED otherwise) — which sets GRANTED/REJECTED\
-        \ and, for a bifall, reads the payments from Lifecare until they are paid\
-        \ out. Leave out decision to have careM read the beslut the errand is linked\
-        \ to in Lifecare (lifecareDecisionId) and record that: its outcome from the\
-        \ beslutstyp's category, orsak, period, amount and beslutsmeddelande; 400\
-        \ when no beslut is saved or its beslutstyp cannot be finalized, 422 when\
-        \ the beslut breaks the decision's rules. The recorded decision is receipted\
-        \ against the Lifecare beslut in the same call (marked SYNCED with lifecareId,\
-        \ reported as lifecareDecision). Creates no payments: they are registered\
-        \ in Lifecare beforehand through the errand's /lifecare/payments route. Every\
-        \ outcome requires the beslut to be saved in Lifecare and linked as lifecareDecisionId;\
-        \ a BIFALL/DELAVSLAG also requires the normberäkning saved in Lifecare and\
-        \ linked as lifecareCalculationId, otherwise 409. An AVSLAG linked to Lifecare\
-        \ payments (lifecarePaymentIds) is refused with 409. A decision on a normberä\
-        kning linked as lifecareCalculationId purges careM's calculation draft: the\
-        \ decided calculation is Lifecare's, and the draft read answers 404 from then\
-        \ on. Does not send anything to the applicant: the response echoes the communication\
-        \ channels for the frontend to act on. Requires the errand in AWAITING_DECISION\
-        \ or SUPPLEMENT_REQUESTED and an identified caller (X-Sent-By); a second finalize\
-        \ is rejected with 409. A process that could not be reached is reported in\
-        \ the response, not as an error."
+        \ and writes the decision (APPROVED for BIFALL/DELAVSLAG, REJECTED otherwise)\
+        \ for pw-drakel, whose process sets GRANTED/REJECTED and, for a bifall, reads\
+        \ the payments from Lifecare until they are paid out. Leave out decision to\
+        \ have careM read the beslut the errand is linked to in Lifecare (lifecareDecisionId)\
+        \ and record that: its outcome from the beslutstyp's category, orsak, period,\
+        \ amount and beslutsmeddelande; 400 when no beslut is saved or its beslutstyp\
+        \ cannot be finalized, 422 when the beslut breaks the decision's rules. The\
+        \ recorded decision is receipted against the Lifecare beslut in the same call\
+        \ (marked SYNCED with lifecareId, reported as lifecareDecision). Creates no\
+        \ payments: they are registered in Lifecare beforehand through the errand's\
+        \ /lifecare/payments route. Every outcome requires the beslut to be saved\
+        \ in Lifecare and linked as lifecareDecisionId; a BIFALL/DELAVSLAG also requires\
+        \ the normberäkning saved in Lifecare and linked as lifecareCalculationId,\
+        \ otherwise 409. An AVSLAG linked to Lifecare payments (lifecarePaymentIds)\
+        \ is refused with 409. A decision on a normberäkning linked as lifecareCalculationId\
+        \ purges careM's calculation draft: the decided calculation is Lifecare's,\
+        \ and the draft read answers 404 from then on. Does not send anything to the\
+        \ applicant: the response echoes the communication channels for the frontend\
+        \ to act on. Requires the errand in AWAITING_DECISION or SUPPLEMENT_REQUESTED\
+        \ and an identified caller (X-Sent-By); a second finalize is rejected with\
+        \ 409. pw-drakel hears of the decision after the call has committed, so the\
+        \ response does not say whether the process has moved on."
       operationId: finalizeErrand
       parameters:
       - name: municipalityId
@@ -9882,17 +9797,17 @@ components:
         type:
           type: string
           format: uri
-        detail:
-          type: string
         title:
+          type: string
+        detail:
           type: string
         status:
           type: integer
           format: int32
     ErrandProcessReport:
       type: object
-      description: "What a process reports about itself: the state it is in, what\
-        \ it did and what it waits for"
+      description: "What a process reports about itself: the state it is in and what\
+        \ it did"
       properties:
         processService:
           type: string
@@ -9976,14 +9891,6 @@ components:
           items:
             $ref: "#/components/schemas/ProcessActivity"
           maxItems: 100
-          minItems: 0
-        awaitingSignals:
-          type: array
-          description: The signals a caseworker can send right now. Replaces what
-            the previous report said; left out or empty means none
-          items:
-            $ref: "#/components/schemas/ProcessSignal"
-          maxItems: 50
           minItems: 0
       required:
       - processKey
@@ -10087,28 +9994,6 @@ components:
           - Timeout against Lifecare after 30 s
           maxLength: 2048
           minLength: 0
-    ProcessSignal:
-      type: object
-      description: "A signal the process waits for from a caseworker: a gate it can\
-        \ be stepped past by hand"
-      properties:
-        name:
-          type: string
-          description: "The message name of the signal in the process model, exactly\
-            \ as given, case included"
-          examples:
-          - granskning-godkand
-          maxLength: 128
-          minLength: 0
-        label:
-          type: string
-          description: "Display text for the choice, taken from the process model"
-          examples:
-          - Godkänn granskning
-          maxLength: 255
-          minLength: 0
-      required:
-      - name
     ConstraintViolationProblem:
       type: object
       properties:
@@ -10199,13 +10084,6 @@ components:
         error:
           $ref: "#/components/schemas/ProcessError"
           description: Why the process failed or is retrying
-        awaitingSignals:
-          type: array
-          description: "The signals a caseworker can send right now through POST .../processes/{processInstanceId}/signals.\
-            \ Empty when the process waits for no person, and always empty for a process\
-            \ that has completed."
-          items:
-            $ref: "#/components/schemas/ProcessSignal"
         created:
           type: string
           format: date-time
@@ -10678,7 +10556,8 @@ components:
           minLength: 0
         processInstanceId:
           type: string
-          description: Id of the Operaton process instance started for this errand
+          description: "Id of the process instance pw-drakel runs for this errand,\
+            \ set from its first process report"
           examples:
           - a-process-instance-id
           readOnly: true
@@ -11622,20 +11501,6 @@ components:
           minLength: 0
       required:
       - responseText
-    ProcessSignalRequest:
-      type: object
-      description: A request to step a process past a gate it waits at
-      properties:
-        signal:
-          type: string
-          description: "The name of the signal to send. Has to be one of awaitingSignals\
-            \ on the process right now, exactly as given there"
-          examples:
-          - granskning-godkand
-          maxLength: 128
-          minLength: 0
-      required:
-      - signal
     Permit:
       type: object
       description: "An issued permit with a validity period, conditions and status."

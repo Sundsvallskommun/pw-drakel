@@ -44,9 +44,9 @@ type=processEngine`, which care-management records as the actor in the errand's 
 - Client: `src/main/java/se/sundsvall/drakel/integration/caremanagement/CareManagementClient.java`, models generated
   from `src/main/resources/integrations/care-management.yaml`, care-management's own contract baseline
   (`api-service-caremanagement/src/integration-test/resources/api/openapi.yaml`), copied verbatim. The copy is taken
-  from care-management's branch `pw-drakel`, which adds the process report
-  (`PUT .../errands/{errandId}/processes/{processInstanceId}` and `ErrandProcessReport`); replace it when that branch
-  changes the contract.
+  from care-management's branch `pw-drakel` at commit `8dd67385`, which has the process report
+  (`PUT .../errands/{errandId}/processes/{processInstanceId}` and `ErrandProcessReport`) and no process signals;
+  replace it when that branch changes the contract.
 - Configuration: `integration.care-management`, the `care-management` OAuth2 registration and circuit breaker in
   `application.yaml`. What each key means is in the root README.
 
@@ -112,9 +112,7 @@ errand of the event.
 - A wait state is a message subscription. `ErrandWithdrawn` listens wherever the instance stands, so it never counts
   as one. A timer is no wait state, so an instance on `wait_payment` or on `daily_retry` alone stays RUNNING at the
   step before it.
-- `awaitingSignals` and `activities` are always empty. `PaymentDecisionReceived` and `ErrandWithdrawn` come from
-  care-management's own actions, so neither is a signal a caseworker sends. `errandVersion` and `started` are never
-  set.
+- `activities` is always empty. `errandVersion` and `started` are never set.
 - A step that runs on to the next step or a timer reports RUNNING at itself once more after its completion.
   care-management holds a step as working until its task reports a second time, and warns of concurrent tasks when the
   next step reports first. A correlated message that leads on to a step reports nothing; the step reports RUNNING
