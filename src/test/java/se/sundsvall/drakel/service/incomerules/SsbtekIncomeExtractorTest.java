@@ -2,7 +2,6 @@ package se.sundsvall.drakel.service.incomerules;
 
 import java.time.LocalDate;
 import java.time.Month;
-import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import org.junit.jupiter.api.Test;
@@ -106,7 +105,7 @@ class SsbtekIncomeExtractorTest {
 	}
 
 	@Test
-	void bothEffectuatedAndPreliminaryFkPaymentsAreFoundUnderFormansinformation() {
+	void findsBothEffectuatedAndPreliminaryFkPaymentsUnderFormansinformation() {
 		final Map<String, Object> basis = Map.of("fk", Map.of("formansinformation", Map.of(
 			"utbetalningsuppgift", List.of(Map.of(
 				"nettobelopp", Map.of("summa", "1850"),
@@ -126,22 +125,27 @@ class SsbtekIncomeExtractorTest {
 	}
 
 	@Test
-	void singleObjectIdFallbackAndAmountlessSkip() {
-		final Map<String, Object> withId = new HashMap<>();
-		withId.put("nettobelopp", Map.of("summa", "500"));
-		withId.put("datum", "2026-05-01");
-		withId.put("formansfamilj", Map.of("id", "TFP")); // no beskrivning → fall back to id
-
-		final Map<String, Object> basis = Map.of("fk", Map.of("formansinformation", Map.of("utbetalningsuppgift", List.of(
-			withId,
-			Map.of("formansfamilj", Map.of("beskrivning", "Skip")))))); // no amount → skipped
+	void fallsBackOnTheIdWhenTheBenefitHasNoDescription() {
+		final Map<String, Object> basis = Map.of("fk", Map.of("formansinformation", Map.of("utbetalningsuppgift", Map.of(
+			"nettobelopp", Map.of("summa", "500"),
+			"datum", "2026-05-01",
+			"formansfamilj", Map.of("id", "TFP")))));
 
 		final var incomes = SsbtekIncomeExtractor.extractIncomes(basis, CO_APPLICANT);
 
-		assertThat(incomes).hasSize(1);
-		assertThat(incomes.getFirst().benefit()).isEqualTo("TFP");
-		assertThat(incomes.getFirst().amountType()).isNull();
-		assertThat(incomes.getFirst().role()).isEqualTo(CO_APPLICANT);
+		assertThat(incomes).singleElement().satisfies(income -> {
+			assertThat(income.benefit()).isEqualTo("TFP");
+			assertThat(income.amountType()).isNull();
+			assertThat(income.role()).isEqualTo(CO_APPLICANT);
+		});
+	}
+
+	@Test
+	void skipsAPaymentWithoutAnAmount() {
+		final Map<String, Object> basis = Map.of("fk", Map.of("formansinformation", Map.of("utbetalningsuppgift", List.of(
+			Map.of("formansfamilj", Map.of("beskrivning", "Skip"))))));
+
+		assertThat(SsbtekIncomeExtractor.extractIncomes(basis, APPLICANT)).isEmpty();
 	}
 
 	@Test
@@ -178,7 +182,7 @@ class SsbtekIncomeExtractorTest {
 	}
 
 	@Test
-	void pensionAuthorityPaymentAmountAndPeriodAreParsedFromTheIntegerAndFromTomShape() {
+	void parsesThePensionAuthorityAmountAndPeriodFromTheIntegerAndFromTomShape() {
 		final Map<String, Object> basis = Map.of("fk", Map.of(
 			"utbetalningar", List.of(Map.of(
 				"utbetalningsdatum", "2026-05-15",
@@ -203,7 +207,7 @@ class SsbtekIncomeExtractorTest {
 	}
 
 	@Test
-	void pensionAuthorityMultiRowPaymentLeavesSubBenefitAndAmountTypeNull() {
+	void leavesSubBenefitAndAmountTypeNullForAMultiRowPensionAuthorityPayment() {
 		final Map<String, Object> basis = Map.of("fk", Map.of(
 			"utbetalningar", List.of(Map.of(
 				"utbetalningsdatum", "2026-05-15",
@@ -222,7 +226,7 @@ class SsbtekIncomeExtractorTest {
 	}
 
 	@Test
-	void pensionAuthorityBenefitIsPmForEffectuatedAndPmPrelForPreliminary() {
+	void namesThePensionAuthorityBenefitPmForEffectuatedAndPmPrelForPreliminary() {
 		final Map<String, Object> basis = Map.of("fk", Map.of(
 			"utbetalningar", List.of(Map.of("utbetalningsdatum", "2026-05-15", "nettobelopp", 1000)),
 			"preliminaraUtbetalningar", List.of(Map.of("utbetalningsdatum", "2026-06-15", "nettobelopp", 1100))));
@@ -234,7 +238,7 @@ class SsbtekIncomeExtractorTest {
 	}
 
 	@Test
-	void nullBasisYieldsEmpty() {
+	void returnsNoIncomesForANullBasis() {
 		assertThat(SsbtekIncomeExtractor.extractIncomes(null, APPLICANT)).isEmpty();
 	}
 }

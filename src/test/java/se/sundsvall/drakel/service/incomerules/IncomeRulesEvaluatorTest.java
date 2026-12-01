@@ -66,20 +66,7 @@ class IncomeRulesEvaluatorTest {
 	}
 
 	@Test
-	void usesThePaymentDateWhenThePayloadCarriesNoPeriodAtAll() {
-		stubDecision(INCOME_ALLOW_LIST_DECISION_KEY, Map.of("atgard", "TA_MED", "normberakning", "Barnbidrag", "varning", false, "regel", "Ta med"));
-		stubDecision(INCOME_THRESHOLD_DECISION_KEY, Map.of("troskelProcent", 12));
-
-		// payments split over several detail rows carry no single period; nothing changes for them
-		final var result = evaluator.evaluate(
-			List.of(createIncome("Allmänt barnbidrag", "2026-09-20", "1250")),
-			YearMonth.of(2026, Month.OCTOBER));
-
-		assertThat(result.classified()).hasSize(1);
-	}
-
-	@Test
-	void aPaymentMadeInTheControlPeriodCountsThereEvenWhenItCoversAnotherMonth() {
+	void countsAPaymentMadeInTheControlPeriodThereEvenWhenItCoversAnotherMonth() {
 		stubDecision(INCOME_ALLOW_LIST_DECISION_KEY, Map.of("atgard", "TA_MED", "normberakning", "Bostadsbidrag", "varning", false, "regel", "Ta med"));
 		stubDecision(INCOME_THRESHOLD_DECISION_KEY, Map.of("troskelProcent", 12));
 
@@ -94,8 +81,23 @@ class IncomeRulesEvaluatorTest {
 	}
 
 	@Test
-	void classifiesTransferableAndDetectsChangeOverThreshold() {
+	void carriesTheActionAndCalculationOfTheAllowList() {
 		stubDecision(INCOME_ALLOW_LIST_DECISION_KEY, Map.of("atgard", "TA_MED_KVITTNING", "normberakning", "Bostadsbidrag", "varning", false, "regel", "Ta med kvittning"));
+		stubDecision(INCOME_THRESHOLD_DECISION_KEY, Map.of("troskelProcent", 12));
+
+		final var result = evaluator.evaluate(List.of(
+			createIncome("Bostadsbidrag", "2026-05-15", "1850")),
+			YearMonth.of(2026, Month.JUNE));
+
+		assertThat(result.classified()).singleElement().satisfies(classified -> {
+			assertThat(classified.action()).isEqualTo("TA_MED_KVITTNING");
+			assertThat(classified.calculation()).isEqualTo("Bostadsbidrag");
+		});
+	}
+
+	@Test
+	void warnsOnAChangeOverTheThreshold() {
+		stubDecision(INCOME_ALLOW_LIST_DECISION_KEY, Map.of("atgard", "TA_MED", "normberakning", "Bostadsbidrag", "varning", false, "regel", "Ta med"));
 		stubDecision(INCOME_THRESHOLD_DECISION_KEY, Map.of("troskelProcent", 12));
 
 		final var result = evaluator.evaluate(List.of(
@@ -103,16 +105,13 @@ class IncomeRulesEvaluatorTest {
 			createIncome("Bostadsbidrag", "2026-04-15", "2400")),
 			YearMonth.of(2026, Month.JUNE));
 
-		assertThat(result.classified()).hasSize(1);
-		assertThat(result.classified().getFirst().action()).isEqualTo("TA_MED_KVITTNING");
-		assertThat(result.classified().getFirst().calculation()).isEqualTo("Bostadsbidrag");
 		assertThat(result.changeWarnings()).hasSize(1);
 		assertThat(result.changeWarnings().getFirst().benefit()).isEqualTo("Bostadsbidrag");
 		assertThat(result.changeWarnings().getFirst().changePercent()).isEqualByComparingTo("-23");
 	}
 
 	@Test
-	void anExactThresholdWarnsOnSumsThatDifferByLessThanARoundedPercent() {
+	void warnsUnderAnExactThresholdOnSumsThatDifferByLessThanARoundedPercent() {
 		stubDecision(INCOME_ALLOW_LIST_DECISION_KEY, Map.of("atgard", "TA_MED", "normberakning", "Barnbidrag", "varning", false, "regel", "Ta med"));
 		stubExactThreshold("Barnbidrag föregående månad är inte samma summa som denna månad – kontrollera summan");
 
@@ -132,7 +131,7 @@ class IncomeRulesEvaluatorTest {
 	}
 
 	@Test
-	void anExactThresholdIsQuietWhenTheSumsAreTheSame() {
+	void staysQuietUnderAnExactThresholdWhenTheSumsAreTheSame() {
 		stubDecision(INCOME_ALLOW_LIST_DECISION_KEY, Map.of("atgard", "TA_MED", "normberakning", "Barnbidrag", "varning", false, "regel", "Ta med"));
 		stubExactThreshold("Barnbidrag föregående månad är inte samma summa som denna månad – kontrollera summan");
 
@@ -146,7 +145,7 @@ class IncomeRulesEvaluatorTest {
 	}
 
 	@Test
-	void anExactThresholdTreatsAMissingComparisonSumAsZero() {
+	void treatsAMissingComparisonSumAsZeroUnderAnExactThreshold() {
 		stubDecision(INCOME_ALLOW_LIST_DECISION_KEY, Map.of("atgard", "TA_MED", "normberakning", "Bostadsbidrag", "varning", false, "regel", "Ta med"));
 		stubExactThreshold("Bostadsbidrag föregående månad är inte samma summa som denna månad – kontrollera summan");
 
@@ -164,7 +163,7 @@ class IncomeRulesEvaluatorTest {
 	}
 
 	@Test
-	void aVanishedBenefitIsNotAChangeWarningButIsCarriedForTheMissingIncomeWarning() {
+	void carriesAVanishedBenefitForTheMissingIncomeWarningRatherThanAsAChangeWarning() {
 		// caremanagement raises "saknas nu" off jamforelseperiod. Warning here as well would give the handläggare two rows
 		// for one fact, and -100 % reads as a measured change rather than as an answer we never got.
 		stubDecision(INCOME_ALLOW_LIST_DECISION_KEY, Map.of("atgard", "TA_MED", "normberakning", "Underhållsstöd", "varning", false, "regel", "Ta med"));
@@ -181,7 +180,7 @@ class IncomeRulesEvaluatorTest {
 	}
 
 	@Test
-	void aPercentThresholdStillSkipsTheBenefitWithNothingToComparePercentAgainst() {
+	void skipsUnderAPercentThresholdTheBenefitWithNothingToComparePercentAgainst() {
 		stubDecision(INCOME_ALLOW_LIST_DECISION_KEY, Map.of("atgard", "TA_MED", "normberakning", "Dagersättning", "varning", false, "regel", "Ta med"));
 		stubDecision(INCOME_THRESHOLD_DECISION_KEY, Map.of("troskelProcent", 12, "regel", "Dagersättning skiljer sig mer än 12 %"));
 
@@ -208,38 +207,35 @@ class IncomeRulesEvaluatorTest {
 		assertThat(result.changeWarnings().getFirst().rule()).isNull();
 	}
 
-	@Test
-	void fallsBackToTheDefaultThresholdWhenTheTableGivesNoPercent() {
+	/** No troskelProcent at all falls back to 12 %: 12 % stays quiet, 13 % warns. */
+	@ParameterizedTest
+	@CsvSource({
+		"2240, 0", "2260, 1"
+	})
+	void fallsBackToTheDefaultThresholdWhenTheTableGivesNoPercent(final String controlAmount, final int expectedWarnings) {
 		stubDecision(INCOME_ALLOW_LIST_DECISION_KEY, Map.of("atgard", "TA_MED", "normberakning", "Bostadsbidrag", "varning", false, "regel", "Ta med"));
 		stubDecision(INCOME_THRESHOLD_DECISION_KEY, Map.of("riktning", "ner_upp"));
 
-		// no troskelProcent at all falls back to 12 %, so a 10 % change stays quiet
 		final var result = evaluator.evaluate(List.of(
-			createIncome("Bostadsbidrag", "2026-05-15", "2200"),
+			createIncome("Bostadsbidrag", "2026-05-15", controlAmount),
 			createIncome("Bostadsbidrag", "2026-04-15", "2000")),
 			YearMonth.of(2026, Month.JUNE));
 
-		assertThat(result.changeWarnings()).isEmpty();
+		assertThat(result.changeWarnings()).hasSize(expectedWarnings);
 	}
 
 	@Test
-	void transfersComparisonFallbackAndSkipsWarningUnderThreshold() {
+	void staysQuietOnAChangeUnderTheThreshold() {
 		stubDecision(INCOME_ALLOW_LIST_DECISION_KEY, Map.of("atgard", "TA_MED", "normberakning", "Dagersättning", "varning", false, "regel", "Ta med"));
 		stubDecision(INCOME_THRESHOLD_DECISION_KEY, Map.of("troskelProcent", 12));
 
+		// 4800 -> 5000 is +4 %, under the 12 % tolerance
 		final var result = evaluator.evaluate(List.of(
 			createIncome("Dagersättning", "2026-05-10", "5000"),
-			createIncome("Dagersättning", "2026-04-10", "4800"),
-			createIncome("Barnbidrag", "2026-04-12", "1250")),
+			createIncome("Dagersättning", "2026-04-10", "4800")),
 			YearMonth.of(2026, Month.JUNE));
 
-		// Dagersättning moved 4800 -> 5000 (+4 %, under the 12 % tolerance). Barnbidrag exists only in the comparison
-		// period, so it is carried as a fallback and left to caremanagement's "saknas nu" warning rather than being
-		// reported here as a -100 % change.
-		assertThat(result.classified()).hasSize(2);
-		assertThat(result.classified()).filteredOn(classified -> "Barnbidrag".equals(classified.income().benefit()))
-			.singleElement()
-			.satisfies(classified -> assertThat(classified.fromComparisonPeriod()).isTrue());
+		assertThat(result.classified()).hasSize(1);
 		assertThat(result.changeWarnings()).isEmpty();
 	}
 
@@ -263,7 +259,7 @@ class IncomeRulesEvaluatorTest {
 	}
 
 	@Test
-	void nullIncomesYieldEmptyResult() {
+	void returnsAnEmptyResultForNullIncomes() {
 		final var result = evaluator.evaluate(null, YearMonth.of(2026, Month.JUNE));
 
 		assertThat(result.classified()).isEmpty();

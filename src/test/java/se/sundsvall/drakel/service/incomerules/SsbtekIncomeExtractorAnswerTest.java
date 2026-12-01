@@ -37,7 +37,7 @@ class SsbtekIncomeExtractorAnswerTest {
 	}
 
 	@Test
-	void anOrganisationThatSaidNothingAboutAnApplicationIsNotTheSameAsSayingThereIsNone() {
+	void keepsAnOrganisationThatSaidNothingAboutAnApplicationApartFromOneThatSaidThereIsNone() {
 		final var answers = SsbtekIncomeExtractor.extractAnswers(createSoBasis(Map.of(
 			"SvarandeOrganisation", "Akademikernas a-kassa",
 			"StatusSvarandeOrganisation", "9")));
@@ -49,7 +49,7 @@ class SsbtekIncomeExtractorAnswerTest {
 	}
 
 	@Test
-	void qualityIsPerOrganisationSoOneCanAnswerWhileAnotherCannot() {
+	void readsTheQualityPerOrganisationSoOneCanAnswerWhileAnotherCannot() {
 		final var answers = SsbtekIncomeExtractor.extractAnswers(createSoBasis(
 			Map.of("SvarandeOrganisation", "A", "StatusSvarandeOrganisation", "1",
 				"Utbetalningar", List.of(Map.of("NettoEfterSkatt", "100"))),
@@ -61,7 +61,7 @@ class SsbtekIncomeExtractorAnswerTest {
 	}
 
 	@Test
-	void anOrganisationWithNoPaymentsStillProducesAnAnswerToClassify() {
+	void producesAnAnswerToClassifyForAnOrganisationWithNoPayments() {
 		// Reading only the income list would make an unanswerable a-kassa invisible.
 		final var basis = createSoBasis(Map.of("SvarandeOrganisation", "Tom", "StatusSvarandeOrganisation", "9"));
 
@@ -70,14 +70,14 @@ class SsbtekIncomeExtractorAnswerTest {
 	}
 
 	@Test
-	void missingStatusIsCarriedAsNullRatherThanInvented() {
+	void carriesAMissingStatusAsNullRatherThanInventingOne() {
 		final var answers = SsbtekIncomeExtractor.extractAnswers(createSoBasis(Map.of("SvarandeOrganisation", "Utan status")));
 
 		assertThat(answers).singleElement().satisfies(answer -> assertThat(answer.status()).isNull());
 	}
 
 	@Test
-	void nullOrEmptyBasisYieldsNoAnswers() {
+	void returnsNoAnswersForANullOrEmptyBasis() {
 		assertThat(SsbtekIncomeExtractor.extractAnswers(null)).isEmpty();
 		assertThat(SsbtekIncomeExtractor.extractAnswers(Map.of())).isEmpty();
 		assertThat(SsbtekIncomeExtractor.extractAnswers(Map.of("so", Map.of()))).isEmpty();

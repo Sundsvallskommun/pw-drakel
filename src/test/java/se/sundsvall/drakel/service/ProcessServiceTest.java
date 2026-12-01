@@ -192,7 +192,6 @@ class ProcessServiceTest {
 	void correlatesTheDecisionWithItsOutcome() {
 		mockRunningProcessOfAnyKey();
 		when(operatonIntegrationMock.correlateMessage("PaymentDecisionReceived", ERRAND_ID, Map.of("paymentDecision", "APPROVED"))).thenReturn(Optional.of("instance-id"));
-		when(operatonIntegrationMock.retryStuckExternalTasks("instance-id")).thenReturn(List.of());
 
 		processService.handleErrandEvent(MUNICIPALITY_ID, NAMESPACE, createEvent(UPDATE, "DECISION").withDecision(APPROVED));
 
@@ -283,17 +282,17 @@ class ProcessServiceTest {
 
 	@Test
 	void retriesStuckTasksAfterADecision() {
-		mockRunningProcessOfAnyKey();
-		when(operatonIntegrationMock.correlateMessage("PaymentDecisionReceived", ERRAND_ID, Map.of("paymentDecision", "APPROVED"))).thenReturn(Optional.of("instance-id"));
-		when(operatonIntegrationMock.retryStuckExternalTasks("instance-id")).thenReturn(List.of(new ExternalTaskDto().id("task-id")));
+		when(operatonIntegrationMock.findProcessInstances(ERRAND_ID, null)).thenReturn(List.of(new ProcessInstanceDto().id("running-instance")));
+		when(operatonIntegrationMock.correlateMessage("PaymentDecisionReceived", ERRAND_ID, Map.of("paymentDecision", "APPROVED"))).thenReturn(Optional.empty());
+		when(operatonIntegrationMock.retryStuckExternalTasks("running-instance")).thenReturn(List.of(new ExternalTaskDto().id("task-id")));
 
 		processService.handleErrandEvent(MUNICIPALITY_ID, NAMESPACE, createEvent(UPDATE, "DECISION").withDecision(APPROVED));
 
-		verify(operatonIntegrationMock).retryStuckExternalTasks("instance-id");
+		verify(operatonIntegrationMock).retryStuckExternalTasks("running-instance");
 	}
 
 	@Test
-	void aFailedRetryCostsTheRetryButNotTheEvent() {
+	void costsTheRetryButNotTheEventWhenTheRetryFails() {
 		mockRunningProcessOfAnyKey();
 		when(operatonIntegrationMock.retryStuckExternalTasks("instance-id")).thenThrow(new IllegalStateException("engine down"));
 

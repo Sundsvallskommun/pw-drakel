@@ -32,12 +32,12 @@ class StudiehjalpSeptemberRuleTest {
 	}
 
 	@Test
-	void silentWhenSeptemberPaidToo() {
+	void staysSilentWhenSeptemberPaidToo() {
 		assertThat(StudiehjalpSeptemberRule.findWarning(OCTOBER, List.of(createStudiehjalp("2026-06-30"), createStudiehjalp("2026-09-29")))).isEmpty();
 	}
 
 	@Test
-	void silentWhenJuneNeverPaid() {
+	void staysSilentWhenJuneNeverPaid() {
 		// No studiehjälp before the summer — there is nothing that can have stopped.
 		assertThat(StudiehjalpSeptemberRule.findWarning(OCTOBER, List.of(createStudiehjalp("2026-09-29")))).isEmpty();
 	}

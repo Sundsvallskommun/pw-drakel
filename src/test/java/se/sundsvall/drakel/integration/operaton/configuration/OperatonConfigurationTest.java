@@ -52,7 +52,7 @@ class OperatonConfigurationTest {
 	private OperatonConfiguration configuration;
 
 	@Test
-	void customizerSetsDecoderTimeoutsAndToken() {
+	void setsDecoderTimeoutsAndTokenOnTheClient() {
 
 		final var connectTimeout = 123;
 		final var readTimeout = 321;

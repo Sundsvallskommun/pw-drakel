@@ -44,7 +44,7 @@ class SsbtekIncomeExtractorDayCheckTest {
 	}
 
 	@Test
-	void aSingleDecisionAndAStringFlagAreReadLikeLists() {
+	void readsASingleDecisionAndAStringFlagLikeLists() {
 		final var facts = SsbtekIncomeExtractor.extractDayCheckFacts(Map.of(
 			"af", createAfBasis(Map.of("BeslutFrom", "2026-08-01", "BeslutTom", "2026-08-31")),
 			"fk", createFkBasis(Map.of("antalForbrukade", "450", "harForbrukatMaxAntal", "true"))));
@@ -56,7 +56,7 @@ class SsbtekIncomeExtractorDayCheckTest {
 	}
 
 	@Test
-	void anAnswerWithoutDecisionsOrProgramDaysIsAnsweredNotUnread() {
+	void treatsAnAnswerWithoutDecisionsOrProgramDaysAsAnsweredNotUnread() {
 		final var facts = SsbtekIncomeExtractor.extractDayCheckFacts(Map.of(
 			"af", Map.of("Svar", Map.of("Schemaversion", "4.0", "Akassetillhorighet", "Test ak")),
 			"fk", Map.of("formansinformation", Map.of("utbetalningsuppgift", List.of()))));
@@ -67,21 +67,21 @@ class SsbtekIncomeExtractorDayCheckTest {
 	}
 
 	@Test
-	void anAgencyErrorIsUnread() {
+	void treatsAnAgencyErrorAsUnread() {
 		final var facts = SsbtekIncomeExtractor.extractDayCheckFacts(Map.of("af", AGENCY_ERROR, "fk", AGENCY_ERROR));
 
 		assertThat(facts).isEqualTo(new DayCheckFacts(null, null, null));
 	}
 
 	@Test
-	void anAbsentAgencyOrAnAfBlockWithoutSvarIsUnread() {
+	void treatsAnAbsentAgencyOrAnAfBlockWithoutSvarAsUnread() {
 		assertThat(SsbtekIncomeExtractor.extractDayCheckFacts(Map.of())).isEqualTo(new DayCheckFacts(null, null, null));
 		assertThat(SsbtekIncomeExtractor.extractDayCheckFacts(Map.of("af", Map.of("Other", "x"))).economicDecisionPeriods()).isNull();
 		assertThat(SsbtekIncomeExtractor.extractDayCheckFacts(null)).isEqualTo(new DayCheckFacts(null, null, null));
 	}
 
 	@Test
-	void decisionsWithoutAnyDateAndUnparsableCountsAreSkipped() {
+	void skipsDecisionsWithoutAnyDateAndUnparsableCounts() {
 		final var beslutWithNullDates = new HashMap<String, Object>();
 		beslutWithNullDates.put("BeslutFrom", null);
 		beslutWithNullDates.put("BeslutTom", null);

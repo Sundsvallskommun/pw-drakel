@@ -49,7 +49,7 @@ class CreateActualisationWorkerTest {
 
 	@Test
 	void createsTheActualisationAndHandsBackItsId() {
-		VARIABLES.forEach((name, value) -> when(externalTaskMock.getVariable(name)).thenReturn(value));
+		mockVariables(VARIABLES);
 		when(financialAssistanceServiceMock.createActualisation("2281", "FINANCIAL_ASSISTANCE", "errand-id", "party-id", "2026-11")).thenReturn(Optional.of(4711));
 
 		assertThat(worker.executeBusinessLogic(externalTaskMock)).isEqualTo(Map.of("actualisationId", 4711));
@@ -58,7 +58,7 @@ class CreateActualisationWorkerTest {
 
 	@Test
 	void handsBackNothingWhenCareManagementNamesNoActualisation() {
-		VARIABLES.forEach((name, value) -> when(externalTaskMock.getVariable(name)).thenReturn(value));
+		mockVariables(VARIABLES);
 		when(financialAssistanceServiceMock.createActualisation("2281", "FINANCIAL_ASSISTANCE", "errand-id", "party-id", "2026-11")).thenReturn(Optional.empty());
 
 		assertThat(worker.executeBusinessLogic(externalTaskMock)).isEmpty();
@@ -72,7 +72,7 @@ class CreateActualisationWorkerTest {
 	void raisesAnIncidentWithoutCallingCareManagementWhenAVariableIsMissing(final String missing) {
 		final var present = new HashMap<>(VARIABLES);
 		present.remove(missing);
-		when(externalTaskMock.getVariable(anyString())).thenAnswer(invocation -> present.get(invocation.getArgument(0)));
+		mockVariables(present);
 
 		assertThatThrownBy(() -> worker.executeBusinessLogic(externalTaskMock))
 			.isInstanceOf(NonRetryableException.class)
@@ -86,5 +86,9 @@ class CreateActualisationWorkerTest {
 
 		assertThat(subscription.topicName()).isEqualTo("CreateActualisationTask");
 		assertThat(subscription.lockDuration()).isEqualTo(AbstractTaskWorker.LOCK_DURATION_COVERING_TIMEOUTS_IN_MILLISECONDS);
+	}
+
+	private void mockVariables(final Map<String, String> variables) {
+		when(externalTaskMock.getVariable(anyString())).thenAnswer(invocation -> variables.get(invocation.getArgument(0)));
 	}
 }

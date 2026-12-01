@@ -54,8 +54,9 @@ class PrepareIncomeBasisWorkerTest {
 	/** The agency data leaves as an HTTP body; the only thing the process keeps is whether it could be read. */
 	@Test
 	void writesNothingButTheSsbtekErrorFlagToTheProcess() {
-		VARIABLES.forEach((name, value) -> when(externalTaskMock.getVariable(name)).thenReturn(value));
-		when(externalTaskMock.getVariable("coApplicant")).thenReturn("co-party-id");
+		final var present = new HashMap<>(VARIABLES);
+		present.put("coApplicant", "co-party-id");
+		mockVariables(present);
 		when(failureHandlerMock.isLastAttempt(externalTaskMock)).thenReturn(false);
 		when(incomeBasisServiceMock.prepareIncomeBasis("2281", "FINANCIAL_ASSISTANCE", "errand-id", "party-id", "co-party-id", YearMonth.of(2026, 6),
 			"2026-04-01", "2026-06-30", false)).thenReturn(true);
@@ -65,8 +66,7 @@ class PrepareIncomeBasisWorkerTest {
 
 	@Test
 	void tellsTheServiceWhenTheRunIsTheLastAttempt() {
-		VARIABLES.forEach((name, value) -> when(externalTaskMock.getVariable(name)).thenReturn(value));
-		when(externalTaskMock.getVariable("coApplicant")).thenReturn(null);
+		mockVariables(VARIABLES);
 		when(failureHandlerMock.isLastAttempt(externalTaskMock)).thenReturn(true);
 		when(incomeBasisServiceMock.prepareIncomeBasis("2281", "FINANCIAL_ASSISTANCE", "errand-id", "party-id", null, YearMonth.of(2026, 6),
 			"2026-04-01", "2026-06-30", true)).thenReturn(false);
@@ -82,7 +82,7 @@ class PrepareIncomeBasisWorkerTest {
 	void raisesAnIncidentWithoutPreparingTheBasisWhenAVariableIsMissing(final String missing) {
 		final var present = new HashMap<>(VARIABLES);
 		present.remove(missing);
-		when(externalTaskMock.getVariable(anyString())).thenAnswer(invocation -> present.get(invocation.getArgument(0)));
+		mockVariables(present);
 
 		assertThatThrownBy(() -> worker.executeBusinessLogic(externalTaskMock))
 			.isInstanceOf(NonRetryableException.class)
@@ -94,7 +94,7 @@ class PrepareIncomeBasisWorkerTest {
 	void raisesAnIncidentWithoutPreparingTheBasisWhenTheCoApplicantIsNotAString() {
 		final var present = new HashMap<String, Object>(VARIABLES);
 		present.put("coApplicant", 42);
-		when(externalTaskMock.getVariable(anyString())).thenAnswer(invocation -> present.get(invocation.getArgument(0)));
+		mockVariables(present);
 
 		assertThatThrownBy(() -> worker.executeBusinessLogic(externalTaskMock))
 			.isInstanceOf(NonRetryableException.class)
@@ -103,10 +103,10 @@ class PrepareIncomeBasisWorkerTest {
 	}
 
 	@Test
-	void raisesAnIncidentWithoutReadingAnythingWhenTheApplicationMonthIsNoMonth() {
+	void raisesAnIncidentWithoutPreparingTheBasisWhenTheApplicationMonthIsNoMonth() {
 		final var present = new HashMap<>(VARIABLES);
 		present.put(PROCESS_VARIABLE_APPLICATION_MONTH, "2026-13");
-		when(externalTaskMock.getVariable(anyString())).thenAnswer(invocation -> present.get(invocation.getArgument(0)));
+		mockVariables(present);
 
 		assertThatThrownBy(() -> worker.executeBusinessLogic(externalTaskMock))
 			.isInstanceOf(NonRetryableException.class)
@@ -120,5 +120,9 @@ class PrepareIncomeBasisWorkerTest {
 
 		assertThat(subscription.topicName()).isEqualTo("PrepareIncomeBasisTask");
 		assertThat(subscription.lockDuration()).isEqualTo(AbstractTaskWorker.LOCK_DURATION_COVERING_TIMEOUTS_IN_MILLISECONDS);
+	}
+
+	private void mockVariables(final Map<String, ?> variables) {
+		when(externalTaskMock.getVariable(anyString())).thenAnswer(invocation -> variables.get(invocation.getArgument(0)));
 	}
 }

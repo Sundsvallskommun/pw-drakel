@@ -47,9 +47,7 @@ class UpdateErrandWorkerTest {
 	@Test
 	void updatesTheErrandWithTheVariablesOfTheStep() {
 		final Map<String, Object> variables = Map.of(PROCESS_VARIABLE_MUNICIPALITY_ID, MUNICIPALITY_ID, PROCESS_VARIABLE_NAMESPACE, NAMESPACE, "status", "GRANTED");
-		when(externalTaskMock.getVariable(PROCESS_VARIABLE_MUNICIPALITY_ID)).thenReturn(MUNICIPALITY_ID);
-		when(externalTaskMock.getVariable(PROCESS_VARIABLE_NAMESPACE)).thenReturn(NAMESPACE);
-		when(externalTaskMock.getVariable(PROCESS_VARIABLE_ERRAND_ID)).thenReturn(ERRAND_ID);
+		mockVariables(Map.of(PROCESS_VARIABLE_MUNICIPALITY_ID, MUNICIPALITY_ID, PROCESS_VARIABLE_NAMESPACE, NAMESPACE, PROCESS_VARIABLE_ERRAND_ID, ERRAND_ID));
 		when(externalTaskMock.getAllVariables()).thenReturn(variables);
 
 		final var result = worker.executeBusinessLogic(externalTaskMock);
@@ -67,7 +65,7 @@ class UpdateErrandWorkerTest {
 	void raisesAnIncidentWithoutCallingCareManagementWhenAVariableIsMissing(final String missing) {
 		final var present = new HashMap<>(Map.of(PROCESS_VARIABLE_MUNICIPALITY_ID, MUNICIPALITY_ID, PROCESS_VARIABLE_NAMESPACE, NAMESPACE, PROCESS_VARIABLE_ERRAND_ID, ERRAND_ID));
 		present.remove(missing);
-		when(externalTaskMock.getVariable(anyString())).thenAnswer(invocation -> present.get(invocation.getArgument(0)));
+		mockVariables(present);
 
 		assertThatThrownBy(() -> worker.executeBusinessLogic(externalTaskMock))
 			.isInstanceOf(NonRetryableException.class)
@@ -81,5 +79,9 @@ class UpdateErrandWorkerTest {
 
 		assertThat(subscription.topicName()).isEqualTo("UpdateErrandTask");
 		assertThat(subscription.lockDuration()).isEqualTo(AbstractTaskWorker.LOCK_DURATION_COVERING_TIMEOUTS_IN_MILLISECONDS);
+	}
+
+	private void mockVariables(final Map<String, String> variables) {
+		when(externalTaskMock.getVariable(anyString())).thenAnswer(invocation -> variables.get(invocation.getArgument(0)));
 	}
 }

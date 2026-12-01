@@ -1,6 +1,5 @@
 package se.sundsvall.drakel.service.incomerules;
 
-import java.math.BigDecimal;
 import java.time.LocalDate;
 import java.time.Month;
 import java.util.List;
@@ -40,12 +39,11 @@ class SsbtekFkDayCountAssumptionTest {
 	}
 
 	@Test
-	void aHalfDayIsCarriedAsAHalfDay() {
+	void carriesAHalfDayAsAHalfDay() {
 		final var income = extract(createPayment("Föräldrapenning", "2026-09-18", "2026-09-15", "2026-09-15", "420",
 			List.of(createDetail("Belopp", 0.5)))).getFirst();
 
 		assertThat(income.days()).isEqualByComparingTo("0.5");
-		assertThat(income.days()).isNotEqualByComparingTo(BigDecimal.ZERO);
 	}
 
 	/**
@@ -53,7 +51,7 @@ class SsbtekFkDayCountAssumptionTest {
 	 * in {@code rakel-eb-periodkontroll} are not called from here.
 	 */
 	@Test
-	void aGapBetweenTwoPeriodsIsCarriedButNotFlagged() {
+	void readsBothPeriodsAroundAGap() {
 		final var incomes = extract(
 			createPayment("Föräldrapenning", "2026-09-14", "2026-09-01", "2026-09-10", "4200", List.of(createDetail("Belopp", 10))),
 			createPayment("Föräldrapenning", "2026-09-30", "2026-09-20", "2026-09-30", "4620", List.of(createDetail("Belopp", 11))));

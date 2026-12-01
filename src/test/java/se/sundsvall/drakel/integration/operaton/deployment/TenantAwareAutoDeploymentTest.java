@@ -166,7 +166,7 @@ class TenantAwareAutoDeploymentTest {
 	}
 
 	@Test
-	void aFailedResourceLookupStopsTheDeployment() throws IOException {
+	void stopsTheDeploymentWhenAResourceLookupFails() throws IOException {
 		final var originException = new IOException("testException");
 
 		when(deploymentPropertiesMock.isAutoDeployEnabled()).thenReturn(true);
@@ -182,7 +182,7 @@ class TenantAwareAutoDeploymentTest {
 	}
 
 	@Test
-	void aRefusedDeploymentStopsTheDeployment() throws IOException {
+	void stopsTheDeploymentWhenTheEngineRefusesIt() throws IOException {
 		final var name = "name";
 		final var originException = new RuntimeException("testException");
 

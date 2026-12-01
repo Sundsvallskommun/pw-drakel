@@ -18,11 +18,7 @@ import static org.mockito.Mockito.when;
 import static se.sundsvall.drakel.service.incomerules.IncomeRulesEvaluator.ANSWER_QUALITY_DECISION_KEY;
 
 /**
- * Classification of how far a responding organisation's answer can be trusted.
- * <p>
- * Every test here is ultimately the same assertion: nothing may quietly become {@code SVARAT}. An unknown code, a
- * missing table and an engine failure must all end up as "kunde inte kontrolleras", because the alternative is a
- * normberäkning that silently claims the sökande has no a-kassa income.
+ * Every path where the table cannot give a quality ends as EJ_KONTROLLERBAR, never SVARAT.
  */
 @ExtendWith(MockitoExtension.class)
 class IncomeRulesEvaluatorAnswerQualityTest {
@@ -58,7 +54,7 @@ class IncomeRulesEvaluatorAnswerQualityTest {
 	}
 
 	@Test
-	void anUnverifiableVerdictIsFlagged() {
+	void flagsAnUnverifiableVerdict() {
 		stubAnswerQuality(Map.of("kvalitet", "EJ_KONTROLLERBAR", "regel", "Statuskodens innebörd är inte fastställd"));
 
 		assertThat(evaluator.evaluate(List.of(), List.of(createAnswer()), MONTH).answers())
@@ -67,7 +63,7 @@ class IncomeRulesEvaluatorAnswerQualityTest {
 	}
 
 	@Test
-	void aTableThatReturnsNoQualityDegradesToUnverifiable() {
+	void degradesToUnverifiableWhenTheTableReturnsNoQuality() {
 		stubAnswerQuality(Map.of("regel", "rad utan kvalitet"));
 
 		assertThat(evaluator.evaluate(List.of(), List.of(createAnswer()), MONTH).answers())
@@ -76,7 +72,7 @@ class IncomeRulesEvaluatorAnswerQualityTest {
 	}
 
 	@Test
-	void aBlankQualityDegradesToUnverifiable() {
+	void degradesABlankQualityToUnverifiable() {
 		stubAnswerQuality(Map.of("kvalitet", "   "));
 
 		assertThat(evaluator.evaluate(List.of(), List.of(createAnswer()), MONTH).answers())
@@ -85,7 +81,7 @@ class IncomeRulesEvaluatorAnswerQualityTest {
 	}
 
 	@Test
-	void anUndeployedTableDegradesInsteadOfFailingTheWholeEvaluation() {
+	void degradesAnUndeployedTableInsteadOfFailingTheWholeEvaluation() {
 		// Deploy ordering must not be able to take the income rules down, and a missing regelverk is not a clean bill
 		// of health.
 		when(operatonIntegrationMock.evaluateDecision(eq(ANSWER_QUALITY_DECISION_KEY), anyMap()))
@@ -100,13 +96,13 @@ class IncomeRulesEvaluatorAnswerQualityTest {
 	}
 
 	@Test
-	void noAnswersMeansNothingWasCheckedNotThatEverythingAnswered() {
+	void classifiesNoAnswersWhenNoneWereGiven() {
 		assertThat(evaluator.evaluate(List.of(), List.of(), MONTH).answers()).isEmpty();
 		assertThat(evaluator.evaluate(List.of(), null, MONTH).answers()).isEmpty();
 	}
 
 	@Test
-	void theIncomeOnlyOverloadClassifiesNoAnswers() {
+	void classifiesNoAnswersInTheIncomeOnlyOverload() {
 		assertThat(evaluator.evaluate(List.of(), MONTH).answers()).isEmpty();
 	}
 }

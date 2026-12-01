@@ -92,7 +92,7 @@ class CareManagementIntegrationTest {
 		when(careManagementClientMock.getErrand(MUNICIPALITY_ID, NAMESPACE, ERRAND_ID)).thenReturn(ResponseEntity.ok().build());
 
 		assertThatThrownBy(() -> careManagementIntegration.getErrand(MUNICIPALITY_ID, NAMESPACE, ERRAND_ID))
-			.isInstanceOf(ThrowableProblem.class)
+			.isInstanceOfSatisfying(ThrowableProblem.class, problem -> assertThat(problem.getStatus()).isEqualTo(BAD_GATEWAY))
 			.hasMessageContaining("Errand '%s' came back without content".formatted(ERRAND_ID));
 	}
 
@@ -194,7 +194,7 @@ class CareManagementIntegrationTest {
 		when(careManagementClientMock.getHouseholdIdentifiers(MUNICIPALITY_ID, NAMESPACE, ERRAND_ID)).thenReturn(ResponseEntity.ok().build());
 
 		assertThatThrownBy(() -> careManagementIntegration.getHouseholdIdentifiers(MUNICIPALITY_ID, NAMESPACE, ERRAND_ID))
-			.isInstanceOf(ThrowableProblem.class)
+			.isInstanceOfSatisfying(ThrowableProblem.class, problem -> assertThat(problem.getStatus()).isEqualTo(BAD_GATEWAY))
 			.hasMessageContaining("Household of errand '%s' came back without content".formatted(ERRAND_ID));
 	}
 

@@ -110,6 +110,22 @@ class ProcessResourceFailuresTest {
 	}
 
 	@Test
+	void invalidMunicipalityId() {
+
+		// Act
+		final var response = postExpectingBadRequest("/invalid/FINANCIAL_ASSISTANCE/process/errand-events", createValidEvent());
+
+		// Assert
+		assertThat(response).isNotNull();
+		assertThat(response.getTitle()).isEqualTo("Constraint Violation");
+		assertThat(response.getStatus()).isEqualTo(BAD_REQUEST);
+		assertThat(response.getViolations())
+			.extracting(Violation::field, Violation::message)
+			.containsExactly(tuple("handleErrandEvent.municipalityId", "not a valid municipality ID"));
+		verifyNoInteractions(processServiceMock);
+	}
+
+	@Test
 	void invalidNamespace() {
 
 		// Act

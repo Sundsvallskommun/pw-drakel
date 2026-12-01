@@ -88,7 +88,7 @@ class SsbtekIncomeExtractorCsnTest {
 	}
 
 	@Test
-	void utbetdatumZeroMeansNoDateYetButTheWeekDerivedPeriodStillPlacesThePayment() {
+	void placesAPaymentWithUtbetdatumZeroByItsWeekDerivedPeriod() {
 		final Map<String, Object> person = Map.of("Studiemedel", Map.of("Arenden", Map.of("Arende", Map.of(
 			"klartext", "Studiemedel för studier i Sverige",
 			"UtbetalningsPlan", Map.of("Utbetalning", Map.of(
@@ -111,7 +111,7 @@ class SsbtekIncomeExtractorCsnTest {
 	}
 
 	@Test
-	void theCoveredPeriodSpansTheEarliestStartAndLatestEndOfWeeksGivenOutOfOrder() {
+	void spansTheCoveredPeriodFromTheEarliestStartToTheLatestEndOfWeeksGivenOutOfOrder() {
 		final var weekWithoutEnd = new HashMap<String, Object>();
 		weekWithoutEnd.put("startvecka", "20263X");
 		weekWithoutEnd.put("slutvecka", null);
@@ -137,7 +137,7 @@ class SsbtekIncomeExtractorCsnTest {
 	}
 
 	@Test
-	void emptyStudySupportSubTreeConvertsToNullAndDoesNotThrow() {
+	void toleratesAnEmptyStudySupportSubTreeConvertedToNull() {
 		final var person = new HashMap<String, Object>();
 		person.put("Studiemedel", Map.of("Arenden", Map.of("Arende", Map.of(
 			"klartext", "Studiemedel för studier i Sverige",
