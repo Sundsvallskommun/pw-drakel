@@ -20,9 +20,12 @@ import se.sundsvall.drakel.integration.operaton.OperatonClient;
 import se.sundsvall.drakel.service.model.ProcessType;
 import tools.jackson.databind.json.JsonMapper;
 
+import static com.github.tomakehurst.wiremock.client.WireMock.matchingJsonPath;
 import static com.github.tomakehurst.wiremock.client.WireMock.okJson;
 import static com.github.tomakehurst.wiremock.client.WireMock.post;
+import static com.github.tomakehurst.wiremock.client.WireMock.putRequestedFor;
 import static com.github.tomakehurst.wiremock.client.WireMock.urlEqualTo;
+import static com.github.tomakehurst.wiremock.client.WireMock.urlPathMatching;
 import static generated.se.sundsvall.operaton.HistoricProcessInstanceDto.StateEnum.COMPLETED;
 import static java.time.Duration.ZERO;
 import static java.util.Comparator.comparing;
@@ -143,6 +146,7 @@ abstract class AbstractOperatonAppTest extends AbstractAppTest {
 	 */
 	protected void sendDecision(final String errandId, final String processInstanceId, final ErrandEvent.Decision decision) {
 		awaitProcessState(processInstanceId, "handlaggare_decision");
+		awaitReport("$[?(@.processStatus == 'WAITING' && @.currentActivityId == 'handlaggare_decision')]");
 
 		setupCall()
 			.withServicePath(ERRAND_EVENTS_PATH)
@@ -173,6 +177,17 @@ abstract class AbstractOperatonAppTest extends AbstractAppTest {
 			.atMost(DEFAULT_TESTCASE_TIMEOUT_IN_SECONDS, SECONDS)
 			.failFast("Wiremock has mismatch!", () -> !wiremock.findNearMissesForUnmatchedRequests().getNearMisses().isEmpty())
 			.until(() -> operatonClient.getHistoricProcessInstance(processInstanceId).map(HistoricProcessInstanceDto::getState).orElse(null), equalTo(COMPLETED));
+		awaitReport("$[?(@.processStatus == 'COMPLETED')]");
+	}
+
+	/**
+	 * A step reports the state it left the process in only after the engine got there, so the report can come after the
+	 * engine shows it.
+	 */
+	private void awaitReport(final String condition) {
+		await()
+			.atMost(DEFAULT_TESTCASE_TIMEOUT_IN_SECONDS, SECONDS)
+			.until(() -> !wiremock.findAll(putRequestedFor(urlPathMatching(".*/processes/[^/]+")).withRequestBody(matchingJsonPath(condition))).isEmpty());
 	}
 
 	protected List<HistoricActivityInstanceDto> getProcessInstanceRoute(final String processInstanceId) {
