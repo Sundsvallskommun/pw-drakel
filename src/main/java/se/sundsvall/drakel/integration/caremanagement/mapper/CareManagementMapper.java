@@ -118,7 +118,7 @@ public final class CareManagementMapper {
 		return new ErrandProcessReport()
 			.processService(PROCESS_SERVICE)
 			.processKey(target.processKey())
-			.processStatus(report.status().name())
+			.processStatus(ErrandProcessReport.ProcessStatusEnum.fromValue(report.status().name()))
 			.currentActivityId(report.currentActivityId())
 			.currentActivityName(report.currentActivityName())
 			.externalTaskId(target.externalTaskId())

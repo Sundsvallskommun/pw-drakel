@@ -231,7 +231,7 @@ class CareManagementIntegrationTest {
 	@Test
 	void reportProcessSendsTheReport() {
 		final var processInstanceId = UUID.randomUUID().toString();
-		final var report = new ErrandProcessReport().processStatus("RUNNING");
+		final var report = new ErrandProcessReport().processStatus(ErrandProcessReport.ProcessStatusEnum.RUNNING);
 
 		careManagementIntegration.reportProcess(MUNICIPALITY_ID, NAMESPACE, ERRAND_ID, processInstanceId, report);
 

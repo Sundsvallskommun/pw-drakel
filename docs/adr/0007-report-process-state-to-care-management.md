@@ -12,8 +12,8 @@ Earlier this service reported nothing.
 
 ## Decision
 
-- Report through Support Management's `ErrandProcessReport`, as pw-alkt does, until care-management publishes its own
-  contract.
+- Report through care-management's `ErrandProcessReport`, which has the shape of Support Management's that pw-alkt
+  reports through.
 - Status only: `processStatus`, the current activity, the external task and the error. No activity log, no phases (the
   models have none) and no reconciliation job.
 - Work out COMPLETED in code. After a completed step or a correlated message, an instance the engine no longer runs

@@ -43,10 +43,10 @@ type=processEngine`, which care-management records as the actor in the errand's 
 
 - Client: `src/main/java/se/sundsvall/drakel/integration/caremanagement/CareManagementClient.java`, models generated
   from `src/main/resources/integrations/care-management.yaml`, care-management's own contract baseline
-  (`api-service-caremanagement/src/integration-test/resources/api/openapi.yaml`). The process report
-  (`PUT .../errands/{errandId}/processes/{processInstanceId}` and `ErrandProcessReport`, `ErrandProcess`,
-  `ProcessError`, `ProcessActivity`, `ProcessSignal`) is not in that baseline yet: it is copied from Support
-  Management's contract, which care-management follows, until care-management publishes its own.
+  (`api-service-caremanagement/src/integration-test/resources/api/openapi.yaml`), copied verbatim. The copy is taken
+  from care-management's branch `pw-drakel`, which adds the process report
+  (`PUT .../errands/{errandId}/processes/{processInstanceId}` and `ErrandProcessReport`); replace it when that branch
+  changes the contract.
 - Configuration: `integration.care-management`, the `care-management` OAuth2 registration and circuit breaker in
   `application.yaml`. What each key means is in the root README.
 
@@ -85,7 +85,7 @@ type=processEngine`, which care-management records as the actor in the errand's 
 
 The errand events endpoint answers 202 without a body, so care-management learns that a process started, where it
 stands and that it ended only from these reports ([adr/0007](../adr/0007-report-process-state-to-care-management.md)).
-A report is Support Management's `ErrandProcessReport` with `processService` = `pw-drakel`, `processKey`,
+A report is care-management's `ErrandProcessReport`, the same shape as Support Management's, with `processService` = `pw-drakel`, `processKey`,
 `processStatus`, `currentActivityId`, `currentActivityName` (the element's name in the model), `externalTaskId` and
 `error`. The instance id is in the path only. A worker's report goes to the errand of the process's business key
 (`CareManagementMapper.toReportTarget`), which is the errand id in every model; an instance care-management started

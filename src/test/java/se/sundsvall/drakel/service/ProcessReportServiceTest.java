@@ -65,7 +65,7 @@ class ProcessReportServiceTest {
 		processReportService.reportStarted(TARGET, DEFINITION_ID);
 
 		final var report = captureReport();
-		assertThat(report.getProcessStatus()).isEqualTo("WAITING");
+		assertThat(report.getProcessStatus()).isEqualTo(ErrandProcessReport.ProcessStatusEnum.WAITING);
 		assertThat(report.getCurrentActivityId()).isEqualTo("handlaggare_decision");
 		assertThat(report.getCurrentActivityName()).isEqualTo("Handläggarbeslut");
 		assertThat(report.getProcessKey()).isEqualTo(PROCESS_KEY);
@@ -80,7 +80,7 @@ class ProcessReportServiceTest {
 		processReportService.reportStarted(TARGET, DEFINITION_ID);
 
 		final var report = captureReport();
-		assertThat(report.getProcessStatus()).isEqualTo("RUNNING");
+		assertThat(report.getProcessStatus()).isEqualTo(ErrandProcessReport.ProcessStatusEnum.RUNNING);
 		assertThat(report.getCurrentActivityId()).isNull();
 	}
 
@@ -102,7 +102,7 @@ class ProcessReportServiceTest {
 		processReportService.reportRunning(externalTaskMock);
 
 		final var report = captureReport();
-		assertThat(report.getProcessStatus()).isEqualTo("RUNNING");
+		assertThat(report.getProcessStatus()).isEqualTo(ErrandProcessReport.ProcessStatusEnum.RUNNING);
 		assertThat(report.getCurrentActivityId()).isEqualTo("close_errand");
 		assertThat(report.getCurrentActivityName()).isEqualTo("Avsluta ärende");
 		assertThat(report.getExternalTaskId()).isEqualTo(EXTERNAL_TASK_ID);
@@ -117,7 +117,7 @@ class ProcessReportServiceTest {
 		processReportService.report(externalTaskMock, ProcessStateReport.failed("INCIDENT", "Timeout"));
 
 		final var report = captureReport();
-		assertThat(report.getProcessStatus()).isEqualTo("FAILED");
+		assertThat(report.getProcessStatus()).isEqualTo(ErrandProcessReport.ProcessStatusEnum.FAILED);
 		assertThat(report.getCurrentActivityId()).isEqualTo("close_errand");
 		assertThat(report.getCurrentActivityName()).isNull();
 		assertThat(report.getExternalTaskId()).isEqualTo(EXTERNAL_TASK_ID);
@@ -143,7 +143,7 @@ class ProcessReportServiceTest {
 		processReportService.reportCompletedOrWaitState(externalTaskMock);
 
 		final var report = captureReport();
-		assertThat(report.getProcessStatus()).isEqualTo("COMPLETED");
+		assertThat(report.getProcessStatus()).isEqualTo(ErrandProcessReport.ProcessStatusEnum.COMPLETED);
 		assertThat(report.getCurrentActivityId()).isNull();
 		assertThat(report.getExternalTaskId()).isEqualTo(EXTERNAL_TASK_ID);
 	}
@@ -157,7 +157,7 @@ class ProcessReportServiceTest {
 		processReportService.reportCompletedOrWaitState(externalTaskMock);
 
 		final var report = captureReport();
-		assertThat(report.getProcessStatus()).isEqualTo("WAITING");
+		assertThat(report.getProcessStatus()).isEqualTo(ErrandProcessReport.ProcessStatusEnum.WAITING);
 		assertThat(report.getCurrentActivityId()).isEqualTo("handlaggare_decision");
 		assertThat(report.getCurrentActivityName()).isEqualTo("Handläggarbeslut");
 		assertThat(report.getExternalTaskId()).isNull();
@@ -182,7 +182,7 @@ class ProcessReportServiceTest {
 		processReportService.reportCompletedOrWaitState(TARGET, DEFINITION_ID);
 
 		final var report = captureReport();
-		assertThat(report.getProcessStatus()).isEqualTo("COMPLETED");
+		assertThat(report.getProcessStatus()).isEqualTo(ErrandProcessReport.ProcessStatusEnum.COMPLETED);
 		assertThat(report.getProcessKey()).isEqualTo(PROCESS_KEY);
 		assertThat(report.getExternalTaskId()).isNull();
 	}
@@ -195,7 +195,7 @@ class ProcessReportServiceTest {
 		processReportService.reportCompletedOrWaitState(TARGET, DEFINITION_ID);
 
 		final var report = captureReport();
-		assertThat(report.getProcessStatus()).isEqualTo("WAITING");
+		assertThat(report.getProcessStatus()).isEqualTo(ErrandProcessReport.ProcessStatusEnum.WAITING);
 		assertThat(report.getCurrentActivityId()).isEqualTo("handlaggare_decision");
 	}
 

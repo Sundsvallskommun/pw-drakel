@@ -4,6 +4,7 @@ import generated.se.sundsvall.caremanagement.ActualisationRequest;
 import generated.se.sundsvall.caremanagement.CalculationRequest;
 import generated.se.sundsvall.caremanagement.DayCheckBasis;
 import generated.se.sundsvall.caremanagement.EconomicDecisionPeriod;
+import generated.se.sundsvall.caremanagement.ErrandProcessReport;
 import generated.se.sundsvall.caremanagement.Notification;
 import generated.se.sundsvall.caremanagement.PatchErrand;
 import generated.se.sundsvall.caremanagement.PaymentStatusRequest;
@@ -164,7 +165,7 @@ class CareManagementMapperTest {
 		assertThat(result.getProcessService()).isEqualTo("pw-drakel");
 		assertThat(result.getProcessKey()).isEqualTo("rakel-ekonomiskt-bistand");
 		assertThat(result.getProcessInstanceId()).isNull();
-		assertThat(result.getProcessStatus()).isEqualTo("FAILED");
+		assertThat(result.getProcessStatus()).isEqualTo(ErrandProcessReport.ProcessStatusEnum.FAILED);
 		assertThat(result.getCurrentActivityId()).isEqualTo("close_errand");
 		assertThat(result.getCurrentActivityName()).isEqualTo("Avsluta ärende");
 		assertThat(result.getExternalTaskId()).isEqualTo("task-id");
@@ -181,7 +182,7 @@ class CareManagementMapperTest {
 
 		final var result = CareManagementMapper.toErrandProcessReport(target, ProcessStateReport.waiting("handlaggare_decision", "Handläggarbeslut"));
 
-		assertThat(result.getProcessStatus()).isEqualTo("WAITING");
+		assertThat(result.getProcessStatus()).isEqualTo(ErrandProcessReport.ProcessStatusEnum.WAITING);
 		assertThat(result.getCurrentActivityId()).isEqualTo("handlaggare_decision");
 		assertThat(result.getCurrentActivityName()).isEqualTo("Handläggarbeslut");
 		assertThat(result.getExternalTaskId()).isNull();
