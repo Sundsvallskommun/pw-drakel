@@ -7,18 +7,25 @@ import generated.se.sundsvall.caremanagement.EconomicDecisionPeriod;
 import generated.se.sundsvall.caremanagement.Notification;
 import generated.se.sundsvall.caremanagement.PatchErrand;
 import generated.se.sundsvall.caremanagement.PaymentStatusRequest;
+import generated.se.sundsvall.caremanagement.ProcessError;
 import java.time.LocalDate;
 import java.time.YearMonth;
 import java.util.List;
 import java.util.Map;
+import org.camunda.bpm.client.task.ExternalTask;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.NullAndEmptySource;
 import se.sundsvall.drakel.exception.NonRetryableException;
 import se.sundsvall.drakel.service.incomerules.DayCheckFacts;
+import se.sundsvall.drakel.service.model.ProcessStateReport;
+import se.sundsvall.drakel.service.model.ReportTarget;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
+import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.when;
+import static se.sundsvall.drakel.service.model.ProcessStatus.FAILED;
 
 class CareManagementMapperTest {
 
@@ -131,5 +138,53 @@ class CareManagementMapperTest {
 		assertThat(CareManagementMapper.toDayCheckBasis(new DayCheckFacts(null, null, null)))
 			.extracting(DayCheckBasis::getEconomicDecisionPeriods, DayCheckBasis::getConsumedDays, DayCheckBasis::getAllDaysConsumed)
 			.containsExactly(null, null, null);
+	}
+
+	@Test
+	void toReportTargetNamesTheErrandTheInstanceAndTheTask() {
+		final var externalTask = mock(ExternalTask.class);
+		when(externalTask.getVariable("municipalityId")).thenReturn("2281");
+		when(externalTask.getVariable("namespace")).thenReturn("FINANCIAL_ASSISTANCE");
+		when(externalTask.getVariable("errandId")).thenReturn("errand-id");
+		when(externalTask.getProcessInstanceId()).thenReturn("instance-id");
+		when(externalTask.getProcessDefinitionKey()).thenReturn("rakel-ekonomiskt-bistand");
+		when(externalTask.getId()).thenReturn("task-id");
+
+		assertThat(CareManagementMapper.toReportTarget(externalTask))
+			.isEqualTo(new ReportTarget("2281", "FINANCIAL_ASSISTANCE", "errand-id", "instance-id", "rakel-ekonomiskt-bistand", "task-id"));
+	}
+
+	@Test
+	void toErrandProcessReportCarriesTheStateWithoutActivitiesOrSignals() {
+		final var target = new ReportTarget("2281", "FINANCIAL_ASSISTANCE", "errand-id", "instance-id", "rakel-ekonomiskt-bistand", "task-id");
+		final var report = new ProcessStateReport(FAILED, "close_errand", "Avsluta ärende", new ProcessError().code("INCIDENT").message("Timeout"));
+
+		final var result = CareManagementMapper.toErrandProcessReport(target, report);
+
+		assertThat(result.getProcessService()).isEqualTo("pw-drakel");
+		assertThat(result.getProcessKey()).isEqualTo("rakel-ekonomiskt-bistand");
+		assertThat(result.getProcessInstanceId()).isNull();
+		assertThat(result.getProcessStatus()).isEqualTo("FAILED");
+		assertThat(result.getCurrentActivityId()).isEqualTo("close_errand");
+		assertThat(result.getCurrentActivityName()).isEqualTo("Avsluta ärende");
+		assertThat(result.getExternalTaskId()).isEqualTo("task-id");
+		assertThat(result.getError()).isEqualTo(new ProcessError().code("INCIDENT").message("Timeout"));
+		assertThat(result.getErrandVersion()).isNull();
+		assertThat(result.getStarted()).isNull();
+		assertThat(result.getActivities()).isEmpty();
+		assertThat(result.getAwaitingSignals()).isEmpty();
+	}
+
+	@Test
+	void toErrandProcessReportOfAWaitStateCarriesNoTask() {
+		final var target = new ReportTarget("2281", "FINANCIAL_ASSISTANCE", "errand-id", "instance-id", "rakel-ekonomiskt-bistand-nyansokan", null);
+
+		final var result = CareManagementMapper.toErrandProcessReport(target, ProcessStateReport.waiting("handlaggare_decision", "Handläggarbeslut"));
+
+		assertThat(result.getProcessStatus()).isEqualTo("WAITING");
+		assertThat(result.getCurrentActivityId()).isEqualTo("handlaggare_decision");
+		assertThat(result.getCurrentActivityName()).isEqualTo("Handläggarbeslut");
+		assertThat(result.getExternalTaskId()).isNull();
+		assertThat(result.getError()).isNull();
 	}
 }

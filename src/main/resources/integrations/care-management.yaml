@@ -9595,8 +9595,464 @@ paths:
             application/problem+json:
               schema:
                 $ref: "#/components/schemas/Problem"
+  /{municipalityId}/{namespace}/errands/{errandId}/processes/{processInstanceId}:
+    put:
+      tags:
+      - Errand processes
+      summary: Report process state
+      description: "Takes the state of a process instance and the activities it performed,\
+        \ in one call. Creates the row for the instance when this is the first report\
+        \ about it, which is what lets a work step report before the start of its\
+        \ own process has been registered."
+      operationId: reportProcess
+      parameters:
+      - name: municipalityId
+        in: path
+        description: Municipality id
+        required: true
+        schema:
+          type: string
+        example: 2281
+      - name: namespace
+        in: path
+        description: Namespace
+        required: true
+        schema:
+          type: string
+          pattern: "[\\w|\\-]+"
+        example: MY_NAMESPACE
+      - name: errandId
+        in: path
+        description: Errand id
+        required: true
+        schema:
+          type: string
+        example: b82bd8ac-1507-4d9a-958d-369261eecc15
+      - name: processInstanceId
+        in: path
+        description: Process instance id
+        required: true
+        schema:
+          type: string
+          maxLength: 64
+          minLength: 0
+          pattern: \S+
+        example: 8f1c2b6e-1f4a-4d61-9a0e-2b7c1f0a5e33
+      - name: X-Request-Group-Id
+        in: header
+        description: "Optional UUID that groups related events and notifications for\
+          \ this operation. If omitted, no grouping is applied."
+        required: false
+        schema:
+          type: string
+          format: uuid
+        example: f47ac10b-58cc-4372-a567-0e02b2c3d479
+      - name: X-Trigger-Process
+        in: header
+        description: "Set to 'false' by a process engine writing to an errand it is\
+          \ itself running, to keep the write from waking that process again. An omitted\
+          \ header, and any other value, wakes it. Disregarded for ad account identities,\
+          \ whose writes always wake the process."
+        required: false
+        schema:
+          type: string
+        example: "false"
+      - name: X-notify
+        in: header
+        description: "Set to false to keep the operation from notifying the subscribers\
+          \ of the errand, on any channel. A change to the errand itself then notifies\
+          \ no one directly either, while a change to a note still notifies the users\
+          \ it would notify directly. Any other value, or leaving the header out,\
+          \ notifies as usual."
+        required: false
+        schema:
+          type: boolean
+          default: true
+        example: false
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/ErrandProcessReport"
+        required: true
+      responses:
+        "200":
+          description: Successful operation
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrandProcess"
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/ErrandProcess"
+        "201":
+          description: Successful operation
+          headers:
+            Location:
+              style: simple
+              schema:
+                type: string
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrandProcess"
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/ErrandProcess"
+        "403":
+          description: Forbidden — the caller may not reach the errand
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/Problem"
+        "404":
+          description: Not found
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/Problem"
+        "412":
+          description: Precondition Failed — the errand has changed since the version
+            the report was read at
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/Problem"
+        "409":
+          description: Conflict
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/Problem"
+        "400":
+          description: Bad request
+          content:
+            application/problem+json:
+              schema:
+                oneOf:
+                - $ref: "#/components/schemas/Problem"
+                - $ref: "#/components/schemas/ConstraintViolationProblem"
+        "500":
+          description: Internal Server error
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/Problem"
 components:
   schemas:
+    ErrandProcessReport:
+      type: object
+      description: "What a process reports about itself: the state it is in, what\
+        \ it did and what it waits for"
+      properties:
+        processService:
+          type: string
+          description: "The service running the process, matching the process consumer\
+            \ configured for the namespace"
+          examples:
+          - pw-alkt
+          maxLength: 64
+          minLength: 1
+        processKey:
+          type: string
+          description: "The process model this instance runs, as the process engine\
+            \ names it"
+          examples:
+          - alkt-ansokan
+          maxLength: 128
+          minLength: 1
+        processInstanceId:
+          type: string
+          description: "Id of the process instance in the process engine. Required\
+            \ when registering a start that succeeded, and left out when registering\
+            \ one that failed, since a start that never happened has no instance.\
+            \ Taken from the path when reporting on an instance; sending a different\
+            \ one there is rejected."
+          examples:
+          - 8f1c2b6e-1f4a-4d61-9a0e-2b7c1f0a5e33
+          maxLength: 64
+          minLength: 0
+          pattern: \S+
+        processStatus:
+          type: string
+          description: "The state the process is in: RUNNING, WAITING, RETRYING, COMPLETED\
+            \ or FAILED. Carried as a string rather than as an enum so that a value\
+            \ added later does not break a client that generated one from this schema;\
+            \ an unknown value is still refused."
+          examples:
+          - RUNNING
+          minLength: 1
+        currentActivityId:
+          type: string
+          description: "Identifier of the activity the process is at, as the process\
+            \ model names it"
+          examples:
+          - investigation_phase
+          maxLength: 255
+          minLength: 0
+        currentActivityName:
+          type: string
+          description: Display name of the activity the process is at
+          examples:
+          - Utredning
+          maxLength: 255
+          minLength: 0
+        externalTaskId:
+          type: string
+          description: The external task the report was made from. Together with the
+            activity ids of the report it is what makes a replayed report add no duplicate
+            activities.
+          examples:
+          - a91c7f30-4d2b-11f0-9e21-0242ac120004
+          maxLength: 64
+          minLength: 0
+        errandVersion:
+          type: integer
+          format: int64
+          description: "The version of the errand the work step read. Optional, and\
+            \ meant for a step that reads the errand without writing back to it and\
+            \ therefore has no If-Match of its own."
+          examples:
+          - 7
+        started:
+          type: string
+          format: date-time
+          description: When the process started. A later report that leaves it out
+            does not clear it
+          examples:
+          - 2026-09-14T08:55:11.004+02:00
+        error:
+          $ref: "#/components/schemas/ProcessError"
+          description: "Why the process failed, set when the state says it did"
+        activities:
+          type: array
+          description: "What the process did, appended to the activity log of the\
+            \ errand in the same call as the state. Read back through GET /errands/{errandId}/process-activities."
+          items:
+            $ref: "#/components/schemas/ProcessActivity"
+          maxItems: 100
+          minItems: 0
+        awaitingSignals:
+          type: array
+          description: "What the process waits for from a handler right now: the signals\
+            \ a handler can send to step it past the gate it stands at. Replaces what\
+            \ the previous report said, and a report that leaves it out or sends it\
+            \ empty says the process waits for no person, which is the normal case\
+            \ for a gate the process passes by itself."
+          items:
+            $ref: "#/components/schemas/ProcessSignal"
+          maxItems: 50
+          minItems: 0
+      required:
+      - processKey
+      - processService
+      - processStatus
+    ProcessActivity:
+      type: object
+      description: An entry in the activity log of an errand
+      properties:
+        id:
+          type: string
+          description: Unique id of the entry
+          examples:
+          - e1ec7cf3-1c85-4f0a-9dbc-6e3f3d3d0a41
+          readOnly: true
+        processInstanceId:
+          type: string
+          description: "The process instance the entry belongs to. Null for entries\
+            \ written when the errand had no process instance at all, which is precisely\
+            \ the case for the entries explaining why no process started."
+          examples:
+          - 8f1c2b6e-1f4a-4d61-9a0e-2b7c1f0a5e33
+          readOnly: true
+        activityType:
+          type: string
+          description: Kind of entry. A free string that this service stores without
+            interpreting it
+          examples:
+          - PHASE
+          maxLength: 64
+          minLength: 1
+        activityId:
+          type: string
+          description: Identifier of the activity in the process model
+          examples:
+          - review_phase
+          maxLength: 255
+          minLength: 0
+        activityName:
+          type: string
+          description: Display name of the activity
+          examples:
+          - Granskning
+          maxLength: 255
+          minLength: 0
+        severity:
+          type: string
+          description: "Severity of the entry: INFO, WARN or ERROR. Defaults to INFO.\
+            \ Carried as a string rather than as an enum so that a value added later\
+            \ does not break a client that generated one from this schema; an unknown\
+            \ value is still refused."
+          examples:
+          - INFO
+        message:
+          type: string
+          description: Free text describing what happened. Must not carry personal
+            data
+          examples:
+          - Concurrent external tasks detected
+          maxLength: 2048
+          minLength: 0
+        errorCode:
+          type: string
+          description: "Error code, set for entries reporting a failure"
+          examples:
+          - INCIDENT
+          maxLength: 64
+          minLength: 0
+        occurredAt:
+          type: string
+          format: date-time
+          description: "When the entry happened, read from the clock of the process"
+          examples:
+          - 2026-09-14T09:02:44.910+02:00
+        created:
+          type: string
+          format: date-time
+          description: "When the entry was stored, read from the clock of this service"
+          examples:
+          - 2026-09-14T09:02:45.121+02:00
+          readOnly: true
+      required:
+      - activityType
+      - occurredAt
+    ProcessError:
+      type: object
+      description: Why a process failed
+      properties:
+        code:
+          type: string
+          description: Error code as reported by the process. Not interpreted by this
+            service
+          examples:
+          - INCIDENT
+          maxLength: 64
+          minLength: 0
+        message:
+          type: string
+          description: Human readable explanation of the failure. Must not carry personal
+            data
+          examples:
+          - Timeout against Employee after 30 s
+          maxLength: 2048
+          minLength: 0
+    ProcessSignal:
+      type: object
+      description: "A signal the process waits for from a handler: a gate it can be\
+        \ stepped past by hand"
+      properties:
+        name:
+          type: string
+          description: "The message name of the signal in the process model. It is\
+            \ what a handler sends to step the process on, and what the process correlates\
+            \ on - exactly as given, case included."
+          examples:
+          - granskning-godkand
+          maxLength: 128
+          minLength: 0
+        label:
+          type: string
+          description: "Display text for the choice, taken from the process model"
+          examples:
+          - Godkänn granskning
+          maxLength: 255
+          minLength: 0
+      required:
+      - name
+    ErrandProcess:
+      type: object
+      description: "A process attached to an errand, and its state"
+      properties:
+        id:
+          type: string
+          description: Unique id of the process row
+          examples:
+          - 1f0e4c21-4ba9-4f39-8a3b-9a6a1a9d1b77
+        processService:
+          type: string
+          description: The service running the process
+          examples:
+          - pw-alkt
+        processKey:
+          type: string
+          description: "The process model this instance runs, as the process engine\
+            \ names it"
+          examples:
+          - alkt-ansokan
+        processInstanceId:
+          type: string
+          description: "Id of the process instance in the process engine. Left out\
+            \ for a start that failed, since it never produced one"
+          examples:
+          - 8f1c2b6e-1f4a-4d61-9a0e-2b7c1f0a5e33
+        processStatus:
+          type: string
+          description: "The state the process is in: RUNNING, WAITING, RETRYING, COMPLETED\
+            \ or FAILED. Carried as a string rather than as an enum so that a value\
+            \ added later does not break a client that generated one from this schema."
+          examples:
+          - RUNNING
+        currentActivityId:
+          type: string
+          description: "Identifier of the activity the process is at, as the process\
+            \ model names it"
+          examples:
+          - investigation_phase
+        currentActivityName:
+          type: string
+          description: Display name of the activity the process is at
+          examples:
+          - Utredning
+        started:
+          type: string
+          format: date-time
+          description: When the process started
+          examples:
+          - 2026-09-14T08:55:11.004+02:00
+        ended:
+          type: string
+          format: date-time
+          description: "When the process reached a state it does not leave. Set by\
+            \ this service from the reported state, and cleared again if the instance\
+            \ comes back to life."
+          examples:
+          - 2026-09-20T14:03:11.882+02:00
+        error:
+          $ref: "#/components/schemas/ProcessError"
+          description: "Why the process failed, set when the state says it did"
+        awaitingSignals:
+          type: array
+          description: "What the process waits for from a handler right now: the signals\
+            \ a handler can send to step it past the gate it stands at, through POST\
+            \ .../processes/{processInstanceId}/signals. Empty when the process waits\
+            \ for no person, which is the normal case for a gate the process passes\
+            \ by itself, and always empty for a process that has completed. A process\
+            \ that has FAILED keeps the signals it last reported, since an incident\
+            \ leaves it listening in the process engine."
+          items:
+            $ref: "#/components/schemas/ProcessSignal"
+        created:
+          type: string
+          format: date-time
+          description: When the process was first registered on the errand
+          examples:
+          - 2026-09-14T08:55:11.121+02:00
+        modified:
+          type: string
+          format: date-time
+          description: When the state of the process was last updated
+          examples:
+          - 2026-09-14T09:02:45.004+02:00
     Problem:
       type: object
       properties:

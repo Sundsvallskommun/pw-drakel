@@ -4,16 +4,24 @@ import generated.se.sundsvall.caremanagement.ActualisationRequest;
 import generated.se.sundsvall.caremanagement.CalculationRequest;
 import generated.se.sundsvall.caremanagement.DayCheckBasis;
 import generated.se.sundsvall.caremanagement.EconomicDecisionPeriod;
+import generated.se.sundsvall.caremanagement.ErrandProcessReport;
 import generated.se.sundsvall.caremanagement.Notification;
 import generated.se.sundsvall.caremanagement.PatchErrand;
 import generated.se.sundsvall.caremanagement.PaymentStatusRequest;
 import java.time.YearMonth;
 import java.util.Map;
 import java.util.Optional;
+import org.camunda.bpm.client.task.ExternalTask;
 import org.springframework.util.StringUtils;
 import se.sundsvall.drakel.exception.NonRetryableException;
 import se.sundsvall.drakel.service.incomerules.DayCheckFacts;
+import se.sundsvall.drakel.service.model.ProcessStateReport;
+import se.sundsvall.drakel.service.model.ReportTarget;
 
+import static se.sundsvall.drakel.Constants.PROCESS_SERVICE;
+import static se.sundsvall.drakel.Constants.PROCESS_VARIABLE_ERRAND_ID;
+import static se.sundsvall.drakel.Constants.PROCESS_VARIABLE_MUNICIPALITY_ID;
+import static se.sundsvall.drakel.Constants.PROCESS_VARIABLE_NAMESPACE;
 import static se.sundsvall.drakel.Constants.PROCESS_VARIABLE_NOTIFICATION_SUB_TYPE;
 
 public final class CareManagementMapper {
@@ -94,6 +102,28 @@ public final class CareManagementMapper {
 			.subType(Optional.ofNullable(subType).map(CareManagementMapper::toSubType).orElse(Notification.SubTypeEnum.SYSTEM))
 			.description(description)
 			.content(content);
+	}
+
+	public static ReportTarget toReportTarget(final ExternalTask externalTask) {
+		return new ReportTarget(
+			externalTask.getVariable(PROCESS_VARIABLE_MUNICIPALITY_ID),
+			externalTask.getVariable(PROCESS_VARIABLE_NAMESPACE),
+			externalTask.getVariable(PROCESS_VARIABLE_ERRAND_ID),
+			externalTask.getProcessInstanceId(),
+			externalTask.getProcessDefinitionKey(),
+			externalTask.getId());
+	}
+
+	/** The instance id is left out of the body, since the path carries it. */
+	public static ErrandProcessReport toErrandProcessReport(final ReportTarget target, final ProcessStateReport report) {
+		return new ErrandProcessReport()
+			.processService(PROCESS_SERVICE)
+			.processKey(target.processKey())
+			.processStatus(report.status().name())
+			.currentActivityId(report.currentActivityId())
+			.currentActivityName(report.currentActivityName())
+			.externalTaskId(target.externalTaskId())
+			.error(report.error());
 	}
 
 	/** A subtype care-management does not know comes from the model, so no retry can fix it. */

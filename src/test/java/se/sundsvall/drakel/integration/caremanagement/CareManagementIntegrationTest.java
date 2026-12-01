@@ -4,6 +4,7 @@ import generated.se.sundsvall.caremanagement.ActualisationRequest;
 import generated.se.sundsvall.caremanagement.ActualisationResponse;
 import generated.se.sundsvall.caremanagement.CalculationRequest;
 import generated.se.sundsvall.caremanagement.Errand;
+import generated.se.sundsvall.caremanagement.ErrandProcessReport;
 import generated.se.sundsvall.caremanagement.HouseholdIdentifiers;
 import generated.se.sundsvall.caremanagement.Notification;
 import generated.se.sundsvall.caremanagement.PatchErrand;
@@ -225,5 +226,27 @@ class CareManagementIntegrationTest {
 			.isInstanceOf(NonRetryableException.class)
 			.hasMessageStartingWith("Care management refused the calculation of errand '%s'".formatted(ERRAND_ID))
 			.hasMessageNotContaining("199001012385");
+	}
+
+	@Test
+	void reportProcessSendsTheReport() {
+		final var processInstanceId = UUID.randomUUID().toString();
+		final var report = new ErrandProcessReport().processStatus("RUNNING");
+
+		careManagementIntegration.reportProcess(MUNICIPALITY_ID, NAMESPACE, ERRAND_ID, processInstanceId, report);
+
+		verify(careManagementClientMock).reportProcess(MUNICIPALITY_ID, NAMESPACE, ERRAND_ID, processInstanceId, report);
+		verifyNoMoreInteractions(careManagementClientMock);
+	}
+
+	/** A report is no step, so a refusal must not become an incident; the caller drops it. */
+	@Test
+	void reportProcessLetsARefusalThrough() {
+		final var processInstanceId = UUID.randomUUID().toString();
+		final var report = new ErrandProcessReport();
+		when(careManagementClientMock.reportProcess(MUNICIPALITY_ID, NAMESPACE, ERRAND_ID, processInstanceId, report)).thenThrow(REFUSAL_NAMING_A_PERSON);
+
+		assertThatThrownBy(() -> careManagementIntegration.reportProcess(MUNICIPALITY_ID, NAMESPACE, ERRAND_ID, processInstanceId, report))
+			.isSameAs(REFUSAL_NAMING_A_PERSON);
 	}
 }

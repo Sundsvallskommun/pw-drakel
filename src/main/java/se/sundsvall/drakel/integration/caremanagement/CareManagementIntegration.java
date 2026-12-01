@@ -4,6 +4,7 @@ import generated.se.sundsvall.caremanagement.ActualisationRequest;
 import generated.se.sundsvall.caremanagement.ActualisationResponse;
 import generated.se.sundsvall.caremanagement.CalculationRequest;
 import generated.se.sundsvall.caremanagement.Errand;
+import generated.se.sundsvall.caremanagement.ErrandProcessReport;
 import generated.se.sundsvall.caremanagement.HouseholdIdentifiers;
 import generated.se.sundsvall.caremanagement.Notification;
 import generated.se.sundsvall.caremanagement.PatchErrand;
@@ -90,5 +91,10 @@ public class CareManagementIntegration {
 		} catch (final ClientProblem e) {
 			throw new NonRetryableException("Care management refused the payment status of errand '%s': %s".formatted(paymentStatusRequest.getErrandId(), toIncidentText(e)), e);
 		}
+	}
+
+	/** Lets every failure through, a client error included: a report is no step, so a refused one raises no incident. */
+	public void reportProcess(final String municipalityId, final String namespace, final String errandId, final String processInstanceId, final ErrandProcessReport report) {
+		careManagementClient.reportProcess(municipalityId, namespace, errandId, processInstanceId, report);
 	}
 }

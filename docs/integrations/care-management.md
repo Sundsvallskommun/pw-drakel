@@ -39,7 +39,10 @@ type=processEngine`, which care-management records as the actor in the errand's 
 
 - Client: `src/main/java/se/sundsvall/drakel/integration/caremanagement/CareManagementClient.java`, models generated
   from `src/main/resources/integrations/care-management.yaml`, care-management's own contract baseline
-  (`api-service-caremanagement/src/integration-test/resources/api/openapi.yaml`).
+  (`api-service-caremanagement/src/integration-test/resources/api/openapi.yaml`). The process report
+  (`PUT .../errands/{errandId}/processes/{processInstanceId}` and `ErrandProcessReport`, `ErrandProcess`,
+  `ProcessError`, `ProcessActivity`, `ProcessSignal`) is not in that baseline yet: it is copied from Support
+  Management's contract, which care-management follows, until care-management publishes its own.
 - Configuration: `integration.care-management`, the `care-management` OAuth2 registration and circuit breaker in
   `application.yaml`. What each key means is in the root README.
 
