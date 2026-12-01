@@ -13,11 +13,14 @@ import org.slf4j.LoggerFactory;
 import org.springframework.stereotype.Service;
 import se.sundsvall.drakel.integration.caremanagement.CareManagementIntegration;
 import se.sundsvall.drakel.integration.financialaid.FinancialAidIntegration;
+import se.sundsvall.drakel.service.incomerules.AgencyAnswer;
 import se.sundsvall.drakel.service.incomerules.ApplicantRole;
 import se.sundsvall.drakel.service.incomerules.ChangeWarning;
 import se.sundsvall.drakel.service.incomerules.ClassifiedAgencyAnswer;
 import se.sundsvall.drakel.service.incomerules.IncomeRulesEvaluator;
+import se.sundsvall.drakel.service.incomerules.IncomeRulesResult;
 import se.sundsvall.drakel.service.incomerules.SsbtekAvailability;
+import se.sundsvall.drakel.service.incomerules.SsbtekIncome;
 import se.sundsvall.drakel.service.incomerules.SsbtekIncomeExtractor;
 import se.sundsvall.drakel.service.incomerules.StudiehjalpSeptemberRule;
 import tools.jackson.databind.json.JsonMapper;
@@ -67,13 +70,12 @@ public class IncomeBasisService {
 
 		final var household = getHousehold(municipalityId, namespace, errandId);
 
-		final Map<String, Map<String, Object>> applicantBasis;
-		final Map<String, Map<String, Object>> coApplicantBasis;
-		final List<ChildBasis> childBases;
+		final HouseholdBasis basis;
 		try {
-			applicantBasis = financialAidIntegration.getFinancialAidBasis(municipalityId, household.getApplicantPersonId(), fromDate, toDate);
-			coApplicantBasis = financialAidIntegration.getFinancialAidBasis(municipalityId, household.getCoApplicantPersonId(), fromDate, toDate);
-			childBases = readChildBases(municipalityId, household, fromDate, toDate);
+			basis = new HouseholdBasis(
+				financialAidIntegration.getFinancialAidBasis(municipalityId, household.getApplicantPersonId(), fromDate, toDate),
+				financialAidIntegration.getFinancialAidBasis(municipalityId, household.getCoApplicantPersonId(), fromDate, toDate),
+				readChildBases(municipalityId, household, fromDate, toDate));
 		} catch (final RuntimeException e) {
 			if (!lastAttempt) {
 				throw e;
@@ -82,12 +84,24 @@ public class IncomeBasisService {
 			return reportReadFailure(municipalityId, namespace, errandId, applicant, coApplicant, applicationMonth);
 		}
 
-		if (hasReadFailure(applicantBasis) || hasReadFailure(coApplicantBasis) || childBases.stream().anyMatch(child -> hasReadFailure(child.basis()))) {
+		if (hasReadFailure(basis)) {
 			LOG.warn("An income-bearing agency could not answer - skipping the income rules this run");
 			return reportReadFailure(municipalityId, namespace, errandId, applicant, coApplicant, applicationMonth);
 		}
 
-		prepareFromBasis(municipalityId, namespace, errandId, applicant, coApplicant, applicationMonth, new HouseholdBasis(applicantBasis, coApplicantBasis, childBases), household);
+		final var result = incomeRulesEvaluator.evaluate(collectIncomes(basis), collectAnswers(basis), applicationMonth);
+		final var unhandled = collectUnhandledIncomes(result, household);
+		final var changeWarnings = collectChangeWarnings(result, municipalityId, household, applicationMonth);
+
+		careManagementIntegration.prepareCalculation(municipalityId, namespace, toCalculationRequest(errandId, applicationMonth, applicant, coApplicant)
+			.classifiedIncomes(jsonMapper.writeValueAsString(result.classified()))
+			.unhandledIncomes(unhandled)
+			.changeWarnings(changeWarnings)
+			.ssbtekError(false)
+			.dayCheckBasis(toDayCheckBasis(SsbtekIncomeExtractor.extractDayCheckFacts(basis.applicantBasis()))));
+
+		LOG.info("Income basis prepared ({} children read, {} transferable incomes, {} unhandled, {} change warnings)",
+			basis.childBases().size(), result.classified().size(), unhandled.size(), changeWarnings.size());
 		return false;
 	}
 
@@ -124,60 +138,53 @@ public class IncomeBasisService {
 			.count();
 	}
 
-	private void prepareFromBasis(final String municipalityId, final String namespace, final String errandId, final String applicant, final String coApplicant,
-		final YearMonth applicationMonth, final HouseholdBasis basis, final HouseholdIdentifiers household) {
+	private boolean hasReadFailure(final HouseholdBasis basis) {
+		return basis.streamMemberBases()
+			.anyMatch(memberBasis -> SsbtekAvailability.hasReadFailure(jsonMapper.valueToTree(memberBasis)));
+	}
 
+	private static List<SsbtekIncome> collectIncomes(final HouseholdBasis basis) {
 		final var incomes = new ArrayList<>(SsbtekIncomeExtractor.extract(basis.applicantBasis(), ApplicantRole.APPLICANT));
-		final var answers = new ArrayList<>(SsbtekIncomeExtractor.extractAnswers(basis.applicantBasis()));
-		if (!basis.coApplicantBasis().isEmpty()) {
-			incomes.addAll(SsbtekIncomeExtractor.extract(basis.coApplicantBasis(), ApplicantRole.CO_APPLICANT));
-			answers.addAll(SsbtekIncomeExtractor.extractAnswers(basis.coApplicantBasis()));
-		}
-		basis.childBases().stream().filter(child -> !child.basis().isEmpty()).forEach(child -> {
-			SsbtekIncomeExtractor.extract(child.basis(), ApplicantRole.CHILD).stream()
-				.map(income -> income.asChild(child.partyId()))
-				.forEach(incomes::add);
-			answers.addAll(SsbtekIncomeExtractor.extractAnswers(child.basis()));
-		});
+		incomes.addAll(SsbtekIncomeExtractor.extract(basis.coApplicantBasis(), ApplicantRole.CO_APPLICANT));
+		basis.childBases().forEach(child -> SsbtekIncomeExtractor.extract(child.basis(), ApplicantRole.CHILD).stream()
+			.map(income -> income.asChild(child.partyId()))
+			.forEach(incomes::add));
+		return incomes;
+	}
 
-		final var result = incomeRulesEvaluator.evaluate(incomes, answers, applicationMonth);
-
-		// An organisation whose answer could not be verified is an unhandled item for the caseworker, never an absence of
-		// income: SSBTEK answering "I cannot say" must not read as "this person has nothing".
-		final var unverifiable = result.answers().stream()
-			.filter(ClassifiedAgencyAnswer::isUnverifiable)
-			.map(IncomeBasisService::toUnverifiableAnswerText)
-			.distinct()
+	private static List<AgencyAnswer> collectAnswers(final HouseholdBasis basis) {
+		return basis.streamMemberBases()
+			.flatMap(memberBasis -> SsbtekIncomeExtractor.extractAnswers(memberBasis).stream())
 			.toList();
+	}
+
+	/**
+	 * An organisation whose answer could not be verified is an unhandled item for the caseworker, never an absence of
+	 * income: SSBTEK answering "I cannot say" must not read as "this person has nothing".
+	 */
+	private static List<String> collectUnhandledIncomes(final IncomeRulesResult result, final HouseholdIdentifiers household) {
 		final var unreadable = countUnreadableChildren(household);
-		final var unhandled = concat(concat(
+		return concat(concat(
 			result.classified().stream()
 				.filter(classified -> classified.warning() || OFF_LIST_ACTION.equals(classified.action()))
 				.map(classified -> classified.income().benefit() + " (" + classified.action() + ")"),
-			unverifiable.stream()),
+			result.answers().stream()
+				.filter(ClassifiedAgencyAnswer::isUnverifiable)
+				.map(IncomeBasisService::toUnverifiableAnswerText)),
 			Stream.of(UNREADABLE_CHILDREN.formatted(unreadable)).filter(text -> unreadable > 0))
 			.distinct()
 			.toList();
+	}
 
-		final var changeWarnings = new ArrayList<>(result.changeWarnings().stream()
-			.map(IncomeBasisService::toChangeWarningText)
-			.toList());
-		// Studiehjälp is a youth's income, so the seasonal rule runs for every child as well as the applicant.
-		concat(Stream.of(household.getApplicantPersonId()), findReadableChildren(household).map(HouseholdChild::getPersonId))
+	/** Studiehjälp is a youth's income, so the seasonal rule runs for every child as well as the applicant. */
+	private List<String> collectChangeWarnings(final IncomeRulesResult result, final String municipalityId, final HouseholdIdentifiers household,
+		final YearMonth applicationMonth) {
+
+		final var studiehjalpWarnings = concat(Stream.of(household.getApplicantPersonId()), findReadableChildren(household).map(HouseholdChild::getPersonId))
 			.map(personalNumber -> findStudiehjalpWarning(municipalityId, personalNumber, applicationMonth))
 			.flatMap(Optional::stream)
-			.distinct()
-			.forEach(changeWarnings::add);
-
-		careManagementIntegration.prepareCalculation(municipalityId, namespace, toCalculationRequest(errandId, applicationMonth, applicant, coApplicant)
-			.classifiedIncomes(jsonMapper.writeValueAsString(result.classified()))
-			.unhandledIncomes(unhandled)
-			.changeWarnings(List.copyOf(changeWarnings))
-			.ssbtekError(false)
-			.dayCheckBasis(toDayCheckBasis(SsbtekIncomeExtractor.extractDayCheckFacts(basis.applicantBasis()))));
-
-		LOG.info("Income basis prepared ({} children read, {} transferable incomes, {} unhandled, {} change warnings)",
-			basis.childBases().size(), result.classified().size(), unhandled.size(), changeWarnings.size());
+			.distinct();
+		return concat(result.changeWarnings().stream().map(IncomeBasisService::toChangeWarningText), studiehjalpWarnings).toList();
 	}
 
 	private boolean reportReadFailure(final String municipalityId, final String namespace, final String errandId, final String applicant, final String coApplicant,
@@ -212,29 +219,17 @@ public class IncomeBasisService {
 		}
 	}
 
-	private boolean hasReadFailure(final Map<String, Map<String, Object>> basis) {
-		if (basis.isEmpty()) {
-			return false;
-		}
-		return SsbtekAvailability.hasReadFailure(jsonMapper.valueToTree(basis));
-	}
-
 	/**
 	 * The change in percent, or the two sums when there is nothing to take a percentage of, then the table's warning text.
 	 */
 	private static String toChangeWarningText(final ChangeWarning warning) {
-		final var change = warning.benefit() + ": " + toChangeText(warning);
+		final var change = warning.benefit() + ": " + ofNullable(warning.changePercent())
+			.map(percent -> percent + "%")
+			.orElseGet(() -> warning.comparisonSum() + " kr → " + warning.controlSum() + " kr");
 		if (hasText(warning.rule())) {
 			return change + " – " + warning.rule();
 		}
 		return change;
-	}
-
-	private static String toChangeText(final ChangeWarning warning) {
-		if (warning.changePercent() == null) {
-			return warning.comparisonSum() + " kr → " + warning.controlSum() + " kr";
-		}
-		return warning.changePercent() + "%";
 	}
 
 	/** A statement about our check, never about the applicant. */
@@ -252,5 +247,10 @@ public class IncomeBasisService {
 
 	private record ChildBasis(String partyId, Map<String, Map<String, Object>> basis) {}
 
-	private record HouseholdBasis(Map<String, Map<String, Object>> applicantBasis, Map<String, Map<String, Object>> coApplicantBasis, List<ChildBasis> childBases) {}
+	private record HouseholdBasis(Map<String, Map<String, Object>> applicantBasis, Map<String, Map<String, Object>> coApplicantBasis, List<ChildBasis> childBases) {
+
+		Stream<Map<String, Map<String, Object>>> streamMemberBases() {
+			return concat(Stream.of(applicantBasis, coApplicantBasis), childBases.stream().map(ChildBasis::basis));
+		}
+	}
 }

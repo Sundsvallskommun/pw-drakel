@@ -23,10 +23,8 @@ import static java.util.stream.Collectors.toSet;
 import static java.util.stream.Stream.concat;
 
 /**
- * Evaluates the SSBTEK income rules for a household. The engine applies the period transfer rule first: all control
- * period incomes are included, and comparison period incomes are added only when the same benefit has no control period
- * income. Runtime-published DMNs then classify each transferable income and provide the change-warning threshold per
- * benefit, keeping the rules editable in the modeler without code changes.
+ * Control period incomes are transferred, and a comparison period income only when its benefit has none in the control
+ * period. Classification and thresholds come from DMN tables, so verksamheten can change them without a release.
  */
 @Component
 public class IncomeRulesEvaluator {
@@ -48,22 +46,10 @@ public class IncomeRulesEvaluator {
 		this.operatonIntegration = operatonIntegration;
 	}
 
-	/**
-	 * Evaluate the income rules over the household's incomes for the application month.
-	 *
-	 * @param  incomes          the normalised SSBTEK incomes; may be {@code null}
-	 * @param  applicationMonth the month the application concerns
-	 * @return                  the transferable incomes with their per-income verdict, plus benefit-level change warnings
-	 */
 	public IncomeRulesResult evaluate(final List<SsbtekIncome> incomes, final YearMonth applicationMonth) {
 		return evaluate(incomes, List.of(), applicationMonth);
 	}
 
-	/**
-	 * Evaluate the income rules, and classify how far each responding organisation's answer can be trusted.
-	 *
-	 * @param answers the per-organisation answers from {@link SsbtekIncomeExtractor#extractAnswers}; may be {@code null}
-	 */
 	public IncomeRulesResult evaluate(final List<SsbtekIncome> incomes, final List<AgencyAnswer> answers,
 		final YearMonth applicationMonth) {
 		final var present = ofNullable(incomes).orElseGet(List::of).stream().filter(Objects::nonNull).toList();
@@ -78,13 +64,7 @@ public class IncomeRulesEvaluator {
 		return new IncomeRulesResult(classified, detectChanges(present, periods), classifyAnswers(answers));
 	}
 
-	/**
-	 * The per-organisation quality verdict from {@code Decision_ssbtekSvarKvalitet}.
-	 * <p>
-	 * When the table is not deployed, or returns nothing for a status, the answer degrades to
-	 * {@code EJ_KONTROLLERBAR} rather than being assumed good. A missing regelverk must not read as "everything
-	 * answered" - that is precisely the silent false negative this classification exists to prevent.
-	 */
+	/** A table that is missing or returns nothing degrades the answer to unverifiable, never to answered. */
 	private List<ClassifiedAgencyAnswer> classifyAnswers(final List<AgencyAnswer> answers) {
 		return ofNullable(answers).orElseGet(List::of).stream()
 			.filter(Objects::nonNull)
@@ -100,8 +80,6 @@ public class IncomeRulesEvaluator {
 				"ansokningsuppgiftFinns", answer.applicationInfoPresent(),
 				"utbetalningarFinns", answer.paymentsPresent()));
 		} catch (final RuntimeException e) {
-			// The table is not published yet, or the engine refused it. Degrade rather than fail the whole
-			// evaluation: an unavailable regelverk means we cannot vouch for the answer, not that it was fine.
 			LOG.warn("Could not evaluate {} for {} ({}) - treating the answer as unverifiable: {}",
 				ANSWER_QUALITY_DECISION_KEY, answer.organisation(), answer.agency(), e.getMessage());
 			return new ClassifiedAgencyAnswer(answer, ClassifiedAgencyAnswer.QUALITY_UNVERIFIABLE,
@@ -116,10 +94,9 @@ public class IncomeRulesEvaluator {
 		return new ClassifiedAgencyAnswer(answer, quality, rule);
 	}
 
-	/** The two transferable groups, kept apart so caremanagement can filter the fallbacks against the previous month. */
+	/** Kept apart so caremanagement can filter the fallbacks against the previous month. */
 	private record Transferable(List<SsbtekIncome> controlPeriod, List<SsbtekIncome> comparisonPeriodFallback) {}
 
-	/** Control period incomes plus comparison period incomes whose benefit has no control period income. */
 	private static Transferable selectTransferable(final List<SsbtekIncome> present, final SsbtekPeriods periods) {
 		final var controlPeriodIncomes = present.stream().filter(income -> periods.isInControlPeriod(income.attributionDate())).toList();
 		final var controlPeriodBenefits = collectBenefits(controlPeriodIncomes);
@@ -130,21 +107,14 @@ public class IncomeRulesEvaluator {
 		return new Transferable(controlPeriodIncomes, comparisonPeriodFallbackIncomes);
 	}
 
-	/**
-	 * The benefits a period carries, by <em>presence</em> rather than by sum: {@link #sumByBenefit} drops an income
-	 * whose net amount is absent, and a benefit SSBTEK reported without an amount is still a benefit that was reported.
-	 */
+	/** By presence, not by sum: a benefit SSBTEK reported without an amount was still reported. */
 	private static Set<String> collectBenefits(final List<SsbtekIncome> incomes) {
 		return incomes.stream().map(income -> normalize(income.benefit())).collect(toSet());
 	}
 
 	/**
-	 * The per-income allow-list verdict from {@code Decision_inkomstRalista}.
-	 * <p>
-	 * {@code belopp} is passed as well as the three name columns because one rule cannot be told from the names alone:
-	 * extratillägg reaches us as ordinary studiehjälp and is only recognisable by its amount. Verksamheten 2026-09-21:
-	 * "går inte att utläsa på namnet, så om Studiehjalp och summan = 855 kr = ta ej med som inkomst". A missing amount
-	 * is sent as {@code null}, which no amount clause matches, so such an income falls through to the name rules.
+	 * {@code belopp} is passed because extratillägg is studiehjälp recognisable only by its amount (verksamheten
+	 * 2026-09-21).
 	 */
 	private ClassifiedIncome classify(final SsbtekIncome income, final boolean fromComparisonPeriod) {
 		final var variables = new HashMap<String, Object>();
@@ -158,17 +128,8 @@ public class IncomeRulesEvaluator {
 	}
 
 	/**
-	 * Per-benefit change warnings: the comparison period net sum against the control period net sum, flagged according to
-	 * the threshold {@code Decision_inkomstTroskel} gives for the benefit. A benefit that is new this month is compared
-	 * with 0 on the other side, per verksamhetens "finns inte summa, sätt till 0" (Regelverk Drakel 2026-09-17).
-	 *
-	 * <p>
-	 * A benefit that has <em>vanished</em> - present in the comparison period, absent from the control period - is
-	 * deliberately left out. Verksamhetens revised regelverk treats föregående månad as facit and wants it said plainly:
-	 * "INKOMST fanns föregående månad i SSBTEK men saknas nu", raised by caremanagement off the
-	 * {@code jamforelseperiod} flag. Comparing it here as well would give the handläggare two rows for one fact, and
-	 * the change would read as a measured -100 % rather than as an answer we never got.
-	 * </p>
+	 * A benefit new this month is compared with 0. A vanished one is left out: caremanagement warns about it from the
+	 * {@code jamforelseperiod} flag, and a second row here would read as a measured -100 %.
 	 */
 	private List<ChangeWarning> detectChanges(final List<SsbtekIncome> present, final SsbtekPeriods periods) {
 		final var controlPeriodIncomes = present.stream().filter(income -> periods.isInControlPeriod(income.attributionDate())).toList();
@@ -186,7 +147,6 @@ public class IncomeRulesEvaluator {
 			.toList();
 	}
 
-	/** The warning for one benefit, when the threshold from the DMN says the change is worth flagging. */
 	private Optional<ChangeWarning> findChangeWarning(final String benefit, final BigDecimal comparisonSum, final BigDecimal controlSum) {
 		final var threshold = getThreshold(benefit);
 		if (threshold.isNoComparison()) {
@@ -198,11 +158,7 @@ public class IncomeRulesEvaluator {
 		return findPercentChangeWarning(benefit, comparisonSum, controlSum, threshold);
 	}
 
-	/**
-	 * Threshold 0 is verksamhetens exact comparison - "om samma summa = ingen varning, om olika summa = generera
-	 * varning". It has to compare the sums themselves rather than the rounded percent: a 1250 -> 1255 kr change is 0,4 %,
-	 * rounds to 0 %, and would slip past a percent comparison.
-	 */
+	/** Compares the sums, not the rounded percent: 1250 to 1255 kr rounds to 0 % and would slip past. */
 	private static Optional<ChangeWarning> findExactChangeWarning(final String benefit, final BigDecimal comparisonSum,
 		final BigDecimal controlSum, final Threshold threshold) {
 		if (controlSum.compareTo(comparisonSum) == 0) {
@@ -211,11 +167,9 @@ public class IncomeRulesEvaluator {
 		return Optional.of(new ChangeWarning(benefit, calculateChangePercentOrNull(comparisonSum, controlSum), comparisonSum, controlSum, threshold.rule()));
 	}
 
-	/** The percent comparison for the benefits verksamheten still allows a tolerance for. */
 	private static Optional<ChangeWarning> findPercentChangeWarning(final String benefit, final BigDecimal comparisonSum,
 		final BigDecimal controlSum, final Threshold threshold) {
 		if (comparisonSum.signum() == 0) {
-			// a percentage of nothing says nothing; only the exact comparison can judge these
 			return Optional.empty();
 		}
 		final var changePercent = calculateChangePercent(comparisonSum, controlSum);
@@ -225,7 +179,6 @@ public class IncomeRulesEvaluator {
 		return Optional.of(new ChangeWarning(benefit, changePercent, comparisonSum, controlSum, threshold.rule()));
 	}
 
-	/** The change in percent, or {@code null} when there is no comparison sum to express it as a share of. */
 	private static BigDecimal calculateChangePercentOrNull(final BigDecimal comparisonSum, final BigDecimal controlSum) {
 		if (comparisonSum.signum() == 0) {
 			return null;
@@ -237,20 +190,13 @@ public class IncomeRulesEvaluator {
 		return controlSum.subtract(comparisonSum).multiply(HUNDRED).divide(comparisonSum.abs(), 0, RoundingMode.HALF_UP);
 	}
 
-	/** The threshold percent plus verksamhetens warning text from {@code Decision_inkomstTroskel}. */
 	private record Threshold(BigDecimal percent, String rule) {
 
-		/** Threshold 0 means "the sums must be identical", not "the rounded percent must be 0". */
 		boolean isExact() {
 			return percent.signum() == 0;
 		}
 
-		/**
-		 * A negative threshold means "do not compare this benefit at all", which is not the same as a tolerance so wide
-		 * nothing trips it. Verksamheten 2026-09-21 removed the 12 % comparison for the benefits their new regelverk no
-		 * longer lists - "ta bort, hanteras genom att dom inte finns på rålistan" - and a benefit that is not compared
-		 * must produce no change warning whatever the sums do.
-		 */
+		/** A negative threshold turns the comparison off for the benefit (verksamheten 2026-09-21). */
 		boolean isNoComparison() {
 			return percent.signum() < 0;
 		}
@@ -280,7 +226,6 @@ public class IncomeRulesEvaluator {
 				mapping(SsbtekIncome::netAmount, reducing(BigDecimal.ZERO, BigDecimal::add))));
 	}
 
-	/** The benefit name as SSBTEK spelled it, keyed by its normalized form, for the warnings the case worker reads. */
 	private static Map<String, String> collectDisplayNames(final List<SsbtekIncome> incomes) {
 		return incomes.stream().collect(toMap(income -> normalize(income.benefit()),
 			income -> nullToEmpty(income.benefit()), (first, second) -> first));
