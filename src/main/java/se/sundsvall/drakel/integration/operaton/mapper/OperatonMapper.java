@@ -19,6 +19,9 @@ import static se.sundsvall.drakel.Constants.TENANT_ID_DRAKEL;
 public final class OperatonMapper {
 
 	private static final String TYPE_STRING = "String";
+	private static final String TYPE_NULL = "Null";
+	private static final String TYPE_BOOLEAN = "Boolean";
+	private static final String TYPE_DOUBLE = "Double";
 
 	private OperatonMapper() {}
 
@@ -72,7 +75,7 @@ public final class OperatonMapper {
 		return variableValues;
 	}
 
-	public static Map<String, Object> toValues(final Map<String, VariableValueDto> row) {
+	public static Map<String, Object> toOutputValues(final Map<String, VariableValueDto> row) {
 		final var values = new LinkedHashMap<String, Object>();
 		row.forEach((name, variableValue) -> values.put(name, variableValue.getValue()));
 		return values;
@@ -80,17 +83,17 @@ public final class OperatonMapper {
 
 	private static VariableValueDto toVariableValue(final String name, final Object value) {
 		if (value == null) {
-			return new VariableValueDto().type("Null");
+			return new VariableValueDto().type(TYPE_NULL);
 		}
 		if (value instanceof final String text) {
-			return new VariableValueDto().type(TYPE_STRING).value(text);
+			return toStringVariable(text);
 		}
 		if (value instanceof final Boolean flag) {
-			return new VariableValueDto().type("Boolean").value(flag);
+			return new VariableValueDto().type(TYPE_BOOLEAN).value(flag);
 		}
 		if (value instanceof final BigDecimal amount) {
 			// The engine has no decimal type; a DMN number input compares as a double.
-			return new VariableValueDto().type("Double").value(amount.doubleValue());
+			return new VariableValueDto().type(TYPE_DOUBLE).value(amount.doubleValue());
 		}
 		throw new IllegalArgumentException("Decision input '%s' has a type the engine is not sent: %s".formatted(name, value.getClass().getName()));
 	}

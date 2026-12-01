@@ -147,7 +147,7 @@ public class OperatonIntegration {
 			return operatonClient.evaluateDecision(decisionKey, TENANT_ID_DRAKEL, request)
 				.orElseThrow(() -> new NonRetryableException("Decision '%s' is not published in tenant %s".formatted(decisionKey, TENANT_ID_DRAKEL)))
 				.stream()
-				.map(OperatonMapper::toValues)
+				.map(OperatonMapper::toOutputValues)
 				.toList();
 		} catch (final ClientProblem e) {
 			if (BAD_REQUEST.equals(e.getStatus())) {

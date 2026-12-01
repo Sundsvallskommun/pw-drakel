@@ -59,7 +59,7 @@ public class ProcessService {
 			startProcessWhenAllowed(municipalityId, namespace, errandEvent);
 		} else {
 			correlateMessage(municipalityId, namespace, errandEvent, instances);
-			if (errandEvent.getEventType() == ErrandEvent.EventType.UPDATE && isCorrectionOrDecision(errandEvent.getEventSubType())) {
+			if (errandEvent.getEventType() == ErrandEvent.EventType.UPDATE && isErrandOrDecisionChange(errandEvent.getEventSubType())) {
 				instances.forEach(instance -> retryStuckTasks(errandEvent, instance.getId()));
 			}
 		}
@@ -75,12 +75,12 @@ public class ProcessService {
 		}
 	}
 
-	private static boolean isCorrectionOrDecision(final String eventSubType) {
+	private static boolean isErrandOrDecisionChange(final String eventSubType) {
 		return SUB_TYPE_ERRAND.equalsIgnoreCase(eventSubType) || SUB_TYPE_DECISION.equalsIgnoreCase(eventSubType);
 	}
 
-	// A case worker who corrected the errand or decided it gets the step that stood on an incident tried once more. The
-	// message is already correlated, so a failure here must cost the retry rather than the event.
+	// A case worker who corrected the errand or decided it gets the step that stood on an incident tried once more. A
+	// failure here must not fail an event whose message may already be correlated, so it costs only the retry.
 	private void retryStuckTasks(final ErrandEvent errandEvent, final String processInstanceId) {
 		try {
 			operatonIntegration.retryStuckExternalTasks(processInstanceId)
@@ -112,8 +112,8 @@ public class ProcessService {
 		}
 
 		final var processType = ProcessType.fromKey(errandEvent.getProcessKey())
-			.orElseThrow(() -> Problem.valueOf(UNPROCESSABLE_CONTENT, "Process key '%s' matches no deployed process definition".formatted(errandEvent.getProcessKey())));
-		final var startVariables = toStartVariables(errandEvent.getStartVariables());
+			.orElseThrow(() -> Problem.valueOf(UNPROCESSABLE_CONTENT, "Process key '%s' matches no known process".formatted(errandEvent.getProcessKey())));
+		final var startVariables = toProcessVariables(errandEvent.getStartVariables());
 		requireStartVariables(processType, startVariables);
 
 		final var instance = operatonIntegration.startProcess(municipalityId, namespace, errandEvent.getErrandId(), processType.getKey(), startVariables);
@@ -126,7 +126,7 @@ public class ProcessService {
 	}
 
 	/** The variables the model reads at start, by their process variable names. A variable the event lacks is null. */
-	private static Map<String, String> toStartVariables(final StartVariables startVariables) {
+	private static Map<String, String> toProcessVariables(final StartVariables startVariables) {
 		final var source = Optional.ofNullable(startVariables).orElseGet(StartVariables::create);
 		final var variables = new HashMap<String, String>();
 		variables.put(PROCESS_VARIABLE_APPLICANT, source.getApplicant());
@@ -141,12 +141,12 @@ public class ProcessService {
 	 * A variable the model needs and lacks would fail the process at its second step, after the errand's status was already
 	 * set, so a start without them is refused.
 	 */
-	private static void requireStartVariables(final ProcessType processType, final Map<String, String> startVariables) {
+	private static void requireStartVariables(final ProcessType processType, final Map<String, String> processVariables) {
 		final var required = new ArrayList<>(List.of(PROCESS_VARIABLE_APPLICANT, PROCESS_VARIABLE_APPLICATION_MONTH));
 		if (processType.needsSsbtekWindow()) {
 			required.addAll(List.of(PROCESS_VARIABLE_FROM_DATE, PROCESS_VARIABLE_TO_DATE));
 		}
-		final var missing = required.stream().filter(name -> !hasText(startVariables.get(name))).toList();
+		final var missing = required.stream().filter(name -> !hasText(processVariables.get(name))).toList();
 		if (!missing.isEmpty()) {
 			throw Problem.valueOf(BAD_REQUEST, "Process '%s' needs start variables %s".formatted(processType.getKey(), missing));
 		}
@@ -162,7 +162,7 @@ public class ProcessService {
 		operatonIntegration.correlateMessage(name, errandEvent.getErrandId(), toMessageVariables(errandEvent))
 			.ifPresentOrElse(
 				instanceId -> {
-					LOG.info("Correlated '{}' for errand {} to process instance {}", sanitizeForLogging(name), sanitizeForLogging(errandEvent.getErrandId()),
+					LOG.info("Correlated '{}' for errand {} to first reached process instance {}", sanitizeForLogging(name), sanitizeForLogging(errandEvent.getErrandId()),
 						sanitizeForLogging(instanceId));
 					reportCorrelatedInstance(municipalityId, namespace, errandEvent, instances, instanceId);
 				},
@@ -185,7 +185,6 @@ public class ProcessService {
 			return Optional.of(MESSAGE_PAYMENT_DECISION_RECEIVED);
 		}
 		if (SUB_TYPE_WITHDRAWN.equalsIgnoreCase(subType)) {
-			// The withdrawal reaches every instance of the errand, not only the first.
 			return Optional.of(MESSAGE_ERRAND_WITHDRAWN);
 		}
 		if (SUB_TYPE_SIGNAL.equalsIgnoreCase(subType)) {

@@ -11,11 +11,11 @@ public enum ProcessType {
 	SUPPLEMENTARY_APPLICATION("rakel-ekonomiskt-bistand-tillaggsansokan", false);
 
 	private final String key;
-	private final boolean readsSsbtekWindow;
+	private final boolean needsSsbtekWindow;
 
-	ProcessType(final String key, final boolean readsSsbtekWindow) {
+	ProcessType(final String key, final boolean needsSsbtekWindow) {
 		this.key = key;
-		this.readsSsbtekWindow = readsSsbtekWindow;
+		this.needsSsbtekWindow = needsSsbtekWindow;
 	}
 
 	public static Optional<ProcessType> fromKey(final String key) {
@@ -30,6 +30,6 @@ public enum ProcessType {
 
 	/** Whether the process prepares the income basis, and so needs the SSBTEK window, fromDate and toDate, at start. */
 	public boolean needsSsbtekWindow() {
-		return readsSsbtekWindow;
+		return needsSsbtekWindow;
 	}
 }

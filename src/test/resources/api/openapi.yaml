@@ -62,8 +62,8 @@ paths:
               schema:
                 $ref: "#/components/schemas/Problem"
         "422":
-          description: The process key matches no deployed process definition. Permanent
-            - do not deliver again
+          description: The process key matches no known process. Permanent - do not
+            deliver again
           content:
             application/problem+json:
               schema:
