@@ -128,8 +128,9 @@ public class IncomeRulesEvaluator {
 	}
 
 	/**
-	 * A benefit new this month is compared with 0. A vanished one is left out: caremanagement warns about it from the
-	 * {@code jamforelseperiod} flag, and a second row here would read as a measured -100 %.
+	 * A benefit new this month has a comparison sum of 0, so only an exact threshold warns about it: there is no
+	 * percentage of 0. A vanished one is left out: caremanagement warns about it from the {@code jamforelseperiod} flag,
+	 * and a second row here would read as a measured -100 %.
 	 */
 	private List<ChangeWarning> detectChanges(final List<SsbtekIncome> present, final SsbtekPeriods periods) {
 		final var controlPeriodIncomes = present.stream().filter(income -> periods.isInControlPeriod(income.attributionDate())).toList();

@@ -59,8 +59,9 @@ A run of `PrepareIncomeBasisTask`:
 Only `ssbtekError` becomes a process variable. The SSBTEK data and the classification leave as the body of the call
 to care-management.
 
-The step takes the 15-minute lock, as the other writing steps do. A client error (4xx) from financial-aid counts as
-a read that throws in step 4: it is retried, and on the last attempt it becomes a read failure, not an incident.
+The step takes the 15-minute lock, as the other writing steps do. A client error (4xx) from financial-aid, or an
+answer without content, counts as a read that throws in step 4: it is retried, and on the last attempt it becomes a
+read failure, not an incident.
 
 TODO: the three decisions are published without a tenant today, so every evaluation in `DRAKEL` fails and the step
 raises an incident until they are published there, see [todo-deploy.md](../todo-deploy.md).

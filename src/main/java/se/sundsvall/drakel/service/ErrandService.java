@@ -26,7 +26,8 @@ public class ErrandService {
 
 	/**
 	 * Notifies the caseworker the errand is assigned to now, read when the step runs, so a reassignment while the process
-	 * waited is followed. An errand without a caseworker has no one to notify until someone assigns it.
+	 * waited is followed. An errand without an assigned caseworker raises an incident at once; it can be retried once
+	 * someone is assigned.
 	 */
 	public void notifyAssignedCaseworker(final String municipalityId, final String namespace, final String errandId, final String description, final String content,
 		final String subType) {
