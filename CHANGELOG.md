@@ -4,6 +4,7 @@ Every change to the service, newest date first. One short line per change.
 
 ## 2026-12-01
 
+- Report each process's state to api-service-caremanagement.
 - Report the status another service answered in an incident, not one it quoted.
 - Leave a step that ran but could not be completed to its lock instead of running it again.
 - Retry a decision evaluation the engine refused for another reason than the request.

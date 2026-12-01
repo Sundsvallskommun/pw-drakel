@@ -34,6 +34,11 @@ An event is refused:
 A start that finds a running instance starts nothing, so the sender may deliver a start again. The start variables
 are those the models read, see [processes/](../processes/); an absent `coApplicant` is not set.
 
+After a start, and after a message that reached an instance, `ProcessReportService` reports the instance's state to
+care-management: WAITING at the message it now waits for, RUNNING after a start that went on to a step, COMPLETED
+when a message ended it. A delete reports nothing. What is sent is in
+[integrations/care-management.md](../integrations/care-management.md#process-reports).
+
 ## Calls
 
 `OperatonIntegration` wraps these `OperatonClient` calls:
@@ -41,6 +46,9 @@ are those the models read, see [processes/](../processes/); an absent `coApplica
 |          Method           |                                Engine call                                |                                                                          What it does                                                                          |
 |---------------------------|---------------------------------------------------------------------------|----------------------------------------------------------------------------------------------------------------------------------------------------------------|
 | `findProcessInstances`    | `GET process-instance?businessKey&processDefinitionKey&tenantIdIn=DRAKEL` | The errand's running instances, of one process or of any                                                                                                       |
+| `findProcessInstance`     | `GET process-instance/{id}`                                               | The instance, or empty once it has ended. A report reads an ended instance as COMPLETED                                                                        |
+| `findWaitState`           | `GET event-subscription?processInstanceId&eventType=message`              | The catch event the instance waits at, the first by activity id, leaving out `ErrandWithdrawn`. Empty when it waits for no message                             |
+| `getActivityName`         | `GET process-definition/{id}/xml`                                         | An element's name in the deployed model, read once per definition and kept by `ProcessModelCache`                                                              |
 | `startProcess`            | `POST process-definition/key/{key}/tenant-id/DRAKEL/start`                | Starts on the errand with `municipalityId`, `namespace`, `errandId`, `requestId` and the start variables, all strings. A variable without a value is not set   |
 | `correlateMessage`        | `POST message`                                                            | Correlates on the errand in `DRAKEL`, with the message's variables as strings. `ErrandWithdrawn` reaches every instance of the errand, every other message one |
 | `deleteProcessInstance`   | `DELETE process-instance/{id}?failIfNotExists=false`                      | An instance already gone is no failure                                                                                                                         |
@@ -57,6 +65,8 @@ are those the models read, see [processes/](../processes/); an absent `coApplica
 
 - `src/main/java/se/sundsvall/drakel/api/ProcessResource.java`
 - `src/main/java/se/sundsvall/drakel/service/ProcessService.java`
+- `src/main/java/se/sundsvall/drakel/service/ProcessReportService.java`
+- `src/main/java/se/sundsvall/drakel/integration/operaton/ProcessModelCache.java`
 - `src/main/java/se/sundsvall/drakel/integration/operaton/OperatonIntegration.java`
 - `src/main/java/se/sundsvall/drakel/integration/operaton/mapper/OperatonMapper.java`
 

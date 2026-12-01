@@ -18,6 +18,9 @@ The steps that run them are listed per process in [processes/](../processes/).
 The workers go through `ErrandService`, `FinancialAssistanceService` or `IncomeBasisService`, which go through
 `CareManagementIntegration`.
 
+`ProcessReportService` reports each process's state to care-management. `AbstractTaskWorker`, `FailureHandler` and
+`ProcessService` call it, see Process reports under Behaviour worth knowing.
+
 ## Calls
 
 |                                               Call                                                |                             Purpose                              |
@@ -29,6 +32,7 @@ The workers go through `ErrandService`, `FinancialAssistanceService` or `IncomeB
 | `POST /{municipalityId}/{namespace}/errands/financial-assistance/payment-status`                  | Read the payment status in Lifecare                              |
 | `GET /{municipalityId}/{namespace}/errands/financial-assistance/{errandId}/household-identifiers` | Read the personal numbers of the household before reading SSBTEK |
 | `POST /{municipalityId}/{namespace}/errands/financial-assistance/calculation/prepare`             | Post the classified incomes, warnings and day-check facts        |
+| `PUT /{municipalityId}/{namespace}/errands/{errandId}/processes/{processInstanceId}`              | Report the state of a process instance                           |
 
 ## Authentication
 
@@ -76,4 +80,40 @@ type=processEngine`, which care-management records as the actor in the errand's 
   including care-management's 502 when Lifecare fails, or a timeout is retried, see
   [operaton/external-tasks.md](../operaton/external-tasks.md#when-a-worker-fails).
 - A client error does not count against the `care-management` circuit breaker.
+
+### Process reports
+
+The errand events endpoint answers 202 without a body, so care-management learns that a process started, where it
+stands and that it ended only from these reports ([adr/0007](../adr/0007-report-process-state-to-care-management.md)).
+A report is Support Management's `ErrandProcessReport` with `processService` = `pw-drakel`, `processKey`,
+`processStatus`, `currentActivityId`, `currentActivityName` (the element's name in the model), `externalTaskId` and
+`error`. The instance id is in the path only.
+
+|                          Moment                          | `processStatus` | `currentActivityId` | `externalTaskId` |
+|----------------------------------------------------------|-----------------|---------------------|------------------|
+| After a start, the instance waits for a message          | `WAITING`       | the catch event     | –                |
+| After a start, the instance went on to a step or a timer | `RUNNING`       | –                   | –                |
+| A worker took a task, before the step runs               | `RUNNING`       | the task's          | the task         |
+| A worker completed the task, and the instance has ended  | `COMPLETED`     | –                   | the task         |
+| A worker completed the task, and the instance now waits  | `WAITING`       | the catch event     | –                |
+| A step failed with retries left                          | `RETRYING`      | the task's          | the task         |
+| A step failed for good, an incident                      | `FAILED`        | the task's          | the task         |
+| A correlated message ended the instance                  | `COMPLETED`     | –                   | –                |
+| A correlated message left the instance waiting again     | `WAITING`       | the catch event     | –                |
+
+- A failure carries `error.code` `RETRY` or `INCIDENT` and `error.message` the failure text the engine gets, see
+  [operaton/external-tasks.md](../operaton/external-tasks.md#when-a-worker-fails).
+- COMPLETED is worked out in code: an instance the engine no longer has a runtime row for has ended. No model step
+  reports it.
+- A wait state is a message subscription. `ErrandWithdrawn` listens wherever the instance stands, so it never counts
+  as one. A timer is no wait state, so an instance on `wait_payment` or on `daily_retry` alone stays RUNNING at the
+  step before it.
+- `awaitingSignals` and `activities` are always empty. `PaymentDecisionReceived` and `ErrandWithdrawn` come from
+  care-management's own actions, so neither is a signal a caseworker sends. `errandVersion` and `started` are never
+  set.
+- A step that runs on to the next step reports nothing after its completion; the next step reports RUNNING itself.
+  `DELETE` reports nothing.
+- A report that fails, at care-management or while reading the engine, is logged at error level and dropped. It never
+  fails the step or the event. Nothing sends it again, so care-management shows the previous state until the next
+  report.
 

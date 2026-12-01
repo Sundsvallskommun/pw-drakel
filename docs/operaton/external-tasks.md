@@ -63,6 +63,11 @@ the incident's text in the engine: a description of the failure, the attempt num
 service answered, since there is no telling what that holds. The service logs an incident at error level and sends
 no alert.
 
+Once the engine has been told, the failure is also reported to care-management, RETRYING while retries remain and
+FAILED for the incident, with the same message. A worker also reports RUNNING before its step runs, and COMPLETED or
+the wait state after it completed the task, see
+[integrations/care-management.md](../integrations/care-management.md#process-reports).
+
 When the engine answers that the task is gone, at completion or when it is told about a failure,
 because the process was cancelled or another worker took the task after the lock ran out, the service logs it and
 does nothing more.

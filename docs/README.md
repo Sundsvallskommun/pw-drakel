@@ -9,7 +9,7 @@ Getting started and configuration are in the [root README](../README.md). Change
 | [processes/rakel-ekonomiskt-bistand.md](processes/rakel-ekonomiskt-bistand.md)                                 | The renewal application: income basis, daily loop, decision, payment                                          |
 | [processes/rakel-ekonomiskt-bistand-nyansokan.md](processes/rakel-ekonomiskt-bistand-nyansokan.md)             | The new application: status, actualisation, decision, payment                                                 |
 | [processes/rakel-ekonomiskt-bistand-tillaggsansokan.md](processes/rakel-ekonomiskt-bistand-tillaggsansokan.md) | The supplementary application, the same steps as the new application                                          |
-| [integrations/care-management.md](integrations/care-management.md)                                             | api-service-caremanagement: the five workers' calls, authentication, the actor header                         |
+| [integrations/care-management.md](integrations/care-management.md)                                             | api-service-caremanagement: the five workers' calls, the process reports, authentication, the actor header    |
 | [integrations/financial-aid.md](integrations/financial-aid.md)                                                 | api-service-financial-aid: reading SSBTEK, and how the income basis is prepared                               |
 | [todo/deploy.md](todo/deploy.md)                                                                               | Deployment work not done yet: old definitions out of the engine, the income decisions under `DRAKEL`          |
 | [todo/ssbtek.md](todo/ssbtek.md)                                                                               | SSBTEK work not done yet: which agency errors count as a read failure                                         |
@@ -27,5 +27,6 @@ Getting started and configuration are in the [root README](../README.md). Change
 | [adr/0004-processes-started-through-this-service.md](adr/0004-processes-started-through-this-service.md)       | caremanagement sends errand events, this service starts and steers the processes                              |
 | [adr/0005-oauth2-to-the-engine.md](adr/0005-oauth2-to-the-engine.md)                                           | OAuth2 client credentials to the engine, on its internal host in Drakel                                       |
 | [adr/0006-errand-events-from-care-management.md](adr/0006-errand-events-from-care-management.md)               | The event contract: start variables in the event, errand events rather than messages, retries with the sender |
+| [adr/0007-report-process-state-to-care-management.md](adr/0007-report-process-state-to-care-management.md)     | Process state reports to care-management: status only, completion found in code, failures dropped             |
 
 Ownership, environments and contacts: Confluence. TODO: link to the service page.
