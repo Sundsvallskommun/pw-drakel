@@ -8,8 +8,7 @@ Every change to the service, newest date first. One short line per change.
 - Leave a step that ran but could not be completed to its lock instead of running it again.
 - Retry a decision evaluation the engine refused for another reason than the request.
 - Raise an incident at once for a blank or mistyped process variable.
-- Refuse a decision or signal event without its field whether or not a process runs.
-- Refuse a signal event without a signal name.
+- Refuse a decision event without its decision and a signal event without its signal name, whether or not a process runs.
 - Rework workers, event handling, income basis and income rules for readability.
 - Retry an empty answer from api-service-financial-aid instead of reading it as no incomes.
 - Rework failure handling, start variable checks and comments for readability.
