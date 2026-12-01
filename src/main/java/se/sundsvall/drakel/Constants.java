@@ -15,6 +15,11 @@ public final class Constants {
 	public static final String PROCESS_VARIABLE_APPLICANT = "applicant";
 	public static final String PROCESS_VARIABLE_APPLICATION_MONTH = "applicationMonth";
 	public static final String PROCESS_VARIABLE_NOTIFICATION_SUB_TYPE = "notificationSubType";
+	public static final String PROCESS_VARIABLE_PAYMENT_DECISION = "paymentDecision";
+
+	// Must match the message names in the models under processmodels/.
+	public static final String MESSAGE_PAYMENT_DECISION_RECEIVED = "PaymentDecisionReceived";
+	public static final String MESSAGE_ERRAND_WITHDRAWN = "ErrandWithdrawn";
 
 	public static final String LOG_TASK_GONE = "Task {} of process instance {} is gone (cancelled, deleted or completed elsewhere)";
 

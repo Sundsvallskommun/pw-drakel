@@ -61,9 +61,10 @@ without a tenant.
 
 ## The client
 
-`OperatonClient` is a Feign client to `/engine-rest` with two calls, `deploy` and `evaluateDecision`, and models
-generated from `src/main/resources/integrations/operaton-openapi.json`, the same specification pw-alkt uses. How it
-authenticates is in [authentication.md](authentication.md).
+`OperatonClient` is a Feign client to `/engine-rest`. Here it deploys with `deploy` and evaluates with
+`evaluateDecision`; the calls on process instances are in [process-instances.md](process-instances.md). Its models
+are generated from `src/main/resources/integrations/operaton-openapi.json`, the same specification pw-alkt uses.
+How it authenticates is in [authentication.md](authentication.md).
 
 - `OperatonIntegration.evaluateDecision` sends every input with its type. Untyped, the engine would guess a JSON
   number's type from how it is written, so `855` and `855.5` would reach a table as different types. A `BigDecimal`
