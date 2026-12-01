@@ -78,6 +78,16 @@ class FailureDescriptionTest {
 		assertThat(FailureDescription.toIncidentText(problem)).isEqualTo("ServerProblem 502 from party-assets (remote 503 Service Unavailable)");
 	}
 
+	@Test
+	void takesTheStatusTheOtherServiceAnsweredRatherThanOneItQuoted() {
+		final var problem = new ServerProblem(BAD_GATEWAY,
+			"care-management error: {detail=party error: {detail=Party 199001012385 is unknown, status=404 Not Found, title=Not Found}, status=502 Bad Gateway, title=Bad Gateway}");
+
+		assertThat(FailureDescription.toIncidentText(problem))
+			.isEqualTo("ServerProblem 502 from care-management (remote 502 Bad Gateway)")
+			.doesNotContain("199001012385");
+	}
+
 	/** The text is ours, and a wrapped failure would otherwise repeat the class name at every level. */
 	@Test
 	void keepsTheTextOfAFailureNoRetryCanFix() {

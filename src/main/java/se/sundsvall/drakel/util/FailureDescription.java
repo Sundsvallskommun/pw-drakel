@@ -3,7 +3,6 @@ package se.sundsvall.drakel.util;
 import java.util.Objects;
 import java.util.Optional;
 import java.util.regex.Pattern;
-import java.util.stream.Stream;
 import org.springframework.http.HttpStatus;
 import org.springframework.security.oauth2.client.ClientAuthorizationException;
 import se.sundsvall.dept44.exception.ClientProblem;
@@ -18,7 +17,8 @@ import se.sundsvall.drakel.exception.NonRetryableException;
 public final class FailureDescription {
 
 	// The error decoders write the detail as "<client-id> error: {detail=..., status=503 Service Unavailable, title=...}",
-	// keys sorted, so the status they wrote is the one followed by the title or the end.
+	// keys sorted, so the status they wrote is the last one followed by the title, or else the one at the end. An earlier
+	// one belongs to an answer the other service quoted in its detail.
 	private static final Pattern CLIENT_ID = Pattern.compile("^([a-z][a-z-]*) error: ");
 	private static final Pattern REMOTE_STATUS_BEFORE_TITLE = Pattern.compile("status=(\\d{3}) [^,}]*, title=");
 	private static final Pattern REMOTE_STATUS_AT_END = Pattern.compile("status=(\\d{3}) [^,}]*}$");
@@ -57,14 +57,18 @@ public final class FailureDescription {
 		if (clientId.find()) {
 			description.append(" from ").append(clientId.group(1));
 		}
-		Stream.of(REMOTE_STATUS_BEFORE_TITLE, REMOTE_STATUS_AT_END)
-			.flatMap(pattern -> pattern.matcher(detail).results())
-			.map(result -> HttpStatus.resolve(Integer.parseInt(result.group(1))))
-			.filter(Objects::nonNull)
-			.findFirst()
+		findLastRemoteStatus(REMOTE_STATUS_BEFORE_TITLE, detail)
+			.or(() -> findLastRemoteStatus(REMOTE_STATUS_AT_END, detail))
 			.ifPresent(status -> description.append(" (remote %s %s)".formatted(status.value(), status.getReasonPhrase())));
 
 		return description.toString();
+	}
+
+	private static Optional<HttpStatus> findLastRemoteStatus(final Pattern pattern, final String detail) {
+		return pattern.matcher(detail).results()
+			.map(result -> HttpStatus.resolve(Integer.parseInt(result.group(1))))
+			.filter(Objects::nonNull)
+			.reduce((earlier, later) -> later);
 	}
 
 	private static String statusOf(final ThrowableProblem problem) {
