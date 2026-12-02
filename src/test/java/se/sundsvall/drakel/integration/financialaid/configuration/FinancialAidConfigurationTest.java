@@ -1,6 +1,7 @@
 package se.sundsvall.drakel.integration.financialaid.configuration;
 
 import feign.codec.ErrorDecoder;
+import java.util.List;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.ArgumentCaptor;
@@ -73,6 +74,7 @@ class FinancialAidConfigurationTest {
 		// Assert ErrorDecoder
 		assertThat(errorDecoderCaptor.getValue())
 			.isInstanceOf(ProblemErrorDecoder.class)
-			.hasFieldOrPropertyWithValue("integrationName", CLIENT_ID);
+			.hasFieldOrPropertyWithValue("integrationName", CLIENT_ID)
+			.hasFieldOrPropertyWithValue("bypassResponseCodes", List.of(401, 403));
 	}
 }

@@ -4,6 +4,12 @@ Every change to the service, newest date first. One short line per change.
 
 ## 2026-12-02
 
+- Read SSBTEK only for the co-applicant the process names, and list one without a personal number as unhandled.
+- Fill in a benefit from the comparison period per household member, not across the household.
+- Read SSBTEK once in October, from June, for both the income rules and the studiehjälp September rule.
+- Raise an incident at once when api-service-financial-aid refuses access with 401 or 403.
+- Log a failed step or SSBTEK read without the exception's message, which can carry a personal number.
+- Rework the income basis step to read its application month like the other steps.
 - Refuse an errand event with an unknown event type or decision with a 400 that names the allowed values.
 - Refuse an errand event whose process key matches no process with 422 on every event but a delete, not only on a start.
 - Correlate an errand event's message to each running instance of the errand and report each one it reached.

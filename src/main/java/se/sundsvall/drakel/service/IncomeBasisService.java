@@ -2,6 +2,7 @@ package se.sundsvall.drakel.service;
 
 import generated.se.sundsvall.caremanagement.HouseholdChild;
 import generated.se.sundsvall.caremanagement.HouseholdIdentifiers;
+import java.time.LocalDate;
 import java.time.YearMonth;
 import java.util.ArrayList;
 import java.util.List;
@@ -25,11 +26,14 @@ import se.sundsvall.drakel.service.incomerules.SsbtekIncomeExtractor;
 import se.sundsvall.drakel.service.incomerules.StudiehjalpSeptemberRule;
 import tools.jackson.databind.json.JsonMapper;
 
+import static java.util.Comparator.naturalOrder;
 import static java.util.Optional.ofNullable;
 import static java.util.stream.Stream.concat;
 import static org.springframework.util.StringUtils.hasText;
+import static se.sundsvall.dept44.util.LogUtils.sanitizeForLogging;
 import static se.sundsvall.drakel.integration.caremanagement.mapper.CareManagementMapper.toCalculationRequest;
 import static se.sundsvall.drakel.integration.caremanagement.mapper.CareManagementMapper.toDayCheckBasis;
+import static se.sundsvall.drakel.util.FailureDescription.toIncidentText;
 
 /**
  * Prepares the income basis of a financial assistance errand: reads the household's SSBTEK data through financial-aid,
@@ -44,6 +48,7 @@ public class IncomeBasisService {
 	private static final String NO_CLASSIFIED_INCOMES = "";
 	private static final String OFF_LIST_ACTION = "EJ_PA_LISTAN";
 	static final String UNREADABLE_CHILDREN_TEXT = "SSBTEK kunde inte läsas för %d barn i hushållet – personnummer saknas, kontrollera barnens inkomster för hand";
+	static final String UNREADABLE_CO_APPLICANT_TEXT = "Medsökandens inkomster kunde inte läsas: personnummer saknas";
 	private static final String NO_APPLICANT_PERSONAL_NUMBER_MESSAGE = "No personal number could be resolved for the applicant on errand %s";
 
 	private static final Logger LOG = LoggerFactory.getLogger(IncomeBasisService.class);
@@ -75,12 +80,14 @@ public class IncomeBasisService {
 
 		final HouseholdBasis basis;
 		try {
-			basis = readHouseholdBasis(municipalityId, household, fromDate, toDate);
+			basis = readHouseholdBasis(municipalityId, errandId, household, coApplicant, applicationMonth, fromDate, toDate);
+		} catch (final NonRetryableException e) {
+			throw e;
 		} catch (final RuntimeException e) {
 			if (!lastAttempt) {
 				throw e;
 			}
-			LOG.warn("SSBTEK could not be read and no retries remain - preparing the calculation as a read failure", e);
+			LOG.warn("SSBTEK could not be read and no retries remain - preparing the calculation as a read failure: {}", toIncidentText(e));
 			prepareCalculationAsReadFailure(municipalityId, namespace, errandId, applicant, coApplicant, applicationMonth);
 			return true;
 		}
@@ -91,7 +98,7 @@ public class IncomeBasisService {
 			return true;
 		}
 
-		prepareCalculation(municipalityId, namespace, errandId, applicant, coApplicant, applicationMonth, household, basis);
+		prepareCalculation(municipalityId, namespace, errandId, applicant, coApplicant, applicationMonth, fromDate, toDate, household, basis);
 		return false;
 	}
 
@@ -108,20 +115,48 @@ public class IncomeBasisService {
 		return household;
 	}
 
-	private HouseholdBasis readHouseholdBasis(final String municipalityId, final HouseholdIdentifiers household, final String fromDate, final String toDate) {
+	/**
+	 * In October the applicant and the children are read from June on, one window that serves both the income rules and
+	 * the studiehjälp September rule.
+	 */
+	private HouseholdBasis readHouseholdBasis(final String municipalityId, final String errandId, final HouseholdIdentifiers household, final String coApplicant,
+		final YearMonth applicationMonth, final String fromDate, final String toDate) {
+		final var window = toApplicantAndChildrenWindow(applicationMonth, fromDate, toDate);
 		return new HouseholdBasis(
-			financialAidIntegration.getFinancialAidBasis(municipalityId, household.getApplicantPersonId(), fromDate, toDate),
-			readCoApplicantBasis(municipalityId, household, fromDate, toDate),
-			readChildBases(municipalityId, household, fromDate, toDate));
+			financialAidIntegration.getFinancialAidBasis(municipalityId, household.getApplicantPersonId(), window.fromDate(), window.toDate()),
+			readCoApplicantBasis(municipalityId, errandId, household, coApplicant, fromDate, toDate),
+			readChildBases(municipalityId, household, window.fromDate(), window.toDate()));
 	}
 
-	/** A household without a co-applicant has an empty basis for one, so the rules find no incomes and no answers. */
-	private Map<String, Map<String, Object>> readCoApplicantBasis(final String municipalityId, final HouseholdIdentifiers household, final String fromDate,
-		final String toDate) {
+	private static ReadWindow toApplicantAndChildrenWindow(final YearMonth applicationMonth, final String fromDate, final String toDate) {
+		if (!StudiehjalpSeptemberRule.appliesTo(applicationMonth)) {
+			return new ReadWindow(fromDate, toDate);
+		}
+		final var from = Stream.of(LocalDate.parse(fromDate), StudiehjalpSeptemberRule.toFirstMonthToRead(applicationMonth).atDay(1)).min(naturalOrder()).orElseThrow();
+		final var to = Stream.of(LocalDate.parse(toDate), applicationMonth.atEndOfMonth()).max(naturalOrder()).orElseThrow();
+		return new ReadWindow(from.toString(), to.toString());
+	}
+
+	/**
+	 * Read only for the co-applicant the process names. One care-management has no personal number for is not read and
+	 * becomes an unhandled item. One the process does not name has no column in the calculation, so it is not read either.
+	 */
+	private Map<String, Map<String, Object>> readCoApplicantBasis(final String municipalityId, final String errandId, final HouseholdIdentifiers household,
+		final String coApplicant, final String fromDate, final String toDate) {
+		if (!hasText(coApplicant)) {
+			if (hasText(household.getCoApplicantPersonId())) {
+				LOG.warn("care-management names a co-applicant on errand {} that the process does not - the co-applicant is not read", sanitizeForLogging(errandId));
+			}
+			return Map.of();
+		}
 		if (!hasText(household.getCoApplicantPersonId())) {
 			return Map.of();
 		}
 		return financialAidIntegration.getFinancialAidBasis(municipalityId, household.getCoApplicantPersonId(), fromDate, toDate);
+	}
+
+	private static boolean lacksCoApplicantPersonalNumber(final String coApplicant, final HouseholdIdentifiers household) {
+		return hasText(coApplicant) && !hasText(household.getCoApplicantPersonId());
 	}
 
 	/**
@@ -160,11 +195,12 @@ public class IncomeBasisService {
 	}
 
 	private void prepareCalculation(final String municipalityId, final String namespace, final String errandId, final String applicant, final String coApplicant,
-		final YearMonth applicationMonth, final HouseholdIdentifiers household, final HouseholdBasis basis) {
+		final YearMonth applicationMonth, final String fromDate, final String toDate, final HouseholdIdentifiers household, final HouseholdBasis basis) {
 
-		final var result = incomeRulesEvaluator.evaluate(collectIncomes(basis), collectAnswers(basis), applicationMonth);
-		final var unhandled = collectUnhandledIncomes(result, household);
-		final var changeWarnings = readStudiehjalpWarnings(municipalityId, household, applicationMonth);
+		final var incomes = selectRuleIncomes(collectIncomes(basis), applicationMonth, fromDate, toDate);
+		final var result = incomeRulesEvaluator.evaluate(incomes, collectAnswers(basis), applicationMonth);
+		final var unhandled = collectUnhandledIncomes(result, household, coApplicant);
+		final var changeWarnings = collectStudiehjalpWarnings(basis, applicationMonth);
 
 		careManagementIntegration.prepareCalculation(municipalityId, namespace, toCalculationRequest(errandId, applicationMonth, applicant, coApplicant)
 			.classifiedIncomes(jsonMapper.writeValueAsString(result.classified()))
@@ -186,16 +222,35 @@ public class IncomeBasisService {
 		return incomes;
 	}
 
+	/** The rules see the process's window only, also when October read further back. An income without a date is kept. */
+	private static List<SsbtekIncome> selectRuleIncomes(final List<SsbtekIncome> incomes, final YearMonth applicationMonth, final String fromDate, final String toDate) {
+		if (!StudiehjalpSeptemberRule.appliesTo(applicationMonth)) {
+			return incomes;
+		}
+		final var from = LocalDate.parse(fromDate);
+		final var to = LocalDate.parse(toDate);
+		return incomes.stream()
+			.filter(income -> isWithin(income.getAttributionDate(), from, to))
+			.toList();
+	}
+
+	private static boolean isWithin(final LocalDate date, final LocalDate fromDate, final LocalDate toDate) {
+		return (date == null) || (!date.isBefore(fromDate) && !date.isAfter(toDate));
+	}
+
 	private static List<AgencyAnswer> collectAnswers(final HouseholdBasis basis) {
 		return basis.streamMemberBases()
 			.flatMap(memberBasis -> SsbtekIncomeExtractor.extractAnswers(memberBasis).stream())
 			.toList();
 	}
 
-	private static List<String> collectUnhandledIncomes(final IncomeRulesResult result, final HouseholdIdentifiers household) {
+	private static List<String> collectUnhandledIncomes(final IncomeRulesResult result, final HouseholdIdentifiers household, final String coApplicant) {
 		final var unhandled = new ArrayList<String>();
 		unhandled.addAll(toFlaggedIncomeTexts(result));
 		unhandled.addAll(toUnverifiableAnswerTexts(result));
+		if (lacksCoApplicantPersonalNumber(coApplicant, household)) {
+			unhandled.add(UNREADABLE_CO_APPLICANT_TEXT);
+		}
 		final var unreadable = countUnreadableChildren(household);
 		if (unreadable > 0) {
 			unhandled.add(UNREADABLE_CHILDREN_TEXT.formatted(unreadable));
@@ -241,35 +296,21 @@ public class IncomeBasisService {
 			.count();
 	}
 
-	/**
-	 * Studiehjälp is a youth's income, so the seasonal rule runs for every child as well as the applicant. It needs a wider
-	 * SSBTEK window than the rest and reads nothing in the other eleven months.
-	 */
-	private List<String> readStudiehjalpWarnings(final String municipalityId, final HouseholdIdentifiers household, final YearMonth applicationMonth) {
+	/** Studiehjälp is a youth's income, so the seasonal rule runs for every child as well as the applicant. */
+	private static List<String> collectStudiehjalpWarnings(final HouseholdBasis basis, final YearMonth applicationMonth) {
 		if (!StudiehjalpSeptemberRule.appliesTo(applicationMonth)) {
 			return List.of();
 		}
-		return concat(Stream.of(household.getApplicantPersonId()), streamReadableChildren(household).map(HouseholdChild::getPersonId))
-			.map(personalNumber -> readStudiehjalpWarning(municipalityId, personalNumber, applicationMonth))
+		final var warnings = concat(Stream.of(basis.applicantBasis()), basis.childBases().stream().map(ChildBasis::basis))
+			.map(memberBasis -> StudiehjalpSeptemberRule.findWarning(applicationMonth, SsbtekIncomeExtractor.extractIncomes(memberBasis, ApplicantRole.APPLICANT)))
 			.flatMap(Optional::stream)
 			.distinct()
 			.toList();
+		LOG.info("Studiehjälp september rule evaluated (warning: {})", !warnings.isEmpty());
+		return warnings;
 	}
 
-	/** A failure is swallowed: the rule is an extra check on a calculation that is otherwise complete. */
-	private Optional<String> readStudiehjalpWarning(final String municipalityId, final String personalNumber, final YearMonth applicationMonth) {
-		try {
-			final var from = StudiehjalpSeptemberRule.toFirstMonthToRead(applicationMonth).atDay(1);
-			final var wider = financialAidIntegration.getFinancialAidBasis(municipalityId, personalNumber, from.toString(), applicationMonth.atEndOfMonth().toString());
-			final var warning = StudiehjalpSeptemberRule.findWarning(applicationMonth, SsbtekIncomeExtractor.extractIncomes(wider, ApplicantRole.APPLICANT));
-
-			LOG.info("Studiehjälp september rule evaluated (warning: {})", warning.isPresent());
-			return warning;
-		} catch (final RuntimeException e) {
-			LOG.warn("Could not read the wider SSBTEK window for the studiehjälp september rule - skipping it this run", e);
-			return Optional.empty();
-		}
-	}
+	private record ReadWindow(String fromDate, String toDate) {}
 
 	private record ChildBasis(String partyId, Map<String, Map<String, Object>> basis) {}
 

@@ -110,7 +110,7 @@ class PrepareIncomeBasisWorkerTest {
 
 		assertThatThrownBy(() -> worker.executeBusinessLogic(externalTaskMock))
 			.isInstanceOf(NonRetryableException.class)
-			.hasMessage("Process variable 'applicationMonth' is not a year and month: 2026-13");
+			.hasMessage("Process variable 'applicationMonth' is not a month (yyyy-MM)");
 		verifyNoInteractions(incomeBasisServiceMock);
 	}
 

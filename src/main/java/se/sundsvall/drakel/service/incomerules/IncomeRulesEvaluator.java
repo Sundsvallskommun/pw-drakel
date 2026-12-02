@@ -91,15 +91,22 @@ public class IncomeRulesEvaluator {
 			.filter(text -> !text.isBlank());
 	}
 
-	private static List<SsbtekIncome> selectComparisonPeriodFallbacks(final List<SsbtekIncome> comparisonPeriodIncomes, final Set<String> controlPeriodBenefits) {
+	private static List<SsbtekIncome> selectComparisonPeriodFallbacks(final List<SsbtekIncome> comparisonPeriodIncomes, final Set<PersonBenefit> controlPeriodBenefits) {
 		return comparisonPeriodIncomes.stream()
-			.filter(income -> !controlPeriodBenefits.contains(toBenefitKey(income.benefit())))
+			.filter(income -> !controlPeriodBenefits.contains(toPersonBenefit(income)))
 			.toList();
 	}
 
-	/** By presence, not by sum: a benefit SSBTEK reported without an amount was still reported. */
-	private static Set<String> collectBenefits(final List<SsbtekIncome> incomes) {
-		return incomes.stream().map(income -> toBenefitKey(income.benefit())).collect(toSet());
+	/**
+	 * By presence, not by sum: a benefit SSBTEK reported without an amount was still reported. Per person, so one member's
+	 * control period income does not hide another member's comparison period income of the same benefit.
+	 */
+	private static Set<PersonBenefit> collectBenefits(final List<SsbtekIncome> incomes) {
+		return incomes.stream().map(IncomeRulesEvaluator::toPersonBenefit).collect(toSet());
+	}
+
+	private static PersonBenefit toPersonBenefit(final SsbtekIncome income) {
+		return new PersonBenefit(income.role(), income.partyId(), toBenefitKey(income.benefit()));
 	}
 
 	/**
@@ -145,4 +152,6 @@ public class IncomeRulesEvaluator {
 		}
 		return value.toString();
 	}
+
+	private record PersonBenefit(ApplicantRole role, String partyId, String benefit) {}
 }

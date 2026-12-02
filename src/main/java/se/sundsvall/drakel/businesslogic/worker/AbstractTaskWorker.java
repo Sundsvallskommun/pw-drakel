@@ -85,15 +85,16 @@ public abstract class AbstractTaskWorker implements ExternalTaskHandler {
 		logger.info(message, arguments);
 	}
 
+	/** Without the exception itself: a client's message holds the URL it called, which can carry a personal number. */
 	protected void logException(final ExternalTask externalTask, final Exception exception) {
-		logger.error("Exception occurred in {} for task with id {} and business key {}", this.getClass().getSimpleName(), sanitizeForLogging(externalTask.getId()),
-			sanitizeForLogging(externalTask.getBusinessKey()), exception);
+		logger.error("{} in {} for task with id {} and business key {}: {}", exception.getClass().getName(), this.getClass().getSimpleName(),
+			sanitizeForLogging(externalTask.getId()), sanitizeForLogging(externalTask.getBusinessKey()), sanitizeForLogging(toIncidentText(exception)));
 	}
 
 	/** A failure that may pass on a retry is a warning; the failure handler logs the incident if it does not. */
 	private void logRetryableException(final ExternalTask externalTask, final Exception exception) {
-		logger.warn("Exception occurred in {} for task with id {} and business key {}", this.getClass().getSimpleName(), sanitizeForLogging(externalTask.getId()),
-			sanitizeForLogging(externalTask.getBusinessKey()), exception);
+		logger.warn("{} in {} for task with id {} and business key {}: {}", exception.getClass().getName(), this.getClass().getSimpleName(),
+			sanitizeForLogging(externalTask.getId()), sanitizeForLogging(externalTask.getBusinessKey()), sanitizeForLogging(toIncidentText(exception)));
 	}
 
 	/** A variable the model does not map, maps blank or maps to something else than a string, is wrong on every retry. */

@@ -1,13 +1,10 @@
 package se.sundsvall.drakel.businesslogic.worker;
 
-import java.time.YearMonth;
-import java.time.format.DateTimeParseException;
 import java.util.Map;
 import org.camunda.bpm.client.spring.annotation.ExternalTaskSubscription;
 import org.camunda.bpm.client.task.ExternalTask;
 import org.springframework.stereotype.Component;
 import se.sundsvall.drakel.businesslogic.handler.FailureHandler;
-import se.sundsvall.drakel.exception.NonRetryableException;
 import se.sundsvall.drakel.service.IncomeBasisService;
 import se.sundsvall.drakel.service.ProcessReportService;
 
@@ -50,7 +47,7 @@ public class PrepareIncomeBasisWorker extends AbstractTaskWorker {
 			errandId,
 			getRequiredVariable(externalTask, PROCESS_VARIABLE_APPLICANT),
 			getOptionalVariable(externalTask, PROCESS_VARIABLE_CO_APPLICANT),
-			toApplicationMonth(getRequiredVariable(externalTask, PROCESS_VARIABLE_APPLICATION_MONTH)),
+			getRequiredMonthVariable(externalTask, PROCESS_VARIABLE_APPLICATION_MONTH),
 			getRequiredVariable(externalTask, PROCESS_VARIABLE_FROM_DATE),
 			getRequiredVariable(externalTask, PROCESS_VARIABLE_TO_DATE),
 			lastAttempt);
@@ -58,14 +55,5 @@ public class PrepareIncomeBasisWorker extends AbstractTaskWorker {
 		logInfo("Income basis of errand {} prepared (SSBTEK error: {})", sanitizeForLogging(errandId), ssbtekError);
 
 		return Map.of(PROCESS_VARIABLE_SSBTEK_ERROR, ssbtekError);
-	}
-
-	/** A month that cannot be read comes from the model, so no retry can fix it. */
-	private static YearMonth toApplicationMonth(final String applicationMonth) {
-		try {
-			return YearMonth.parse(applicationMonth);
-		} catch (final DateTimeParseException e) {
-			throw new NonRetryableException("Process variable '%s' is not a year and month: %s".formatted(PROCESS_VARIABLE_APPLICATION_MONTH, applicationMonth), e);
-		}
 	}
 }

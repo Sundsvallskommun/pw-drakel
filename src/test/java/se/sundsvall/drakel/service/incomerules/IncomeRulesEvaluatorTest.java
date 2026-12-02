@@ -15,12 +15,14 @@ import org.mockito.junit.jupiter.MockitoExtension;
 import se.sundsvall.drakel.integration.operaton.OperatonIntegration;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.groups.Tuple.tuple;
 import static org.mockito.ArgumentMatchers.anyMap;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.atLeastOnce;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 import static se.sundsvall.drakel.service.incomerules.ApplicantRole.APPLICANT;
+import static se.sundsvall.drakel.service.incomerules.ApplicantRole.CO_APPLICANT;
 import static se.sundsvall.drakel.service.incomerules.IncomeRulesEvaluator.INCOME_ALLOW_LIST_DECISION_KEY;
 
 @ExtendWith(MockitoExtension.class)
@@ -116,6 +118,37 @@ class IncomeRulesEvaluatorTest {
 		assertThat(control.fromComparisonPeriod()).isFalse();
 		// caremanagement decides whether this one was already taken last month; the engine only says where it came from
 		assertThat(fallback.fromComparisonPeriod()).isTrue();
+	}
+
+	/** The applicant's control period income does not hide the co-applicant's comparison period income of the benefit. */
+	@Test
+	void fallsBackOnTheComparisonPeriodPerPerson() {
+		stubDecision(INCOME_ALLOW_LIST_DECISION_KEY, Map.of("atgard", "TA_MED", "normberakning", "Sjukpenning", "varning", false, "regel", "Ta med"));
+
+		final var result = evaluator.evaluate(List.of(
+			createIncome("Sjukpenning", "2026-05-15", "5000"),
+			new SsbtekIncome("Sjukpenning", null, null, new BigDecimal("4200"), LocalDate.parse("2026-04-15"), CO_APPLICANT)),
+			YearMonth.of(2026, Month.JUNE));
+
+		assertThat(result.classified())
+			.extracting(classified -> classified.income().role(), ClassifiedIncome::fromComparisonPeriod)
+			.containsExactlyInAnyOrder(tuple(APPLICANT, false), tuple(CO_APPLICANT, true));
+	}
+
+	/** Two children are two persons, told apart by their party ids. */
+	@Test
+	void fallsBackOnTheComparisonPeriodPerChild() {
+		stubDecision(INCOME_ALLOW_LIST_DECISION_KEY, Map.of("atgard", "TA_MED", "normberakning", "Studiehjälp", "varning", false, "regel", "Ta med"));
+
+		final var result = evaluator.evaluate(List.of(
+			createIncome("Studiehjälp", "2026-05-15", "1250").toChild("child-1"),
+			createIncome("Studiehjälp", "2026-04-15", "1250").toChild("child-1"),
+			createIncome("Studiehjälp", "2026-04-15", "1250").toChild("child-2")),
+			YearMonth.of(2026, Month.JUNE));
+
+		assertThat(result.classified())
+			.extracting(classified -> classified.income().partyId(), ClassifiedIncome::fromComparisonPeriod)
+			.containsExactlyInAnyOrder(tuple("child-1", false), tuple("child-2", true));
 	}
 
 	@Test

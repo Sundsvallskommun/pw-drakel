@@ -39,30 +39,44 @@ OAuth2 client credentials, registration `financial-aid`.
 A run of `PrepareIncomeBasisTask`:
 
 1. Reads `municipalityId`, `namespace`, `errandId`, `applicant`, `applicationMonth`, `fromDate` and `toDate`, and
-   `coApplicant` when the step maps it. A missing variable, or an `applicationMonth` that is not a year and month
+   `coApplicant` when the step maps it. A missing variable, or an `applicationMonth` that is not a month (`yyyy-MM`)
    such as `2026-06`, raises an incident at once.
 2. Reads the household's personal numbers from care-management. An applicant without one raises an incident at once:
    the fault is on the errand, so no retry fixes it, and it is not reported as a read failure. An answer without
    content is retried.
-3. Reads SSBTEK for the applicant, the co-applicant and every child care-management names with a personal number.
-   No co-applicant means no second read.
+3. Reads SSBTEK for the applicant, the co-applicant and every child care-management names with a personal number,
+   over `fromDate` to `toDate`. The co-applicant is the one the process names in `coApplicant`:
+   - `coApplicant` set and care-management has a personal number for the co-applicant: it is read.
+   - `coApplicant` set and care-management has none: nothing is read for the co-applicant, and the unhandled item
+     `Medsökandens inkomster kunde inte läsas: personnummer saknas` tells the caseworker.
+   - `coApplicant` not set and care-management names a co-applicant anyway: nothing is read and a warning is logged.
+     care-management's household answer has no party id for the co-applicant, so this service cannot fill in
+     `coApplicant` itself, and the calculation has no column for incomes without one.
 4. Reports a read failure when an agency answered with an error, or when a read throws on the last attempt. An earlier
    attempt that throws is retried. A read failure posts `ssbtekError: true` with blank classified incomes, not an
    empty list, since care-management reads an empty list as "no incomes this month" and would clear last run's rows.
 5. Otherwise classifies the incomes and the a-kassors' answers with the DMN decisions, and posts
    `ssbtekError: false` with the classified incomes, the unhandled items, the change warnings and the applicant's
-   day-check facts. An a-kassa answer that could not be verified, and a child without a personal number, become
-   unhandled items for the caseworker. The change warnings carry only the studiehjälp September rule of step 6:
-   care-management compares the incomes with the previous normberäkning itself.
-6. In October it also reads a wider window, from June, for the applicant and every child, for the studiehjälp
-   September rule. A failure there is logged and the warning is left out; the next daily run tries again.
+   day-check facts. An a-kassa answer that could not be verified, a co-applicant without a personal number and a child
+   without one become unhandled items for the caseworker. The change warnings carry only the studiehjälp September
+   rule of step 6: care-management compares the incomes with the previous normberäkning itself. The comparison
+   period fills in a benefit only for the person who has none of it in the control period: the applicant, the
+   co-applicant and each child are kept apart.
+6. In October the applicant and every child are read once, from June 1 (or `fromDate` when earlier) to the end of
+   October (or `toDate` when later). That read serves both the income rules, which see only the incomes dated from
+   `fromDate` to `toDate`, and the studiehjälp September rule. It is the read of steps 3 and 4, so a failure is
+   retried and becomes a read failure on the last attempt; the warning is never dropped by a passing error. The
+   a-kassors' answers and the day-check facts come from the same wider read.
 
 Only `ssbtekError` becomes a process variable. The SSBTEK data and the classification leave as the body of the call
 to care-management.
 
-The step takes the 15-minute lock, as the other writing steps do. A client error (4xx) from financial-aid, or an
-answer without content, counts as a read that throws in step 4: it is retried, and on the last attempt it becomes a
-read failure, not an incident.
+The step takes the long lock, as the other writing steps do. A 401 or 403 from financial-aid is this service's
+configuration, so it raises an incident at once. Any other client error (4xx), and an answer without content, counts
+as a read that throws in step 4: it is retried, and on the last attempt it becomes a read failure, not an incident.
+
+The service logs a failed read by its description, see `FailureDescription`, never the exception itself: a client's
+message holds the URL it called, and the URL holds the personal number.
 
 TODO: the two decisions are published without a tenant today, so every evaluation in `DRAKEL` fails and the step
 raises an incident until they are published there, see [todo/deploy.md](../todo/deploy.md).

@@ -240,6 +240,33 @@ class AbstractTaskWorkerTest {
 		assertThat(logAppender.list).extracting(ILoggingEvent::getLevel).containsExactly(Level.WARN);
 	}
 
+	/**
+	 * A client's message holds the URL it called, which can carry a personal number, so neither it nor the stack is logged.
+	 */
+	@Test
+	void executeLogsAFailureWithoutTheExceptionsMessage() {
+		final var throwingWorker = new AbstractTaskWorker(processReportServiceMock, failureHandlerMock) {
+			@Override
+			protected Map<String, Object> executeBusinessLogic(ExternalTask externalTask) {
+				throw new IllegalStateException("GET /2281/financial-aid?personalNumber=199001011234 failed");
+			}
+		};
+		final var logAppender = new ListAppender<ILoggingEvent>();
+		logAppender.start();
+		((Logger) LoggerFactory.getLogger(throwingWorker.getClass())).addAppender(logAppender);
+
+		try {
+			throwingWorker.execute(externalTaskMock, externalTaskServiceMock);
+		} finally {
+			((Logger) LoggerFactory.getLogger(throwingWorker.getClass())).detachAppender(logAppender);
+		}
+
+		assertThat(logAppender.list).singleElement().satisfies(event -> {
+			assertThat(event.getFormattedMessage()).doesNotContain("199001011234").contains("java.lang.IllegalStateException");
+			assertThat(event.getThrowableProxy()).isNull();
+		});
+	}
+
 	@Test
 	void executeLogsAFailureNoRetryCanFixAsAnError() {
 		final var throwingWorker = new AbstractTaskWorker(processReportServiceMock, failureHandlerMock) {
