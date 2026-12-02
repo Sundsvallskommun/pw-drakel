@@ -15,6 +15,8 @@ spring:
             token-uri: ${config.financial-aid.token-uri}
           lifecare-integrator:
             token-uri: ${config.lifecare-integrator.token-uri}
+          messaging:
+            token-uri: ${config.messaging.token-uri}
         registration:
           operaton:
             authorization-grant-type: client_credentials
@@ -36,6 +38,11 @@ spring:
             provider: lifecare-integrator
             client-id: ${config.lifecare-integrator.client-id}
             client-secret: ${config.lifecare-integrator.client-secret}
+          messaging:
+            authorization-grant-type: client_credentials
+            provider: messaging
+            client-id: ${config.messaging.client-id}
+            client-secret: ${config.messaging.client-secret}
 #----------------------------------------
 # Open API
 #----------------------------------------
@@ -84,6 +91,13 @@ integration:
     url: ${config.lifecare-integrator.base-url}
     connectTimeout: 5
     readTimeout: 90
+  messaging:
+    url: ${config.messaging.base-url}
+    connectTimeout: 5
+    readTimeout: 30
+    slack:
+      token: ${config.messaging.slack.token}
+      channel: ${config.messaging.slack.channel}
   operaton:
     url: ${config.operaton.base-url}
     connectTimeout: 5
@@ -106,6 +120,8 @@ resilience4j.circuitbreaker:
     financial-aid:
       ignoreExceptions: se.sundsvall.dept44.exception.ClientProblem
     lifecare-integrator:
+      ignoreExceptions: se.sundsvall.dept44.exception.ClientProblem
+    messaging:
       ignoreExceptions: se.sundsvall.dept44.exception.ClientProblem
     operaton:
       ignoreExceptions: se.sundsvall.dept44.exception.ClientProblem

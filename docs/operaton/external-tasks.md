@@ -71,7 +71,9 @@ the incident's text in the engine: a description of the failure, the attempt num
 `ServerProblem 502 from care-management (remote 503 Service Unavailable). Attempt 2 of 4, x-request-id 0b6c2f6e-…`.
 `FailureDescription` builds the description. It keeps the text of our own exceptions but leaves out what another
 service answered, since there is no telling what that holds. The service logs a failure it retries at warning level,
-and a `NonRetryableException` and the incident at error level. It sends no alert.
+and a `NonRetryableException` and the incident at error level. The incident also goes to Slack through
+api-service-messaging, after the FAILED report below. A failed alert is only logged, see
+[integrations/messaging.md](../integrations/messaging.md).
 
 Once the engine has been told, the failure is also reported to care-management, RETRYING while retries remain and
 FAILED for the incident, with the same message. A worker also reports RUNNING before its step runs, and COMPLETED,

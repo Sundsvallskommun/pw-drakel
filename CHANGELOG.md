@@ -4,6 +4,7 @@ Every change to the service, newest date first. One short line per change.
 
 ## 2026-12-02
 
+- Alert Slack through api-service-messaging when a step raises an incident.
 - Correct the step descriptions in the process models; deploying them gives new definition versions.
 - Leave out an actualisation another errand holds before adopting one from an earlier attempt, and record the adoption before archiving.
 - Record the actualisation decision after the service and the caseworker, as the step's last write.

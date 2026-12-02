@@ -22,6 +22,14 @@ config:
     token-uri: token.url
     client-id: client.id
     client-secret: client.secret
+  messaging:
+    base-url: messaging.base.url
+    token-uri: token.url
+    client-id: client.id
+    client-secret: client.secret
+    slack:
+      token: slack.token
+      channel: slack.channel
   operaton:
     base-url: operaton.base.url
     token-uri: token.url

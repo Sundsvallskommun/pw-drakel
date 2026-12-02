@@ -9,22 +9,27 @@ import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Component;
 import se.sundsvall.dept44.requestid.RequestId;
+import se.sundsvall.drakel.integration.messaging.MessagingIntegration;
 import se.sundsvall.drakel.service.ProcessReportService;
 import se.sundsvall.drakel.service.model.ProcessStateReport;
 
 import static se.sundsvall.dept44.util.LogUtils.sanitizeForLogging;
 import static se.sundsvall.drakel.Constants.LOG_TASK_GONE;
+import static se.sundsvall.drakel.Constants.PROCESS_VARIABLE_ERRAND_ID;
+import static se.sundsvall.drakel.Constants.PROCESS_VARIABLE_MUNICIPALITY_ID;
+import static se.sundsvall.drakel.Constants.PROCESS_VARIABLE_NAMESPACE;
 
 /**
- * Reports a failed external task back to the engine and to care-management, and logs a failure that becomes an
- * incident. The description of
- * the failure becomes the incident message once the retries are exhausted, so it carries the attempt and the request id
- * as well.
+ * Reports a failed external task back to the engine and to care-management, and logs and alerts Slack on a failure
+ * that becomes an incident. The description of the failure becomes the incident message once the retries are
+ * exhausted, so it carries the attempt and the request id as well.
  */
 @Component
 public class FailureHandler {
 
 	private static final Logger LOG = LoggerFactory.getLogger(FailureHandler.class);
+
+	private static final String INCIDENT_MESSAGE = "[%s][%s][%s] Incident in %s for errand %s (process instance %s): %s";
 
 	private static final String RETRIED_FAILURE = "%s. Attempt %d of %d, x-request-id %s";
 	private static final String NOT_RETRIED_FAILURE = "%s. Attempt %d, not retried, x-request-id %s";
@@ -38,11 +43,15 @@ public class FailureHandler {
 
 	private final ProcessReportService processReportService;
 
+	private final MessagingIntegration messagingIntegration;
+
 	FailureHandler(
 		final ProcessReportService processReportService,
+		final MessagingIntegration messagingIntegration,
 		@Value("${camunda.worker.max.retries}") final int maxRetries,
 		@Value("${camunda.worker.retry.timeout}") final long retryTimeoutInMilliseconds) {
 		this.processReportService = processReportService;
+		this.messagingIntegration = messagingIntegration;
 		this.maxRetries = maxRetries;
 		this.retryTimeoutInMilliseconds = retryTimeoutInMilliseconds;
 	}
@@ -85,9 +94,28 @@ public class FailureHandler {
 			LOG.error("Incident in task {} of process instance {}: {}", sanitizeForLogging(externalTask.getId()), sanitizeForLogging(externalTask.getProcessInstanceId()),
 				sanitizeForLogging(message));
 			processReportService.report(externalTask, ProcessStateReport.failed(ERROR_CODE_INCIDENT, message));
+			sendIncidentAlert(externalTask, message);
 			return;
 		}
 		processReportService.report(externalTask, ProcessStateReport.retrying(ERROR_CODE_RETRY, message));
+	}
+
+	/** Best effort. A failed alert is only logged, the incident is raised and reported regardless. */
+	private void sendIncidentAlert(final ExternalTask externalTask, final String message) {
+		final String municipalityId = externalTask.getVariable(PROCESS_VARIABLE_MUNICIPALITY_ID);
+		try {
+			messagingIntegration.sendSlack(municipalityId, INCIDENT_MESSAGE.formatted(
+				municipalityId,
+				externalTask.getVariable(PROCESS_VARIABLE_NAMESPACE),
+				externalTask.getProcessDefinitionKey(),
+				externalTask.getActivityId(),
+				externalTask.getVariable(PROCESS_VARIABLE_ERRAND_ID),
+				externalTask.getProcessInstanceId(),
+				message));
+		} catch (final Exception e) {
+			LOG.error("Could not send the incident alert for task {} of process instance {}", sanitizeForLogging(externalTask.getId()),
+				sanitizeForLogging(externalTask.getProcessInstanceId()), e);
+		}
 	}
 
 	/**

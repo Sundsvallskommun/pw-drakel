@@ -28,6 +28,14 @@ config:
     token-uri: http://localhost:${wiremock.server.port:}/api-gateway/token
     client-id: client.id
     client-secret: client.secret
+  messaging:
+    base-url: http://localhost:${wiremock.server.port:}/api-messaging
+    token-uri: http://localhost:${wiremock.server.port:}/api-gateway/token
+    client-id: client.id
+    client-secret: client.secret
+    slack:
+      token: slack-token
+      channel: slack-channel
   operaton:
     base-url: http://replaced_by_test:8080
     token-uri: http://localhost:${wiremock.server.port:}/api-gateway/token

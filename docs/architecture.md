@@ -13,7 +13,8 @@ api-service-caremanagement, for the income basis api-service-financial-aid, and 
 payments api-service-lifecare-integrator ([adr/0009](adr/0009-process-steps-call-lifecare.md)), see
 [integrations/care-management.md](integrations/care-management.md),
 [integrations/financial-aid.md](integrations/financial-aid.md) and
-[integrations/lifecare-integrator.md](integrations/lifecare-integrator.md). How it uses Operaton is in [operaton/](operaton/):
+[integrations/lifecare-integrator.md](integrations/lifecare-integrator.md). A step that raises an incident alerts
+Slack through api-service-messaging, see [integrations/messaging.md](integrations/messaging.md). How it uses Operaton is in [operaton/](operaton/):
 [deployment](operaton/deployment.md), [authentication](operaton/authentication.md),
 [external tasks](operaton/external-tasks.md), where also what happens when a worker fails, and
 [process instances](operaton/process-instances.md).
