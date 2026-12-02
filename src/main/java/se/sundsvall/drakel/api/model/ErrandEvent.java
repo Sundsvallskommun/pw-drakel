@@ -3,9 +3,9 @@ package se.sundsvall.drakel.api.model;
 import io.swagger.v3.oas.annotations.media.Schema;
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.NotBlank;
-import jakarta.validation.constraints.NotNull;
 import java.time.OffsetDateTime;
 import java.util.Objects;
+import se.sundsvall.dept44.common.validators.annotation.OneOf;
 import se.sundsvall.dept44.common.validators.annotation.ValidUuid;
 
 import static io.swagger.v3.oas.annotations.media.Schema.RequiredMode.REQUIRED;
@@ -13,23 +13,17 @@ import static io.swagger.v3.oas.annotations.media.Schema.RequiredMode.REQUIRED;
 @Schema(description = "An event on a financial assistance errand, published by api-service-caremanagement")
 public class ErrandEvent {
 
-	@Schema(description = "What happened to the errand", requiredMode = REQUIRED)
-	public enum EventType {
-		CREATE, UPDATE, DELETE
-	}
-
-	@Schema(description = "The case worker's decision on the errand")
-	public enum Decision {
-		APPROVED, REJECTED
-	}
-
 	@Schema(description = "Id of the event, unique per published event", example = "3f2b91c4-7d5e-4a10-9c33-8e6b2f0a1d77", requiredMode = REQUIRED)
 	@NotBlank
 	private String eventId;
 
-	@Schema(requiredMode = REQUIRED)
-	@NotNull
-	private EventType eventType;
+	@Schema(description = "What happened to the errand", allowableValues = {
+		"CREATE", "UPDATE", "DELETE"
+	}, requiredMode = REQUIRED)
+	@OneOf({
+		"CREATE", "UPDATE", "DELETE"
+	})
+	private String eventType;
 
 	@Schema(description = "What kind of change it was: ERRAND, DECISION or WITHDRAWN", example = "DECISION")
 	private String eventSubType;
@@ -51,8 +45,13 @@ public class ErrandEvent {
 	@Valid
 	private StartVariables startVariables;
 
-	@Schema(description = "The case worker's decision, set only when eventSubType is DECISION", example = "APPROVED")
-	private Decision decision;
+	@Schema(description = "The case worker's decision, set only when eventSubType is DECISION", example = "APPROVED", allowableValues = {
+		"APPROVED", "REJECTED"
+	})
+	@OneOf(value = {
+		"APPROVED", "REJECTED"
+	}, nullable = true)
+	private String decision;
 
 	@Schema(description = "When the event occurred", example = "2026-08-19T09:12:03.221+02:00")
 	private OffsetDateTime occurredAt;
@@ -74,15 +73,15 @@ public class ErrandEvent {
 		return this;
 	}
 
-	public EventType getEventType() {
+	public String getEventType() {
 		return eventType;
 	}
 
-	public void setEventType(final EventType eventType) {
+	public void setEventType(final String eventType) {
 		this.eventType = eventType;
 	}
 
-	public ErrandEvent withEventType(final EventType eventType) {
+	public ErrandEvent withEventType(final String eventType) {
 		this.eventType = eventType;
 		return this;
 	}
@@ -152,15 +151,15 @@ public class ErrandEvent {
 		return this;
 	}
 
-	public Decision getDecision() {
+	public String getDecision() {
 		return decision;
 	}
 
-	public void setDecision(final Decision decision) {
+	public void setDecision(final String decision) {
 		this.decision = decision;
 	}
 
-	public ErrandEvent withDecision(final Decision decision) {
+	public ErrandEvent withDecision(final String decision) {
 		this.decision = decision;
 		return this;
 	}
@@ -186,9 +185,9 @@ public class ErrandEvent {
 		if (!(o instanceof final ErrandEvent that)) {
 			return false;
 		}
-		return Objects.equals(eventId, that.eventId) && eventType == that.eventType && Objects.equals(eventSubType, that.eventSubType)
+		return Objects.equals(eventId, that.eventId) && Objects.equals(eventType, that.eventType) && Objects.equals(eventSubType, that.eventSubType)
 			&& Objects.equals(errandId, that.errandId) && Objects.equals(processKey, that.processKey) && startAllowed == that.startAllowed
-			&& Objects.equals(startVariables, that.startVariables) && decision == that.decision
+			&& Objects.equals(startVariables, that.startVariables) && Objects.equals(decision, that.decision)
 			&& Objects.equals(occurredAt, that.occurredAt);
 	}
 
@@ -199,7 +198,7 @@ public class ErrandEvent {
 
 	@Override
 	public String toString() {
-		return "ErrandEvent{eventId='%s', eventType=%s, eventSubType='%s', errandId='%s', processKey='%s', startAllowed=%s, startVariables=%s, decision=%s, occurredAt=%s}"
+		return "ErrandEvent{eventId='%s', eventType='%s', eventSubType='%s', errandId='%s', processKey='%s', startAllowed=%s, startVariables=%s, decision='%s', occurredAt=%s}"
 			.formatted(eventId, eventType, eventSubType, errandId, processKey, startAllowed, startVariables, decision, occurredAt);
 	}
 }

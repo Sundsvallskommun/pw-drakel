@@ -32,13 +32,12 @@ public class ProcessReportService {
 		this.operatonIntegration = operatonIntegration;
 	}
 
-	/** WAITING at the message a new instance waits for, RUNNING when it went on to a step or a timer. */
+	/** WAITING at the message a new instance waits for. One that went on to a step reports nothing, the step reports. */
 	public void reportStarted(final ReportTarget target, final String processDefinitionId) {
 		try {
-			final var report = operatonIntegration.findWaitState(target.processInstanceId(), processDefinitionId)
+			operatonIntegration.findWaitState(target.processInstanceId(), processDefinitionId)
 				.map(waitState -> ProcessStateReport.waiting(waitState.activityId(), waitState.activityName()))
-				.orElseGet(() -> ProcessStateReport.running(null, null));
-			sendReport(target, report);
+				.ifPresent(report -> sendReport(target, report));
 		} catch (final Exception e) {
 			logDroppedReport(target.processInstanceId(), e);
 		}
@@ -82,6 +81,17 @@ public class ProcessReportService {
 				.ifPresent(report -> sendCompletedOrWaitState(target, report));
 		} catch (final Exception e) {
 			logDroppedReport(target.processInstanceId(), e);
+		}
+	}
+
+	/** After the engine answered that the task is gone, so care-management is not left on the step's RUNNING. */
+	public void reportTaskGone(final ExternalTask externalTask) {
+		try {
+			final var target = toReportTarget(externalTask);
+			findCompletedOrWaitState(target.processInstanceId(), externalTask.getProcessDefinitionId())
+				.ifPresent(report -> sendCompletedOrWaitState(target, report));
+		} catch (final Exception e) {
+			logDroppedReport(externalTask.getProcessInstanceId(), e);
 		}
 	}
 

@@ -73,15 +73,14 @@ class ProcessReportServiceTest {
 		assertThat(report.getExternalTaskId()).isNull();
 	}
 
+	/** The step the instance went on to reports RUNNING for itself. */
 	@Test
-	void reportStartedReportsRunningForAnInstanceOnAStep() {
+	void reportStartedReportsNothingForAnInstanceOnAStep() {
 		when(operatonIntegrationMock.findWaitState(PROCESS_INSTANCE_ID, DEFINITION_ID)).thenReturn(Optional.empty());
 
 		processReportService.reportStarted(TARGET, DEFINITION_ID);
 
-		final var report = captureReport();
-		assertThat(report.getProcessStatus()).isEqualTo(ErrandProcessReport.ProcessStatusEnum.RUNNING);
-		assertThat(report.getCurrentActivityId()).isNull();
+		verifyNoInteractions(careManagementIntegrationMock);
 	}
 
 	@Test
@@ -187,6 +186,40 @@ class ProcessReportServiceTest {
 		when(operatonIntegrationMock.findProcessInstance(PROCESS_INSTANCE_ID)).thenThrow(new ServerProblem(BAD_GATEWAY, "Operaton is down"));
 
 		assertThatNoException().isThrownBy(() -> processReportService.reportStepCompleted(externalTaskMock));
+
+		verifyNoInteractions(careManagementIntegrationMock);
+	}
+
+	/** A withdrawal that raced the step ended the instance, and care-management must not stay on the step's RUNNING. */
+	@Test
+	void reportTaskGoneReportsCompletedForAnInstanceThatEnded() {
+		mockExternalTask();
+		when(operatonIntegrationMock.findProcessInstance(PROCESS_INSTANCE_ID)).thenReturn(Optional.empty());
+
+		processReportService.reportTaskGone(externalTaskMock);
+
+		final var report = captureReport();
+		assertThat(report.getProcessStatus()).isEqualTo(ErrandProcessReport.ProcessStatusEnum.COMPLETED);
+		assertThat(report.getProcessKey()).isEqualTo(PROCESS_KEY);
+	}
+
+	@Test
+	void reportTaskGoneReportsNothingForAnInstanceThatRunsOn() {
+		mockExternalTask();
+		when(operatonIntegrationMock.findProcessInstance(PROCESS_INSTANCE_ID)).thenReturn(Optional.of(new ProcessInstanceDto().id(PROCESS_INSTANCE_ID)));
+		when(operatonIntegrationMock.findWaitState(PROCESS_INSTANCE_ID, DEFINITION_ID)).thenReturn(Optional.empty());
+
+		processReportService.reportTaskGone(externalTaskMock);
+
+		verifyNoInteractions(careManagementIntegrationMock);
+	}
+
+	@Test
+	void reportTaskGoneDropsAReportThatCannotBeRead() {
+		mockExternalTask();
+		when(operatonIntegrationMock.findProcessInstance(PROCESS_INSTANCE_ID)).thenThrow(new ServerProblem(BAD_GATEWAY, "Operaton is down"));
+
+		assertThatNoException().isThrownBy(() -> processReportService.reportTaskGone(externalTaskMock));
 
 		verifyNoInteractions(careManagementIntegrationMock);
 	}

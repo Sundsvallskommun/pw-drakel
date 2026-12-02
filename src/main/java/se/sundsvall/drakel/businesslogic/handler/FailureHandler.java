@@ -65,8 +65,8 @@ public class FailureHandler {
 
 	/**
 	 * Logs the incident when no retries remain, and reports the step RETRYING or FAILED. A task that is gone was taken away
-	 * by a cancellation or deletion; there is no failure to log or report. Any other failure to tell the engine is left to
-	 * the client; the task runs again when its lock runs out.
+	 * by a cancellation or deletion; there is no failure to log, and the instance's own state is reported. Any other
+	 * failure to tell the engine is left to the client; the task runs again when its lock runs out.
 	 */
 	private void reportFailure(final ExternalTaskService externalTaskService, final ExternalTask externalTask, final String message, final int retries) {
 		try {
@@ -77,6 +77,7 @@ public class FailureHandler {
 				retryTimeoutInMilliseconds);
 		} catch (final NotFoundException e) {
 			LOG.info(LOG_TASK_GONE, sanitizeForLogging(externalTask.getId()), sanitizeForLogging(externalTask.getProcessInstanceId()));
+			processReportService.reportTaskGone(externalTask);
 			return;
 		}
 

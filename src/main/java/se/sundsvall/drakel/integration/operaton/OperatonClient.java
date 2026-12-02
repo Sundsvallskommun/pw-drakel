@@ -57,10 +57,10 @@ public interface OperatonClient {
 		@PathVariable("deployment-activation-time") OffsetDateTime deploymentActivationTime,
 		@PathVariable("data") FormData data);
 
+	/** Empty when the tenant has no process with the key, which is what dismiss404 turns the 404 into. */
 	@PostMapping(path = "process-definition/key/{key}/tenant-id/{tenantId}/start", produces = APPLICATION_JSON_VALUE, consumes = APPLICATION_JSON_VALUE)
-	ProcessInstanceWithVariablesDto startProcessWithTenant(@PathVariable String key, @PathVariable String tenantId, StartProcessInstanceDto startProcessInstanceDto);
+	Optional<ProcessInstanceWithVariablesDto> startProcessWithTenant(@PathVariable String key, @PathVariable String tenantId, StartProcessInstanceDto startProcessInstanceDto);
 
-	/** One result, except for the withdrawal, which is sent with all=true and answers one per process it reached. */
 	@PostMapping(path = "message", consumes = APPLICATION_JSON_VALUE, produces = APPLICATION_JSON_VALUE)
 	List<MessageCorrelationResultWithVariableDto> correlateMessage(CorrelationMessageDto correlationMessageDto);
 

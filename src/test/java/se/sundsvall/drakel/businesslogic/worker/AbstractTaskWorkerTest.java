@@ -7,7 +7,10 @@ import ch.qos.logback.core.read.ListAppender;
 import java.util.ArrayList;
 import java.util.Map;
 import java.util.UUID;
+import org.camunda.bpm.client.exception.BadRequestException;
+import org.camunda.bpm.client.exception.EngineException;
 import org.camunda.bpm.client.exception.NotFoundException;
+import org.camunda.bpm.client.exception.RestException;
 import org.camunda.bpm.client.task.ExternalTask;
 import org.camunda.bpm.client.task.ExternalTaskService;
 import org.junit.jupiter.api.BeforeEach;
@@ -73,7 +76,7 @@ class AbstractTaskWorkerTest {
 		}
 	}
 
-	/** A task that is gone was taken away by a cancellation; that is no failure and nothing to retry. */
+	/** A task that is gone was taken away by a cancellation; that is no failure, but the instance's state is reported. */
 	@Test
 	void leavesATaskThatIsGoneWithoutAFailure() {
 		doThrow(new NotFoundException("gone", null)).when(externalTaskServiceMock).complete(any(), any());
@@ -82,6 +85,28 @@ class AbstractTaskWorkerTest {
 
 		verifyNoInteractions(failureHandlerMock);
 		verify(processReportServiceMock, never()).reportStepCompleted(externalTaskMock);
+		verify(processReportServiceMock).reportTaskGone(externalTaskMock);
+	}
+
+	/** The engine refused the completion itself, so waiting for the lock would only have it refused again. */
+	@Test
+	void raisesAnIncidentWhenTheEngineRefusesTheCompletion() {
+		doThrow(new BadRequestException("Bad request", new RestException("message", "type", 400))).when(externalTaskServiceMock).complete(any(), any());
+
+		worker.execute(externalTaskMock, externalTaskServiceMock);
+
+		verify(failureHandlerMock).raiseIncident(externalTaskServiceMock, externalTaskMock, "BadRequestException caused by RestException");
+		verify(processReportServiceMock, never()).reportStepCompleted(externalTaskMock);
+	}
+
+	@Test
+	void raisesAnIncidentWhenTheEngineFailsTheCompletion() {
+		doThrow(new EngineException("Internal error", new RestException("message", "type", 0))).when(externalTaskServiceMock).complete(any(), any());
+
+		worker.execute(externalTaskMock, externalTaskServiceMock);
+
+		verify(failureHandlerMock).raiseIncident(externalTaskServiceMock, externalTaskMock, "EngineException caused by RestException");
+		verify(failureHandlerMock, never()).reportRetryableFailure(any(), any(), any());
 	}
 
 	/** RUNNING before the step runs, and the state the process stands at once the task is completed. */
@@ -113,7 +138,7 @@ class AbstractTaskWorkerTest {
 		verifyNoMoreInteractions(processReportServiceMock);
 	}
 
-	/** Reporting a failure would run a step that already ran again at once, so the task is left to its lock. */
+	/** A completion that may not have reached the engine is left to the lock, so the step is not run again at once. */
 	@Test
 	void executeLogsAFailedCompletionWithoutReportingAFailure() {
 		final var logAppender = new ListAppender<ILoggingEvent>();

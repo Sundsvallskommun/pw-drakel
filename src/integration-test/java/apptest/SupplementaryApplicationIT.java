@@ -8,7 +8,6 @@ import se.sundsvall.drakel.Application;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.tuple;
-import static se.sundsvall.drakel.api.model.ErrandEvent.Decision.APPROVED;
 import static se.sundsvall.drakel.service.model.ProcessType.SUPPLEMENTARY_APPLICATION;
 
 @DirtiesContext
@@ -21,7 +20,7 @@ class SupplementaryApplicationIT extends AbstractOperatonAppTest {
 	void test001_supplementaryApplicationWithoutDeviation() {
 		final var processInstanceId = startProcess(ERRAND_ID, SUPPLEMENTARY_APPLICATION.getKey());
 
-		sendDecision(ERRAND_ID, processInstanceId, APPROVED);
+		sendDecision(ERRAND_ID, processInstanceId, "APPROVED");
 
 		awaitProcessCompleted(processInstanceId);
 

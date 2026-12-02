@@ -34,6 +34,8 @@ public class ProcessService {
 
 	private static final Logger LOG = LoggerFactory.getLogger(ProcessService.class);
 
+	private static final String EVENT_TYPE_UPDATE = "UPDATE";
+	private static final String EVENT_TYPE_DELETE = "DELETE";
 	private static final String SUB_TYPE_ERRAND = "ERRAND";
 	private static final String SUB_TYPE_DECISION = "DECISION";
 	private static final String SUB_TYPE_WITHDRAWN = "WITHDRAWN";
@@ -47,21 +49,23 @@ public class ProcessService {
 	}
 
 	public void handleErrandEvent(final String municipalityId, final String namespace, final ErrandEvent errandEvent) {
-		if (errandEvent.getEventType() == ErrandEvent.EventType.DELETE) {
+		if (EVENT_TYPE_DELETE.equals(errandEvent.getEventType())) {
 			deleteProcessInstances(errandEvent);
 			return;
 		}
 		requireEventFields(errandEvent);
+		final var processType = findProcessType(errandEvent.getProcessKey());
 
 		final var instances = operatonIntegration.findProcessInstances(errandEvent.getErrandId(), errandEvent.getProcessKey());
 		if (instances.isEmpty()) {
-			startProcessWhenAllowed(municipalityId, namespace, errandEvent);
-		} else {
-			correlateMessage(municipalityId, namespace, errandEvent, instances);
-			if (errandEvent.getEventType() == ErrandEvent.EventType.UPDATE && isErrandOrDecisionChange(errandEvent.getEventSubType())) {
-				instances.forEach(instance -> retryStuckTasks(errandEvent, instance.getId()));
-			}
+			processType.ifPresentOrElse(type -> startProcessWhenAllowed(municipalityId, namespace, errandEvent, type),
+				() -> LOG.info("Errand {} carries no process key, so there is no process to start", sanitizeForLogging(errandEvent.getErrandId())));
+			return;
 		}
+		if (EVENT_TYPE_UPDATE.equals(errandEvent.getEventType()) && isErrandOrDecisionChange(errandEvent.getEventSubType())) {
+			instances.forEach(instance -> retryStuckTasks(errandEvent, instance.getId()));
+		}
+		correlateMessage(municipalityId, namespace, errandEvent, instances);
 	}
 
 	private static void requireEventFields(final ErrandEvent errandEvent) {
@@ -70,12 +74,22 @@ public class ProcessService {
 		}
 	}
 
+	/** Empty for an event without a process key. A key that matches no process is wrong on every delivery. */
+	private static Optional<ProcessType> findProcessType(final String processKey) {
+		if (!hasText(processKey)) {
+			return Optional.empty();
+		}
+		return Optional.of(ProcessType.fromKey(processKey)
+			.orElseThrow(() -> Problem.valueOf(UNPROCESSABLE_CONTENT, "Process key '%s' matches no known process".formatted(processKey))));
+	}
+
 	private static boolean isErrandOrDecisionChange(final String eventSubType) {
 		return SUB_TYPE_ERRAND.equalsIgnoreCase(eventSubType) || SUB_TYPE_DECISION.equalsIgnoreCase(eventSubType);
 	}
 
-	// A case worker who corrected the errand or decided it gets the step that stood on an incident tried once more. A
-	// failure here must not fail an event whose message may already be correlated, so it costs only the retry.
+	// A case worker who corrected the errand or decided it gets the step that stood on an incident tried once more. It runs
+	// before the correlation, which answers 409 when that step still holds the instance. A failure here costs only the
+	// retry.
 	private void retryStuckTasks(final ErrandEvent errandEvent, final String processInstanceId) {
 		try {
 			operatonIntegration.retryStuckExternalTasks(processInstanceId)
@@ -95,29 +109,41 @@ public class ProcessService {
 			});
 	}
 
-	private void startProcessWhenAllowed(final String municipalityId, final String namespace, final ErrandEvent errandEvent) {
-		if (!hasText(errandEvent.getProcessKey())) {
-			LOG.info("Errand {} carries no process key, so there is no process to start", sanitizeForLogging(errandEvent.getErrandId()));
-			return;
-		}
-
+	private void startProcessWhenAllowed(final String municipalityId, final String namespace, final ErrandEvent errandEvent, final ProcessType processType) {
 		if (!errandEvent.isStartAllowed()) {
 			LOG.info("Event {} on errand {} is not allowed to start a process", sanitizeForLogging(errandEvent.getEventId()), sanitizeForLogging(errandEvent.getErrandId()));
 			return;
 		}
 
-		final var processType = ProcessType.fromKey(errandEvent.getProcessKey())
-			.orElseThrow(() -> Problem.valueOf(UNPROCESSABLE_CONTENT, "Process key '%s' matches no known process".formatted(errandEvent.getProcessKey())));
 		final var startVariables = toProcessVariables(errandEvent.getStartVariables());
 		requireStartVariables(processType, startVariables);
 
-		final var instance = operatonIntegration.startProcess(municipalityId, namespace, errandEvent.getErrandId(), processType.getKey(), startVariables);
+		final var errandId = errandEvent.getErrandId();
+		final var instance = operatonIntegration.startProcess(municipalityId, namespace, errandId, processType.getKey(), startVariables);
 
 		LOG.info("Started process {} as instance {} for errand {}", sanitizeForLogging(processType.getKey()), sanitizeForLogging(instance.getId()),
-			sanitizeForLogging(errandEvent.getErrandId()));
+			sanitizeForLogging(errandId));
 
+		if (deleteDuplicateInstances(errandId, processType.getKey()).contains(instance.getId())) {
+			LOG.info("Process instance {} of errand {} was a duplicate start and is deleted", sanitizeForLogging(instance.getId()), sanitizeForLogging(errandId));
+			return;
+		}
 		processReportService.reportStarted(
-			new ReportTarget(municipalityId, namespace, errandEvent.getErrandId(), instance.getId(), processType.getKey(), null), instance.getDefinitionId());
+			new ReportTarget(municipalityId, namespace, errandId, instance.getId(), processType.getKey(), null), instance.getDefinitionId());
+	}
+
+	/**
+	 * Two deliveries of a start can both find no instance and both start one. Each then keeps the instance with the least
+	 * id and deletes the others, so both arrive at the same one. Returns the ids deleted.
+	 */
+	private List<String> deleteDuplicateInstances(final String errandId, final String processKey) {
+		final var duplicateIds = operatonIntegration.findProcessInstances(errandId, processKey).stream()
+			.map(ProcessInstanceDto::getId)
+			.sorted()
+			.skip(1)
+			.toList();
+		duplicateIds.forEach(operatonIntegration::deleteProcessInstance);
+		return duplicateIds;
 	}
 
 	/** The variables the model reads at start, by their process variable names. A variable the event lacks is null. */
@@ -148,30 +174,13 @@ public class ProcessService {
 	}
 
 	private void correlateMessage(final String municipalityId, final String namespace, final ErrandEvent errandEvent, final List<ProcessInstanceDto> instances) {
-		final var messageName = toMessageName(errandEvent);
-		if (messageName.isEmpty()) {
-			return;
-		}
-
-		final var name = messageName.get();
-		operatonIntegration.correlateMessage(name, errandEvent.getErrandId(), toMessageVariables(errandEvent))
-			.ifPresentOrElse(
-				instanceId -> {
-					LOG.info("Correlated '{}' for errand {} to first reached process instance {}", sanitizeForLogging(name), sanitizeForLogging(errandEvent.getErrandId()),
-						sanitizeForLogging(instanceId));
-					reportCorrelatedInstance(municipalityId, namespace, errandEvent, instances, instanceId);
-				},
-				() -> LOG.info("Message '{}' reached no running process of errand {}", sanitizeForLogging(name), sanitizeForLogging(errandEvent.getErrandId())));
-	}
-
-	// Taken from the instances found before the correlation, since an instance the message ended is gone from the engine.
-	private void reportCorrelatedInstance(final String municipalityId, final String namespace, final ErrandEvent errandEvent, final List<ProcessInstanceDto> instances,
-		final String instanceId) {
-		instances.stream()
-			.filter(instance -> instanceId.equals(instance.getId()))
-			.findFirst()
-			.ifPresent(instance -> processReportService.reportCompletedOrWaitState(
-				new ReportTarget(municipalityId, namespace, errandEvent.getErrandId(), instanceId, instance.getDefinitionKey(), null), instance.getDefinitionId()));
+		toMessageName(errandEvent).ifPresent(messageName -> instances.forEach(instance -> {
+			operatonIntegration.correlateMessage(messageName, errandEvent.getErrandId(), instance.getId(), toMessageVariables(errandEvent));
+			LOG.info("Correlated '{}' for errand {} to process instance {}", sanitizeForLogging(messageName), sanitizeForLogging(errandEvent.getErrandId()),
+				sanitizeForLogging(instance.getId()));
+			processReportService.reportCompletedOrWaitState(
+				new ReportTarget(municipalityId, namespace, errandEvent.getErrandId(), instance.getId(), instance.getDefinitionKey(), null), instance.getDefinitionId());
+		}));
 	}
 
 	private static Optional<String> toMessageName(final ErrandEvent errandEvent) {
@@ -188,7 +197,7 @@ public class ProcessService {
 
 	private static Map<String, String> toMessageVariables(final ErrandEvent errandEvent) {
 		if (SUB_TYPE_DECISION.equalsIgnoreCase(errandEvent.getEventSubType())) {
-			return Map.of(PROCESS_VARIABLE_PAYMENT_DECISION, errandEvent.getDecision().name());
+			return Map.of(PROCESS_VARIABLE_PAYMENT_DECISION, errandEvent.getDecision());
 		}
 		return Map.of();
 	}

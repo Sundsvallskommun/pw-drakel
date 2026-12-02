@@ -39,7 +39,6 @@ import static org.hamcrest.Matchers.equalTo;
 import static org.springframework.http.HttpMethod.POST;
 import static org.springframework.http.HttpStatus.ACCEPTED;
 import static se.sundsvall.drakel.Constants.TENANT_ID_DRAKEL;
-import static se.sundsvall.drakel.api.model.ErrandEvent.EventType.UPDATE;
 
 /**
  * Base for the integration tests that run a process: points the application at a live Operaton container and carries
@@ -146,7 +145,7 @@ abstract class AbstractOperatonAppTest extends AbstractAppTest {
 	/**
 	 * Waits until the decision's catch event is reached, then sends the case worker's decision as care-management would.
 	 */
-	protected void sendDecision(final String errandId, final String processInstanceId, final ErrandEvent.Decision decision) {
+	protected void sendDecision(final String errandId, final String processInstanceId, final String decision) {
 		awaitProcessState(processInstanceId, "handlaggare_decision");
 		awaitReport("$[?(@.processStatus == 'WAITING' && @.currentActivityId == 'handlaggare_decision')]");
 
@@ -155,7 +154,7 @@ abstract class AbstractOperatonAppTest extends AbstractAppTest {
 			.withHttpMethod(POST)
 			.withRequest(JSON_MAPPER.writeValueAsString(ErrandEvent.create()
 				.withEventId(UUID.randomUUID().toString())
-				.withEventType(UPDATE)
+				.withEventType("UPDATE")
 				.withEventSubType("DECISION")
 				.withErrandId(errandId)
 				.withDecision(decision)))

@@ -123,7 +123,6 @@ errand of the event.
 |                          Moment                          | `processStatus` | `currentActivityId` | `externalTaskId` |
 |----------------------------------------------------------|-----------------|---------------------|------------------|
 | After a start, the instance waits for a message          | `WAITING`       | the catch event     | –                |
-| After a start, the instance went on to a step or a timer | `RUNNING`       | –                   | –                |
 | A worker took a task, before the step runs               | `RUNNING`       | the task's          | the task         |
 | A worker completed the task, and the instance has ended  | `COMPLETED`     | –                   | the task         |
 | A worker completed the task, and the instance now waits  | `WAITING`       | the catch event     | –                |
@@ -132,6 +131,8 @@ errand of the event.
 | A step failed for good, an incident                      | `FAILED`        | the task's          | the task         |
 | A correlated message ended the instance                  | `COMPLETED`     | –                   | –                |
 | A correlated message left the instance waiting again     | `WAITING`       | the catch event     | –                |
+| A worker found its task gone, and the instance has ended | `COMPLETED`     | –                   | the task         |
+| A worker found its task gone, and the instance now waits | `WAITING`       | the catch event     | –                |
 
 - A failure carries `error.code` `RETRY` or `INCIDENT` and `error.message` the failure text the engine gets, see
   [operaton/external-tasks.md](../operaton/external-tasks.md#when-a-worker-fails).
@@ -143,8 +144,9 @@ errand of the event.
 - `activities` is always empty. `errandVersion` and `started` are never set.
 - A step that runs on to the next step or a timer reports RUNNING at itself once more after its completion.
   care-management holds a step as working until its task reports a second time, and warns of concurrent tasks when the
-  next step reports first. A correlated message that leads on to a step reports nothing; the step reports RUNNING
-  itself. `DELETE` reports nothing.
+  next step reports first. A start or a correlated message that leads on to a step reports nothing; the step reports
+  RUNNING itself. So does a worker that found its task gone while the instance runs on. `DELETE` reports nothing, and
+  neither does a start whose instance was deleted as a duplicate.
 - A report that fails, at care-management or while reading the engine, is logged at error level and dropped. It never
   fails the step or the event. Nothing sends it again, so care-management shows the previous state until the next
   report.

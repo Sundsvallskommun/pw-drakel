@@ -3,9 +3,7 @@ package se.sundsvall.drakel.integration.operaton;
 import generated.se.sundsvall.operaton.CorrelationMessageDto;
 import generated.se.sundsvall.operaton.EvaluateDecisionDto;
 import generated.se.sundsvall.operaton.EventSubscriptionDto;
-import generated.se.sundsvall.operaton.ExecutionDto;
 import generated.se.sundsvall.operaton.ExternalTaskDto;
-import generated.se.sundsvall.operaton.MessageCorrelationResultWithVariableDto;
 import generated.se.sundsvall.operaton.ProcessInstanceDto;
 import generated.se.sundsvall.operaton.ProcessInstanceWithVariablesDto;
 import generated.se.sundsvall.operaton.RetriesDto;
@@ -159,7 +157,7 @@ class OperatonIntegrationTest {
 	@Test
 	void startProcessStartsInTenantDrakelOnTheErrandAndReturnsTheNewInstance() {
 		final var instance = new ProcessInstanceWithVariablesDto().id("instance-id");
-		when(operatonClientMock.startProcessWithTenant(eq(PROCESS_KEY), eq("DRAKEL"), any())).thenReturn(instance);
+		when(operatonClientMock.startProcessWithTenant(eq(PROCESS_KEY), eq("DRAKEL"), any())).thenReturn(Optional.of(instance));
 
 		assertThat(operatonIntegration.startProcess("2281", "FINANCIAL_ASSISTANCE", ERRAND_ID, PROCESS_KEY, Map.of("applicant", "party-id"))).isSameAs(instance);
 
@@ -168,29 +166,24 @@ class OperatonIntegrationTest {
 		assertThat(startCaptor.getValue().getVariables()).containsEntry("applicant", new VariableValueDto().type("String").value("party-id"));
 	}
 
+	/** A 404 means the tenant has no process with the key, which the sender cannot fix. */
 	@Test
-	void correlateMessageReturnsTheInstanceOfTheExecutionItReached() {
-		when(operatonClientMock.correlateMessage(any())).thenReturn(List.of(new MessageCorrelationResultWithVariableDto().execution(new ExecutionDto().processInstanceId("instance-id"))));
+	void startProcessAnswersAGatewayFaultForAProcessThatIsNotDeployed() {
+		when(operatonClientMock.startProcessWithTenant(eq(PROCESS_KEY), eq("DRAKEL"), any())).thenReturn(Optional.empty());
 
-		assertThat(operatonIntegration.correlateMessage("PaymentDecisionReceived", ERRAND_ID, Map.of("paymentDecision", "APPROVED"))).contains("instance-id");
+		assertThatThrownBy(() -> operatonIntegration.startProcess("2281", "FINANCIAL_ASSISTANCE", ERRAND_ID, PROCESS_KEY, Map.of()))
+			.isInstanceOfSatisfying(ThrowableProblem.class, problem -> assertThat(problem.getStatus()).isEqualTo(BAD_GATEWAY))
+			.hasMessageContaining("Process '%s' is not deployed in tenant DRAKEL".formatted(PROCESS_KEY));
+	}
+
+	@Test
+	void correlateMessageCorrelatesToTheInstanceOnTheErrand() {
+		operatonIntegration.correlateMessage("PaymentDecisionReceived", ERRAND_ID, "instance-id", Map.of("paymentDecision", "APPROVED"));
 
 		verify(operatonClientMock).correlateMessage(correlationCaptor.capture());
 		assertThat(correlationCaptor.getValue().getMessageName()).isEqualTo("PaymentDecisionReceived");
 		assertThat(correlationCaptor.getValue().getBusinessKey()).isEqualTo(ERRAND_ID);
-	}
-
-	@Test
-	void correlateMessageReturnsTheInstanceAMessageStartEventCreated() {
-		when(operatonClientMock.correlateMessage(any())).thenReturn(List.of(new MessageCorrelationResultWithVariableDto().processInstance(new ProcessInstanceDto().id("instance-id"))));
-
-		assertThat(operatonIntegration.correlateMessage("ErrandWithdrawn", ERRAND_ID, Map.of())).contains("instance-id");
-	}
-
-	@Test
-	void correlateMessageReturnsNothingWhenTheAnswerNamesNoInstance() {
-		when(operatonClientMock.correlateMessage(any())).thenReturn(List.of(new MessageCorrelationResultWithVariableDto()));
-
-		assertThat(operatonIntegration.correlateMessage("ErrandWithdrawn", ERRAND_ID, Map.of())).isEmpty();
+		assertThat(correlationCaptor.getValue().getProcessInstanceId()).isEqualTo("instance-id");
 	}
 
 	/**
@@ -200,7 +193,7 @@ class OperatonIntegrationTest {
 	void correlateMessageAnswersAConflictWhenNoStepWaitsForTheMessage() {
 		when(operatonClientMock.correlateMessage(any())).thenThrow(new ClientProblem(BAD_REQUEST, "operaton error: {message=Cannot correlate message}"));
 
-		assertThatThrownBy(() -> operatonIntegration.correlateMessage("PaymentDecisionReceived", ERRAND_ID, Map.of()))
+		assertThatThrownBy(() -> operatonIntegration.correlateMessage("PaymentDecisionReceived", ERRAND_ID, "instance-id", Map.of()))
 			.isInstanceOfSatisfying(ThrowableProblem.class, problem -> assertThat(problem.getStatus()).isEqualTo(CONFLICT))
 			.hasMessageContaining("PaymentDecisionReceived");
 	}
@@ -210,7 +203,7 @@ class OperatonIntegrationTest {
 		final var serverError = new ServerProblem(BAD_GATEWAY, "operaton error: {status=503 Service Unavailable}");
 		when(operatonClientMock.correlateMessage(any())).thenThrow(serverError);
 
-		assertThatThrownBy(() -> operatonIntegration.correlateMessage("ErrandWithdrawn", ERRAND_ID, Map.of())).isSameAs(serverError);
+		assertThatThrownBy(() -> operatonIntegration.correlateMessage("ErrandWithdrawn", ERRAND_ID, "instance-id", Map.of())).isSameAs(serverError);
 	}
 
 	@Test

@@ -2,9 +2,7 @@ package se.sundsvall.drakel.integration.operaton;
 
 import generated.se.sundsvall.operaton.EvaluateDecisionDto;
 import generated.se.sundsvall.operaton.EventSubscriptionDto;
-import generated.se.sundsvall.operaton.ExecutionDto;
 import generated.se.sundsvall.operaton.ExternalTaskDto;
-import generated.se.sundsvall.operaton.MessageCorrelationResultWithVariableDto;
 import generated.se.sundsvall.operaton.ProcessInstanceDto;
 import generated.se.sundsvall.operaton.ProcessInstanceWithVariablesDto;
 import generated.se.sundsvall.operaton.RetriesDto;
@@ -78,22 +76,20 @@ public class OperatonIntegration {
 	public ProcessInstanceWithVariablesDto startProcess(final String municipalityId, final String namespace, final String errandId, final String processKey,
 		final Map<String, String> startVariables) {
 		try {
-			return operatonClient.startProcessWithTenant(processKey, TENANT_ID_DRAKEL, toStartProcessInstanceDto(municipalityId, namespace, errandId, startVariables));
+			return operatonClient.startProcessWithTenant(processKey, TENANT_ID_DRAKEL, toStartProcessInstanceDto(municipalityId, namespace, errandId, startVariables))
+				.orElseThrow(() -> Problem.valueOf(BAD_GATEWAY, "Process '%s' is not deployed in tenant %s".formatted(processKey, TENANT_ID_DRAKEL)));
 		} catch (final ClientProblem e) {
 			throw toGatewayFaultWhenRefused(e);
 		}
 	}
 
 	/**
-	 * Returns the first instance the message reached. The engine refuses a message no step waits for; that is a conflict
-	 * the
-	 * sender can retry, since a step that runs now may wait for the message once it is done.
+	 * The engine refuses a message no step of the instance waits for; that is a conflict the sender can retry, since a step
+	 * that runs now may wait for the message once it is done.
 	 */
-	public Optional<String> correlateMessage(final String messageName, final String errandId, final Map<String, String> processVariables) {
+	public void correlateMessage(final String messageName, final String errandId, final String processInstanceId, final Map<String, String> processVariables) {
 		try {
-			return operatonClient.correlateMessage(toCorrelationMessageDto(messageName, errandId, processVariables)).stream()
-				.findFirst()
-				.flatMap(OperatonIntegration::toProcessInstanceId);
+			operatonClient.correlateMessage(toCorrelationMessageDto(messageName, errandId, processInstanceId, processVariables));
 		} catch (final ClientProblem e) {
 			if (BAD_REQUEST.equals(e.getStatus())) {
 				throw Problem.valueOf(CONFLICT, "No step of the process of errand '%s' waits for message '%s'".formatted(errandId, messageName));
@@ -119,13 +115,6 @@ public class OperatonIntegration {
 		} catch (final ClientProblem e) {
 			throw toGatewayFaultWhenRefused(e);
 		}
-	}
-
-	/** An intermediate catch event answers with the execution, a message start event with the instance. */
-	private static Optional<String> toProcessInstanceId(final MessageCorrelationResultWithVariableDto result) {
-		return Optional.ofNullable(result.getExecution())
-			.map(ExecutionDto::getProcessInstanceId)
-			.or(() -> Optional.ofNullable(result.getProcessInstance()).map(ProcessInstanceDto::getId));
 	}
 
 	/** The engine refusing a request this service built is this service's fault toward the engine, not the sender's. */

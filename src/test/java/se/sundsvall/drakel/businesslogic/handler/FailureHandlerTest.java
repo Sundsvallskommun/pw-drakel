@@ -111,7 +111,7 @@ class FailureHandlerTest {
 		verify(processReportServiceMock).report(externalTaskMock, ProcessStateReport.retrying("RETRY", "message. Attempt 3 of 4, x-request-id request-id"));
 	}
 
-	/** A task that is gone was taken away by a cancellation, so there is no failure to log. */
+	/** A task that is gone was taken away by a cancellation, so there is no failure to log, only the instance's state. */
 	@Test
 	void leavesATaskThatIsGoneWithoutLoggingAnIncident() {
 		final var id = UUID.randomUUID().toString();
@@ -122,7 +122,8 @@ class FailureHandlerTest {
 		assertThatNoException().isThrownBy(() -> failureHandler.reportRetryableFailure(externalTaskServiceMock, externalTaskMock, "message"));
 
 		assertThat(logAppender.list).extracting(ILoggingEvent::getLevel).containsExactly(Level.INFO);
-		verifyNoInteractions(processReportServiceMock);
+		verify(processReportServiceMock).reportTaskGone(externalTaskMock);
+		verifyNoMoreInteractions(processReportServiceMock);
 	}
 
 	@Test

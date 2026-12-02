@@ -8,7 +8,6 @@ import se.sundsvall.drakel.Application;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.tuple;
-import static se.sundsvall.drakel.api.model.ErrandEvent.Decision.APPROVED;
 import static se.sundsvall.drakel.service.model.ProcessType.NEW_APPLICATION;
 
 @DirtiesContext
@@ -21,7 +20,7 @@ class NewApplicationIT extends AbstractOperatonAppTest {
 	void test001_newApplicationWithoutDeviation() {
 		final var processInstanceId = startProcess(ERRAND_ID, NEW_APPLICATION.getKey());
 
-		sendDecision(ERRAND_ID, processInstanceId, APPROVED);
+		sendDecision(ERRAND_ID, processInstanceId, "APPROVED");
 
 		awaitProcessCompleted(processInstanceId);
 

@@ -14,10 +14,11 @@ import static java.util.UUID.randomUUID;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.hamcrest.CoreMatchers.allOf;
 import static org.hamcrest.MatcherAssert.assertThat;
-import static se.sundsvall.drakel.api.model.ErrandEvent.Decision.APPROVED;
-import static se.sundsvall.drakel.api.model.ErrandEvent.EventType.UPDATE;
 
 class ErrandEventTest {
+
+	private static final String UPDATE = "UPDATE";
+	private static final String APPROVED = "APPROVED";
 
 	@BeforeAll
 	static void setup() {

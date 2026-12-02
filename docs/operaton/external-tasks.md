@@ -71,10 +71,14 @@ the wait state or RUNNING again after it completed the task, see
 
 When the engine answers that the task is gone, at completion or when it is told about a failure,
 because the process was cancelled or another worker took the task after the lock ran out, the service logs it and
-does nothing more.
+reports the instance's state as after a correlated message: COMPLETED when it has ended, the wait state when it waits,
+nothing when it runs on. A withdrawal that raced the step thus does not leave care-management on the step's RUNNING.
 
-When completing the task fails for any other reason, the service logs it at error level and does not tell the engine,
-since a reported failure would run the step again at once. The step runs again only once its lock has run out.
+When the engine refuses the completion (`BadRequestException`, or `EngineException` for an error inside the engine),
+the service logs it at error level and raises an incident at once, since waiting for the lock would only have the
+completion refused again. When completing fails because the connection was lost or for an unknown transport error,
+the service logs it at error level and does not tell the engine: the completion may have reached it, and a reported
+failure would run the step again at once. The step runs again only once its lock has run out.
 
 ## Code and configuration
 

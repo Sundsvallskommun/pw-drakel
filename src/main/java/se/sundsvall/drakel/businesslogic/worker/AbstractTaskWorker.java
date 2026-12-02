@@ -4,6 +4,8 @@ import java.time.YearMonth;
 import java.time.format.DateTimeParseException;
 import java.util.Map;
 import java.util.Optional;
+import org.camunda.bpm.client.exception.BadRequestException;
+import org.camunda.bpm.client.exception.EngineException;
 import org.camunda.bpm.client.exception.NotFoundException;
 import org.camunda.bpm.client.task.ExternalTask;
 import org.camunda.bpm.client.task.ExternalTaskHandler;
@@ -63,12 +65,16 @@ public abstract class AbstractTaskWorker implements ExternalTaskHandler {
 		try {
 			externalTaskService.complete(externalTask, variables);
 		} catch (final NotFoundException e) {
-			// Completed elsewhere means by another worker after the lock ran out.
 			logInfo(LOG_TASK_GONE, sanitizeForLogging(externalTask.getId()), sanitizeForLogging(externalTask.getProcessInstanceId()));
+			processReportService.reportTaskGone(externalTask);
+			return;
+		} catch (final BadRequestException | EngineException e) {
+			logException(externalTask, e);
+			failureHandler.raiseIncident(externalTaskService, externalTask, toIncidentText(e));
 			return;
 		} catch (final Exception e) {
-			// The step has run, so reporting a failure would run it again at once. The engine hands the task out again once its
-			// lock runs out.
+			// The step has run, but the engine may not have heard of it, so a reported failure could run it again at once. The
+			// engine hands the task out again once its lock runs out.
 			logException(externalTask, e);
 			return;
 		}

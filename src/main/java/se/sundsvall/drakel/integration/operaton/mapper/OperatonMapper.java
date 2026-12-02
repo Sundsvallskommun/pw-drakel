@@ -9,7 +9,6 @@ import java.util.LinkedHashMap;
 import java.util.Map;
 import se.sundsvall.dept44.requestid.RequestId;
 
-import static se.sundsvall.drakel.Constants.MESSAGE_ERRAND_WITHDRAWN;
 import static se.sundsvall.drakel.Constants.PROCESS_VARIABLE_ERRAND_ID;
 import static se.sundsvall.drakel.Constants.PROCESS_VARIABLE_MUNICIPALITY_ID;
 import static se.sundsvall.drakel.Constants.PROCESS_VARIABLE_NAMESPACE;
@@ -40,17 +39,15 @@ public final class OperatonMapper {
 			.variables(variables);
 	}
 
-	/**
-	 * resultEnabled, so the answer names the instance the message reached. The withdrawal reaches every process of the
-	 * errand.
-	 */
-	public static CorrelationMessageDto toCorrelationMessageDto(final String messageName, final String errandId, final Map<String, String> processVariables) {
+	public static CorrelationMessageDto toCorrelationMessageDto(final String messageName, final String errandId, final String processInstanceId,
+		final Map<String, String> processVariables) {
 		return new CorrelationMessageDto()
 			.messageName(messageName)
 			.businessKey(errandId)
+			.processInstanceId(processInstanceId)
 			.tenantId(TENANT_ID_DRAKEL)
 			.processVariables(toStringVariables(processVariables))
-			.all(MESSAGE_ERRAND_WITHDRAWN.equals(messageName))
+			.all(false)
 			.resultEnabled(true);
 	}
 

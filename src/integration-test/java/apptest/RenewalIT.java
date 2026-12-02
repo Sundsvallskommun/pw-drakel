@@ -8,7 +8,6 @@ import se.sundsvall.drakel.Application;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.tuple;
-import static se.sundsvall.drakel.api.model.ErrandEvent.Decision.APPROVED;
 import static se.sundsvall.drakel.service.model.ProcessType.RENEWAL;
 
 @DirtiesContext
@@ -21,7 +20,7 @@ class RenewalIT extends AbstractOperatonAppTest {
 	void test001_renewalWithoutDeviation() {
 		final var processInstanceId = startProcess(ERRAND_ID, RENEWAL.getKey());
 
-		sendDecision(ERRAND_ID, processInstanceId, APPROVED);
+		sendDecision(ERRAND_ID, processInstanceId, "APPROVED");
 
 		awaitProcessCompleted(processInstanceId);
 

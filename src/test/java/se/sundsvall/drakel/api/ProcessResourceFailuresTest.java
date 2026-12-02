@@ -20,7 +20,6 @@ import static org.assertj.core.groups.Tuple.tuple;
 import static org.mockito.Mockito.verifyNoInteractions;
 import static org.springframework.boot.test.context.SpringBootTest.WebEnvironment.RANDOM_PORT;
 import static org.springframework.http.HttpStatus.BAD_REQUEST;
-import static se.sundsvall.drakel.api.model.ErrandEvent.EventType.UPDATE;
 
 @AutoConfigureWebTestClient
 @SpringBootTest(classes = Application.class, webEnvironment = RANDOM_PORT)
@@ -36,7 +35,7 @@ class ProcessResourceFailuresTest {
 	private static ErrandEvent createValidEvent() {
 		final var errandEvent = new ErrandEvent();
 		errandEvent.setEventId(randomUUID().toString());
-		errandEvent.setEventType(UPDATE);
+		errandEvent.setEventType("UPDATE");
 		errandEvent.setErrandId(randomUUID().toString());
 		errandEvent.setStartAllowed(false);
 		return errandEvent;
@@ -106,6 +105,43 @@ class ProcessResourceFailuresTest {
 		assertThat(response.getViolations())
 			.extracting(Violation::field)
 			.containsExactly("eventType");
+		verifyNoInteractions(processServiceMock);
+	}
+
+	@Test
+	void eventTypeIsUnknown() {
+
+		// Arrange
+		final var errandEvent = createValidEvent();
+		errandEvent.setEventType("RENAME");
+
+		// Act
+		final var response = postExpectingBadRequest("/2281/FINANCIAL_ASSISTANCE/process/errand-events", errandEvent);
+
+		// Assert
+		assertThat(response).isNotNull();
+		assertThat(response.getViolations())
+			.extracting(Violation::field, Violation::message)
+			.containsExactly(tuple("eventType", "must be one of: [CREATE, UPDATE, DELETE]"));
+		verifyNoInteractions(processServiceMock);
+	}
+
+	@Test
+	void decisionIsUnknown() {
+
+		// Arrange
+		final var errandEvent = createValidEvent()
+			.withEventSubType("DECISION")
+			.withDecision("MAYBE");
+
+		// Act
+		final var response = postExpectingBadRequest("/2281/FINANCIAL_ASSISTANCE/process/errand-events", errandEvent);
+
+		// Assert
+		assertThat(response).isNotNull();
+		assertThat(response.getViolations())
+			.extracting(Violation::field, Violation::message)
+			.containsExactly(tuple("decision", "must be one of: [APPROVED, REJECTED]"));
 		verifyNoInteractions(processServiceMock);
 	}
 

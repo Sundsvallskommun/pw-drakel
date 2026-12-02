@@ -4,6 +4,15 @@ Every change to the service, newest date first. One short line per change.
 
 ## 2026-12-02
 
+- Refuse an errand event with an unknown event type or decision with a 400 that names the allowed values.
+- Refuse an errand event whose process key matches no process with 422 on every event but a delete, not only on a start.
+- Correlate an errand event's message to each running instance of the errand and report each one it reached.
+- Give a step stuck on an incident its new attempt before correlating the decision, which then answers 409.
+- Answer 502 when the process to start is not deployed in tenant DRAKEL.
+- Delete the extra instance when two deliveries of a start both started one.
+- Report nothing after a start that runs on to a step; the step reports RUNNING itself.
+- Report the instance's state when a worker finds its task gone.
+- Raise an incident when the engine refuses to complete a task.
 - Create the actualisation in Lifecare through api-service-lifecare-integrator instead of api-service-caremanagement.
 - Read the payment status from Lifecare through api-service-lifecare-integrator instead of api-service-caremanagement.
 - Add the api-service-lifecare-integrator client, sending the errand id on every call.

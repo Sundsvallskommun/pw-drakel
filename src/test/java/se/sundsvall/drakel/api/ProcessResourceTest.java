@@ -18,7 +18,6 @@ import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.verifyNoMoreInteractions;
 import static org.springframework.boot.test.context.SpringBootTest.WebEnvironment.RANDOM_PORT;
 import static org.springframework.http.MediaType.APPLICATION_JSON;
-import static se.sundsvall.drakel.api.model.ErrandEvent.EventType.UPDATE;
 
 @AutoConfigureWebTestClient
 @SpringBootTest(classes = Application.class, webEnvironment = RANDOM_PORT)
@@ -40,7 +39,7 @@ class ProcessResourceTest {
 		final var errandId = randomUUID().toString();
 		final var errandEvent = new ErrandEvent();
 		errandEvent.setEventId(randomUUID().toString());
-		errandEvent.setEventType(UPDATE);
+		errandEvent.setEventType("UPDATE");
 		errandEvent.setEventSubType("ERRAND");
 		errandEvent.setErrandId(errandId);
 		errandEvent.setProcessKey("rakel-ekonomiskt-bistand");
