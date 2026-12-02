@@ -30,10 +30,11 @@ An event is refused:
 
 |                                                 Cause                                                 |          Status           |
 |-------------------------------------------------------------------------------------------------------|---------------------------|
+| `eventId` blank; `errandId`, `applicant` or `coApplicant` not a UUID; `applicationMonth` not `yyyy-MM`  | 400                       |
 | `eventType` is none of `CREATE`, `UPDATE`, `DELETE`                                                   | 400                       |
 | `decision` is set and is none of `APPROVED`, `REJECTED`                                               | 400                       |
 | `processKey` is none of the three processes, on any event but `DELETE`                                | 422, do not deliver again |
-| `applicant` or `applicationMonth` missing; for `rakel-ekonomiskt-bistand` also `fromDate` or `toDate` | 400                       |
+| On a start, `applicant` or `applicationMonth` missing; for `rakel-ekonomiskt-bistand` also `fromDate` or `toDate` | 400 |
 | `DECISION` without `decision`                                                                         | 400                       |
 
 An unknown `eventSubType` is no refusal; it answers 202, see the table above. `DELETE` ignores `processKey`.

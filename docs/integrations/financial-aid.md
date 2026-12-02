@@ -44,15 +44,17 @@ A run of `PrepareIncomeBasisTask`:
 2. Reads the household's personal numbers from care-management. An applicant without one raises an incident at once:
    the fault is on the errand, so no retry fixes it, and it is not reported as a read failure. An answer without
    content is retried.
-3. Reads SSBTEK for the applicant, the co-applicant and every child care-management names with a personal number,
-   over `fromDate` to `toDate`. The co-applicant is the one the process names in `coApplicant`:
+3. Reads SSBTEK for the applicant, the co-applicant and every child care-management names with a party id and a
+   personal number, over `fromDate` to `toDate`. A child without a party id cannot be placed in the calculation and is
+   left out. The co-applicant is the one the process names in `coApplicant`:
    - `coApplicant` set and care-management has a personal number for the co-applicant: it is read.
    - `coApplicant` set and care-management has none: nothing is read for the co-applicant, and the unhandled item
      `Medsökandens inkomster kunde inte läsas: personnummer saknas` tells the caseworker.
    - `coApplicant` not set and care-management names a co-applicant anyway: nothing is read and a warning is logged.
      care-management's household answer has no party id for the co-applicant, so this service cannot fill in
      `coApplicant` itself, and the calculation has no column for incomes without one.
-4. Reports a read failure when an agency answered with an error, or when a read throws on the last attempt. An earlier
+4. Reports a read failure when a person's whole answer, or one of the agencies the income rules read (`fk`, `so`,
+   `csn`), carries an error ([todo/ssbtek.md](../todo/ssbtek.md)), or when a read throws on the last attempt. An earlier
    attempt that throws is retried. A read failure posts `ssbtekError: true` with blank classified incomes, not an
    empty list, since care-management reads an empty list as "no incomes this month" and would clear last run's rows.
 5. Otherwise classifies the incomes and the a-kassors' answers with the DMN decisions, and posts
@@ -78,5 +80,5 @@ as a read that throws in step 4: it is retried, and on the last attempt it becom
 The service logs a failed read by its description, see `FailureDescription`, never the exception itself: a client's
 message holds the URL it called, and the URL holds the personal number.
 
-TODO: the two decisions are published without a tenant today, so every evaluation in `DRAKEL` fails and the step
-raises an incident until they are published there, see [todo/deploy.md](../todo/deploy.md).
+TODO: the two decisions are published without a tenant today, so every evaluation in `DRAKEL` fails. A run with an
+income to classify raises an incident until they are published there, see [todo/deploy.md](../todo/deploy.md).

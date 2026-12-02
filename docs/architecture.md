@@ -24,7 +24,7 @@ processes in tenant `DRAKEL` ([adr/0004](adr/0004-processes-started-through-this
 processes and sends their messages itself, through api-service-operaton.
 
 The service reports each process's state back to care-management: after a start, when a step runs, completes or
-fails, and after a correlated message. A report that fails is dropped and never fails the step or the event, see
+fails, after a correlated message, and when a worker finds its task gone. A report that fails is dropped and never fails the step or the event, see
 [integrations/care-management.md](integrations/care-management.md#process-reports) and
 [adr/0007](adr/0007-report-process-state-to-care-management.md).
 
@@ -42,6 +42,7 @@ fails, and after a correlated message. A report that fails is dropped and never 
 | Workers       | `businesslogic/worker`           | `AbstractTaskWorker`, the base of every external task worker, one worker per topic, such as `UpdateErrandWorker`                           |
 | Service       | `service`                        | What a step or an event does, between the worker or endpoint and the integrations, such as `ErrandService` and `ProcessService`            |
 | Service       | `service`                        | `ProcessReportService`, the process state reports to care-management                                                                       |
+| Service       | `service/mapper`, `service/model` | `ActualisationMapper`, which assembles an actualisation from Lifecare's proposal, and the services' own records, such as `PaymentStatus` |
 | Rules         | `service/incomerules`            | Reading incomes out of SSBTEK and classifying them with the DMN decisions, for `IncomeBasisService`                                        |
 | Calendar      | `service/calendar`               | `WorkingDayCalendar`, the municipality's office days: no weekends, no helgdagar of lag (1989:253), no midsommar-, jul- or nyårsafton       |
 | Handlers      | `businesslogic/handler`          | `FailureHandler`, what the engine is told when a worker fails                                                                              |
@@ -55,6 +56,29 @@ fails, and after a correlated message. A report that fails is dropped and never 
 | Util          | `util`                           | `FailureDescription`, the text of a failure without other services' answers                                                                |
 
 The packages sit under `src/main/java/se/sundsvall/drakel/`.
+
+## Rules for every step
+
+- **A failing step is retried, then an incident.** A worker that throws is retried after `camunda.worker.retry.timeout`
+  and becomes an incident when its retries run out. One that throws `NonRetryableException` raises the incident at
+  once. What the engine and care-management are told is in
+  [operaton/external-tasks.md](operaton/external-tasks.md#when-a-worker-fails).
+- **A client error raises an incident at once.** A 4xx from care-management or lifecare-integrator gets the same
+  answer on every retry. A server error, a timeout, or an answer without the body the call needs (a 502 of our own) is
+  retried. Three kinds of call differ: the care-management calls that expect a 404 or 409
+  ([integrations/care-management.md](integrations/care-management.md#draft-contract)), the payment link whose 409 is
+  retried, and financial-aid, where a 401 or 403 is an incident and any other 4xx counts as a failed SSBTEK read
+  ([integrations/financial-aid.md](integrations/financial-aid.md#behaviour-worth-knowing)).
+- **A wrong process variable raises an incident at once.** A required variable that is missing, blank or not a string,
+  an optional one that is not a string, and a month that is not `yyyy-MM` are wrong on every retry.
+- **No personal number is a process variable.** The engine keeps every variable in its history. `PrepareIncomeBasisTask`
+  reads the household's personal numbers from care-management on each run and sends them on only in calls.
+- **No log line carries a personal number.** A failed step and a failed SSBTEK read are logged with the text
+  `FailureDescription` builds, never with the exception: a client's message holds the URL it called, and a
+  financial-aid URL holds the personal number. `FailureDescription` keeps this service's own messages, which carry ids
+  only, and keeps only the status of another service's answer. The archive and caseworker lookups of the actualisation
+  log the exception's class name. The few logs that keep the exception (a dropped report, a failed retry of stuck
+  tasks, a model that could not be read) come from calls to care-management and the engine whose URLs carry ids only.
 
 ## DMN decisions
 

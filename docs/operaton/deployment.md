@@ -45,12 +45,13 @@ entry leaves the pattern out. Our entry therefore sets `dmnResourcePattern` and 
 `classpath*:processmodels/*.dmn` and `*.form`, and `processmodels/` must hold no such file. A `.dmn` put there is
 deployed at the next start.
 
-This service evaluates its two decisions by key in tenant `DRAKEL`, in their latest version there. A decision it
-cannot find in `DRAKEL` raises an incident on the step. careM evaluates the others by key without naming a tenant,
-in their latest version. So:
+This service evaluates its two decisions by key in tenant `DRAKEL`, in their latest version there. What the step does
+when one is missing there is under each decision in [dmn/](../dmn/). careM evaluates the others by key without naming
+a tenant, in their latest version. So:
 
 - `Decision_inkomstRalista` and `Decision_ssbtekSvarKvalitet` must be published under `DRAKEL`. Until they are,
-  every run of `PrepareIncomeBasisTask` ends in an incident, see [todo/deploy.md](../todo/deploy.md).
+  every run of `PrepareIncomeBasisTask` that has an income to classify ends in an incident, and every a-kassa answer
+  counts as unverifiable, see [todo/deploy.md](../todo/deploy.md).
 - A key must exist in one tenant only, or careM's evaluation without a tenant fails.
 - Removing a decision from a file and publishing again does not remove it from the engine. The older deployment keeps
   it as the latest version of that key.
@@ -71,7 +72,8 @@ How it authenticates is in [authentication.md](authentication.md).
   without a JSON data format. FEEL turns the double back into a decimal through its shortest text form, so an amount
   with up to about 15 significant digits, every amount in kronor and öre, reaches the table exactly: `855.10` compares
   as `855.1`. An amount with more precision would not. `DecisionEvaluationIT` checks this against the engine. The
-  engine's 404 for a key the tenant lacks reaches it as no answer, and raises an incident.
+  engine's 404 for a key the tenant lacks reaches it as no answer, and it throws a `NonRetryableException`. A 400
+  does the same; any other refusal is thrown to be retried.
 
 - `OperatonConfiguration` keeps a 400 from the engine as a 400, so a message no step waits for can be answered as a
   conflict, see [process-instances.md](process-instances.md#when-the-engine-refuses).

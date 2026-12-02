@@ -55,10 +55,13 @@ The workers are under `src/main/java/se/sundsvall/drakel/businesslogic/worker/`.
 
 ## Messages and variables
 
-|          Message          |               Caught at                |                      Correlation                       |      Brings       |
-|---------------------------|----------------------------------------|--------------------------------------------------------|-------------------|
-| `PaymentDecisionReceived` | `handlaggare_decision`, in `wait_loop` | business key, from care-management's `DECISION` event  | `paymentDecision` |
-| `ErrandWithdrawn`         | `start_aterkallad`, event subprocess   | business key, from care-management's `WITHDRAWN` event | nothing           |
+|          Message          |               Caught at                |                                Correlation                                 |      Brings       |
+|---------------------------|----------------------------------------|----------------------------------------------------------------------------|-------------------|
+| `PaymentDecisionReceived` | `handlaggare_decision`, in `wait_loop` | each running instance of the errand, from care-management's `DECISION` event  | `paymentDecision` |
+| `ErrandWithdrawn`         | `start_aterkallad`, event subprocess   | each running instance of the errand, from care-management's `WITHDRAWN` event | nothing           |
+
+The errand's instances are found by business key; the message goes to each by its instance id, see
+[operaton/process-instances.md](../operaton/process-instances.md#errand-events).
 
 Every step passes `municipalityId`, `namespace` and the business key as `errandId`, except `check_payment_status`,
 whose worker takes the business key. Variables written during the run:
@@ -73,6 +76,7 @@ whose worker takes the business key. Variables written during the run:
 ## When a step fails
 
 No step can be skipped: the model catches no error. A failing worker is retried and then raises an incident, which
-stops the instance at that step, see [operaton/external-tasks.md](../operaton/external-tasks.md#when-a-worker-fails).
+stops the instance at that step, see [operaton/external-tasks.md](../operaton/external-tasks.md#when-a-worker-fails)
+and the rules in [architecture.md](../architecture.md#rules-for-every-step).
 An SSBTEK read that fails on the last attempt does not raise one: `PrepareIncomeBasisTask` reports it as
 `ssbtekError`, and `daily_retry` tries again after 30 minutes.

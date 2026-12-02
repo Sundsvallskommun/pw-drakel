@@ -3,10 +3,11 @@
 pw-drakel runs the external task workers behind the processes for financial assistance (ekonomiskt bistånd) errands
 in the process engine Operaton. It is the counterpart of pw-alkt, which does the same for alcohol and tobacco permits.
 
-The service has no REST endpoints of its own. At startup it deploys the BPMN models under `processmodels/` to Operaton
-under tenant `DRAKEL`, see [docs/operaton/deployment.md](docs/operaton/deployment.md). It polls Operaton's
+Its one endpoint takes errand events from api-service-caremanagement and starts, steers and ends the processes, see
+[docs/architecture.md](docs/architecture.md#endpoints). At startup it deploys the BPMN models under `processmodels/`
+to Operaton under tenant `DRAKEL`, see [docs/operaton/deployment.md](docs/operaton/deployment.md). It polls Operaton's
 `/engine-rest` for external tasks, runs the worker that subscribes to the task's topic, and completes the task or
-reports the failure. How tasks are fetched and locked, and how workers retry, raise incidents and skip steps, is in
+reports the failure. How tasks are fetched and locked, and how workers retry and raise incidents, is in
 [docs/operaton/external-tasks.md](docs/operaton/external-tasks.md).
 
 ## Run it locally
