@@ -1,15 +1,16 @@
 package se.sundsvall.drakel.businesslogic.worker;
 
-import generated.se.sundsvall.caremanagement.PaymentStatusResponse;
+import java.time.YearMonth;
+import java.time.format.DateTimeParseException;
 import java.util.Map;
 import org.camunda.bpm.client.spring.annotation.ExternalTaskSubscription;
 import org.camunda.bpm.client.task.ExternalTask;
 import org.springframework.stereotype.Component;
 import se.sundsvall.drakel.businesslogic.handler.FailureHandler;
-import se.sundsvall.drakel.service.FinancialAssistanceService;
+import se.sundsvall.drakel.exception.NonRetryableException;
+import se.sundsvall.drakel.service.PaymentStatusService;
 import se.sundsvall.drakel.service.ProcessReportService;
 
-import static java.lang.Boolean.TRUE;
 import static se.sundsvall.dept44.util.LogUtils.sanitizeForLogging;
 import static se.sundsvall.drakel.Constants.PROCESS_VARIABLE_APPLICANT;
 import static se.sundsvall.drakel.Constants.PROCESS_VARIABLE_APPLICATION_MONTH;
@@ -24,34 +25,38 @@ public class CheckPaymentStatusWorker extends AbstractTaskWorker {
 	static final String PROCESS_VARIABLE_PAYMENT_STATUS_DETAIL = "paymentStatusDetail";
 	static final String PROCESS_VARIABLE_PAYMENT_OVERDUE = "paymentOverdue";
 
-	private final FinancialAssistanceService financialAssistanceService;
+	private final PaymentStatusService paymentStatusService;
 
-	CheckPaymentStatusWorker(final ProcessReportService processReportService, final FailureHandler failureHandler, final FinancialAssistanceService financialAssistanceService) {
+	CheckPaymentStatusWorker(final ProcessReportService processReportService, final FailureHandler failureHandler, final PaymentStatusService paymentStatusService) {
 		super(processReportService, failureHandler);
-		this.financialAssistanceService = financialAssistanceService;
+		this.paymentStatusService = paymentStatusService;
 	}
 
 	@Override
 	protected Map<String, Object> executeBusinessLogic(final ExternalTask externalTask) {
 		final var errandId = getErrandIdOrBusinessKey(externalTask);
-		final var paymentStatus = financialAssistanceService.checkPaymentStatus(
+		final var paymentStatus = paymentStatusService.checkPaymentStatus(
 			getRequiredVariable(externalTask, PROCESS_VARIABLE_MUNICIPALITY_ID),
 			getRequiredVariable(externalTask, PROCESS_VARIABLE_NAMESPACE),
 			errandId,
 			getRequiredVariable(externalTask, PROCESS_VARIABLE_APPLICANT),
-			getRequiredVariable(externalTask, PROCESS_VARIABLE_APPLICATION_MONTH));
+			toApplicationMonth(getRequiredVariable(externalTask, PROCESS_VARIABLE_APPLICATION_MONTH)));
 
-		// What care-management leaves out counts as not paid, not overdue, nothing to add.
-		final var effectuated = paymentStatus.map(PaymentStatusResponse::getEffectuated).map(TRUE::equals).orElse(false);
-		final var detail = paymentStatus.map(PaymentStatusResponse::getDetail).orElse("");
-		final var overdue = paymentStatus.map(PaymentStatusResponse::getOverdue).map(TRUE::equals).orElse(false);
-
-		// The detail is one of care-management's own status texts, with counts and months only.
-		logInfo("Payment status of errand {} read (effectuated: {}, overdue: {}, detail: {})", sanitizeForLogging(errandId), effectuated, overdue, sanitizeForLogging(detail));
+		// The detail is one of the service's own status texts, with counts and months only.
+		logInfo("Payment status of errand {} read (effectuated: {}, overdue: {}, detail: {})", sanitizeForLogging(errandId), paymentStatus.effectuated(), paymentStatus.overdue(),
+			paymentStatus.detail());
 
 		return Map.of(
-			PROCESS_VARIABLE_PAYMENT_EFFECTUATED, effectuated,
-			PROCESS_VARIABLE_PAYMENT_STATUS_DETAIL, detail,
-			PROCESS_VARIABLE_PAYMENT_OVERDUE, overdue);
+			PROCESS_VARIABLE_PAYMENT_EFFECTUATED, paymentStatus.effectuated(),
+			PROCESS_VARIABLE_PAYMENT_STATUS_DETAIL, paymentStatus.detail(),
+			PROCESS_VARIABLE_PAYMENT_OVERDUE, paymentStatus.overdue());
+	}
+
+	private static YearMonth toApplicationMonth(final String applicationMonth) {
+		try {
+			return YearMonth.parse(applicationMonth);
+		} catch (final DateTimeParseException e) {
+			throw new NonRetryableException("Process variable '%s' is not a month (yyyy-MM)".formatted(PROCESS_VARIABLE_APPLICATION_MONTH), e);
+		}
 	}
 }

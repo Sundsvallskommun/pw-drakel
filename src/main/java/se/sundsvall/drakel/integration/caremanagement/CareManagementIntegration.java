@@ -11,8 +11,6 @@ import generated.se.sundsvall.caremanagement.FinancialAssistanceView;
 import generated.se.sundsvall.caremanagement.HouseholdIdentifiers;
 import generated.se.sundsvall.caremanagement.Notification;
 import generated.se.sundsvall.caremanagement.PatchErrand;
-import generated.se.sundsvall.caremanagement.PaymentStatusRequest;
-import generated.se.sundsvall.caremanagement.PaymentStatusResponse;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Optional;
@@ -89,15 +87,6 @@ public class CareManagementIntegration {
 			careManagementClient.prepareCalculation(municipalityId, namespace, calculationRequest);
 		} catch (final ClientProblem e) {
 			throw new NonRetryableException("Care management refused the calculation of errand '%s': %s".formatted(calculationRequest.getErrandId(), toIncidentText(e)), e);
-		}
-	}
-
-	/** Empty when care-management answers without a body. */
-	public Optional<PaymentStatusResponse> checkPaymentStatus(final String municipalityId, final String namespace, final PaymentStatusRequest paymentStatusRequest) {
-		try {
-			return Optional.ofNullable(careManagementClient.checkPaymentStatus(municipalityId, namespace, paymentStatusRequest).getBody());
-		} catch (final ClientProblem e) {
-			throw new NonRetryableException("Care management refused the payment status of errand '%s': %s".formatted(paymentStatusRequest.getErrandId(), toIncidentText(e)), e);
 		}
 	}
 

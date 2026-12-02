@@ -5,7 +5,12 @@ the Lifecare work the process owns ([adr/0009](../adr/0009-process-steps-call-li
 
 ## Used by
 
-No worker calls it yet.
+|           Worker           |          Topic           |                     What it does                      |                            Writes                             |
+|----------------------------|--------------------------|-------------------------------------------------------|---------------------------------------------------------------|
+| `CheckPaymentStatusWorker` | `CheckPaymentStatusTask` | Reads whether the errand's Lifecare payments are paid | `paymentEffectuated`, `paymentStatusDetail`, `paymentOverdue` |
+
+The worker goes through `PaymentStatusService`, which goes through `LifecareIntegratorIntegration` and
+`CareManagementIntegration`.
 
 ## Calls
 
@@ -45,4 +50,35 @@ errand. The integrator reads neither header yet, see [todo/lifecare-integrator.m
   server error or a timeout.
 - The read timeout is 90 seconds: an attachment upload onto an actualisation has taken about 40.
 - A client error does not count against the `lifecare-integrator` circuit breaker.
+- The person is always the process's `applicant` party id. Lifecare's keys (service, payment and actualisation ids)
+  come from care-management's errand or from what the step found for that errand, never from a process variable.
+
+### Payment status
+
+`PaymentStatusService` reproduces what care-management's `payment-status` did:
+
+1. Read the errand from care-management: its `lifecarePaymentIds` and `lifecareServiceId`.
+2. The deadline is three working days (`WorkingDayCalendar`) after the earliest `PAYMENT` decision's `decisionDate`,
+   else the Swedish day it was recorded, else today. `paymentOverdue` is true from the day after, while unpaid.
+3. Read the applicant's payments from the first day of the month before the application month to the later of the
+   month's last day and a month past today.
+4. With linked payment ids: paid when Lifecare gives each a pay date.
+5. Without: the errand's service id, or else the applicant's open financial assistance service from the actualisation
+   proposal (the first service of a type that `lifecare.actualisation.type` accepts), which is then set on the errand.
+   A lookup that fails counts as no service, and the next run tries again. Then the payments on that service whose
+   concerned month holds `yyyy-MM`. When they are all paid they are linked to the errand; those another errand holds
+   are left out, and the errand is paid when any remain. A payment the caseworker linked meanwhile must be paid too.
+
+`paymentStatusDetail` is one of the texts in `PaymentStatusService`, with counts and months only, and empty once paid:
+
+|                  Case                   |                                     Detail                                      |
+|-----------------------------------------|---------------------------------------------------------------------------------|
+| No service                              | `Ärendets insats i Lifecare är okänd – utbetalningen kan inte kontrolleras`     |
+| No payment on the service for the month | `Ingen utbetalning för <yyyy-MM> hittas på ärendets insats i Lifecare ännu`     |
+| Some on the service unpaid              | `<n> av <m> utbetalningar på ärendets insats är inte utbetalda i Lifecare ännu` |
+| Some linked unpaid                      | `<n> av <m> kopplade utbetalningar är inte utbetalda i Lifecare ännu`           |
+
+care-management left out the payments another errand holds before it counted the unpaid ones. This service learns
+which they are only when it links them, so an unpaid payment of another errand on the same service holds the errand
+at not paid until that payment is paid too.
 

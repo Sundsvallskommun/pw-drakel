@@ -12,8 +12,6 @@ import generated.se.sundsvall.caremanagement.FinancialAssistanceView;
 import generated.se.sundsvall.caremanagement.HouseholdIdentifiers;
 import generated.se.sundsvall.caremanagement.Notification;
 import generated.se.sundsvall.caremanagement.PatchErrand;
-import generated.se.sundsvall.caremanagement.PaymentStatusRequest;
-import generated.se.sundsvall.caremanagement.PaymentStatusResponse;
 import io.github.resilience4j.circuitbreaker.annotation.CircuitBreaker;
 import java.util.List;
 import org.springframework.cloud.openfeign.FeignClient;
@@ -75,12 +73,6 @@ public interface CareManagementClient {
 		@PathVariable String municipalityId,
 		@PathVariable String namespace,
 		@RequestBody CalculationRequest calculationRequest);
-
-	@PostMapping(path = "/{municipalityId}/{namespace}/errands/financial-assistance/payment-status", consumes = APPLICATION_JSON_VALUE, produces = APPLICATION_JSON_VALUE)
-	ResponseEntity<PaymentStatusResponse> checkPaymentStatus(
-		@PathVariable String municipalityId,
-		@PathVariable String namespace,
-		@RequestBody PaymentStatusRequest paymentStatusRequest);
 
 	@GetMapping(path = "/{municipalityId}/{namespace}/errands/financial-assistance/{errandId}", produces = APPLICATION_JSON_VALUE)
 	ResponseEntity<FinancialAssistanceView> getFinancialAssistance(

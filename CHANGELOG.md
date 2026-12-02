@@ -4,6 +4,7 @@ Every change to the service, newest date first. One short line per change.
 
 ## 2026-12-02
 
+- Read the payment status from Lifecare through api-service-lifecare-integrator instead of api-service-caremanagement.
 - Add the api-service-lifecare-integrator client, sending the errand id on every call.
 
 ## 2026-12-01

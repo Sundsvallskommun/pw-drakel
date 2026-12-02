@@ -1,0 +1,65 @@
+package se.sundsvall.drakel.service.mapper;
+
+import generated.se.sundsvall.lifecareintegrator.ActualisationProposal;
+import generated.se.sundsvall.lifecareintegrator.ActualisationType;
+import generated.se.sundsvall.lifecareintegrator.Lookup;
+import generated.se.sundsvall.lifecareintegrator.ProposalCase;
+import java.util.ArrayList;
+import java.util.List;
+import org.junit.jupiter.api.Test;
+
+import static org.assertj.core.api.Assertions.assertThat;
+import static se.sundsvall.drakel.service.mapper.ActualisationMapper.toFinancialAssistanceServiceId;
+
+class ActualisationMapperTest {
+
+	private static final String TYPE = "Ek Återansökan Digital Ekonomiskt bistånd";
+
+	@Test
+	void toFinancialAssistanceServiceIdIsTheServiceOfATypeTheNamedTypeAccepts() {
+		final var proposal = new ActualisationProposal()
+			.actualisationTypes(List.of(
+				new ActualisationType().id(1).name("Annan").serviceTypes(List.of(new Lookup().id(99))),
+				new ActualisationType().id(2).name("  ek återansökan digital ekonomiskt bistånd ").serviceTypes(List.of(new Lookup().id(27), new Lookup()))))
+			.services(List.of(new ProposalCase().id(1234).type(99), new ProposalCase().type(27), new ProposalCase().id(7700).type(27)));
+
+		assertThat(toFinancialAssistanceServiceId(proposal, TYPE)).contains(7700);
+	}
+
+	@Test
+	void toFinancialAssistanceServiceIdFallsBackOnTheFirstOfferedType() {
+		final var proposal = new ActualisationProposal()
+			.actualisationTypes(List.of(new ActualisationType().name("No id"), new ActualisationType().id(1).name("Annan").serviceTypes(List.of(new Lookup().id(27)))))
+			.services(List.of(new ProposalCase().id(7700).type(27)));
+
+		assertThat(toFinancialAssistanceServiceId(proposal, TYPE)).contains(7700);
+	}
+
+	@Test
+	void toFinancialAssistanceServiceIdIsEmptyWhenTheTypeAcceptsNoService() {
+		final var proposal = new ActualisationProposal()
+			.actualisationTypes(List.of(new ActualisationType().id(1).name(TYPE).serviceTypes(null)))
+			.services(List.of(new ProposalCase().id(7700).type(27)));
+
+		assertThat(toFinancialAssistanceServiceId(proposal, TYPE)).isEmpty();
+	}
+
+	@Test
+	void toFinancialAssistanceServiceIdIsEmptyWithoutTypesOrServices() {
+		assertThat(toFinancialAssistanceServiceId(new ActualisationProposal().actualisationTypes(null), TYPE)).isEmpty();
+		assertThat(toFinancialAssistanceServiceId(new ActualisationProposal()
+			.actualisationTypes(List.of(new ActualisationType().id(1).name(TYPE).serviceTypes(List.of(new Lookup().id(27)))))
+			.services(null), TYPE)).isEmpty();
+	}
+
+	@Test
+	void findActualisationTypeNotesAMissOnlyWhenSomethingWasOffered() {
+		final var misses = new ArrayList<String>();
+
+		ActualisationMapper.findActualisationType(new ActualisationProposal(), TYPE, misses);
+		assertThat(misses).isEmpty();
+
+		ActualisationMapper.findActualisationType(new ActualisationProposal().actualisationTypes(List.of(new ActualisationType().id(1).name("Annan"))), TYPE, misses);
+		assertThat(misses).containsExactly("type=" + TYPE);
+	}
+}

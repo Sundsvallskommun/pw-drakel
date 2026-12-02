@@ -45,12 +45,13 @@ ends the instance. care-management sets status `WITHDRAWN` itself; the process w
 | `UpdateErrandTask`             | `UpdateErrandWorker`             | care-management                                | the six status steps     |
 | `CreateActualisationTask`      | `CreateActualisationWorker`      | care-management                                | `create_actualisation`   |
 | `PrepareIncomeBasisTask`       | `PrepareIncomeBasisWorker`       | care-management, financial-aid, Operaton (DMN) | `bered_inkomstunderlag`  |
-| `CheckPaymentStatusTask`       | `CheckPaymentStatusWorker`       | care-management                                | `check_payment_status`   |
+| `CheckPaymentStatusTask`       | `CheckPaymentStatusWorker`       | care-management, lifecare-integrator           | `check_payment_status`   |
 | `CreateErrandNotificationTask` | `CreateErrandNotificationWorker` | care-management                                | `notify_payment_overdue` |
 
 The workers are under `src/main/java/se/sundsvall/drakel/businesslogic/worker/`. What each sends and reads is in
-[integrations/care-management.md](../integrations/care-management.md) and
-[integrations/financial-aid.md](../integrations/financial-aid.md).
+[integrations/care-management.md](../integrations/care-management.md),
+[integrations/financial-aid.md](../integrations/financial-aid.md) and
+[integrations/lifecare-integrator.md](../integrations/lifecare-integrator.md).
 
 ## Messages and variables
 

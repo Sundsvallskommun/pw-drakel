@@ -11,8 +11,6 @@ import generated.se.sundsvall.caremanagement.FinancialAssistanceView;
 import generated.se.sundsvall.caremanagement.HouseholdIdentifiers;
 import generated.se.sundsvall.caremanagement.Notification;
 import generated.se.sundsvall.caremanagement.PatchErrand;
-import generated.se.sundsvall.caremanagement.PaymentStatusRequest;
-import generated.se.sundsvall.caremanagement.PaymentStatusResponse;
 import java.util.List;
 import java.util.UUID;
 import org.junit.jupiter.api.Test;
@@ -159,34 +157,6 @@ class CareManagementIntegrationTest {
 		assertThatThrownBy(() -> careManagementIntegration.createActualisation(MUNICIPALITY_ID, NAMESPACE, request))
 			.isInstanceOf(NonRetryableException.class)
 			.hasMessageStartingWith("Care management refused the actualisation for errand '%s'".formatted(ERRAND_ID))
-			.hasMessageNotContaining("199001012385");
-	}
-
-	@Test
-	void checkPaymentStatusAnswersTheStatus() {
-		final var request = new PaymentStatusRequest().errandId(ERRAND_ID);
-		final var status = new PaymentStatusResponse().effectuated(true);
-		when(careManagementClientMock.checkPaymentStatus(MUNICIPALITY_ID, NAMESPACE, request)).thenReturn(ResponseEntity.ok(status));
-
-		assertThat(careManagementIntegration.checkPaymentStatus(MUNICIPALITY_ID, NAMESPACE, request)).contains(status);
-	}
-
-	@Test
-	void checkPaymentStatusAnswersNothingWithoutABody() {
-		final var request = new PaymentStatusRequest().errandId(ERRAND_ID);
-		when(careManagementClientMock.checkPaymentStatus(MUNICIPALITY_ID, NAMESPACE, request)).thenReturn(ResponseEntity.ok().build());
-
-		assertThat(careManagementIntegration.checkPaymentStatus(MUNICIPALITY_ID, NAMESPACE, request)).isEmpty();
-	}
-
-	@Test
-	void checkPaymentStatusRaisesAnIncidentWhenCareManagementRefusesIt() {
-		final var request = new PaymentStatusRequest().errandId(ERRAND_ID);
-		when(careManagementClientMock.checkPaymentStatus(MUNICIPALITY_ID, NAMESPACE, request)).thenThrow(REFUSAL_NAMING_A_PERSON);
-
-		assertThatThrownBy(() -> careManagementIntegration.checkPaymentStatus(MUNICIPALITY_ID, NAMESPACE, request))
-			.isInstanceOf(NonRetryableException.class)
-			.hasMessageStartingWith("Care management refused the payment status of errand '%s'".formatted(ERRAND_ID))
 			.hasMessageNotContaining("199001012385");
 	}
 

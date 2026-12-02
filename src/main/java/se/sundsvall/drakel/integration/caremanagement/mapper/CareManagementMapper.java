@@ -7,7 +7,6 @@ import generated.se.sundsvall.caremanagement.EconomicDecisionPeriod;
 import generated.se.sundsvall.caremanagement.ErrandProcessReport;
 import generated.se.sundsvall.caremanagement.Notification;
 import generated.se.sundsvall.caremanagement.PatchErrand;
-import generated.se.sundsvall.caremanagement.PaymentStatusRequest;
 import java.time.YearMonth;
 import java.util.Map;
 import java.util.Optional;
@@ -50,13 +49,6 @@ public final class CareManagementMapper {
 
 	public static ActualisationRequest toActualisationRequest(final String errandId, final String applicant, final String applicationMonth) {
 		return new ActualisationRequest()
-			.errandId(errandId)
-			.applicant(applicant)
-			.applicationMonth(applicationMonth);
-	}
-
-	public static PaymentStatusRequest toPaymentStatusRequest(final String errandId, final String applicant, final String applicationMonth) {
-		return new PaymentStatusRequest()
 			.errandId(errandId)
 			.applicant(applicant)
 			.applicationMonth(applicationMonth);

@@ -7,7 +7,6 @@ import generated.se.sundsvall.caremanagement.EconomicDecisionPeriod;
 import generated.se.sundsvall.caremanagement.ErrandProcessReport;
 import generated.se.sundsvall.caremanagement.Notification;
 import generated.se.sundsvall.caremanagement.PatchErrand;
-import generated.se.sundsvall.caremanagement.PaymentStatusRequest;
 import generated.se.sundsvall.caremanagement.ProcessError;
 import java.time.LocalDate;
 import java.time.YearMonth;
@@ -77,12 +76,6 @@ class CareManagementMapperTest {
 	void toActualisationRequestNamesTheErrandSoCareManagementCreatesNoSecond() {
 		assertThat(CareManagementMapper.toActualisationRequest("errand-id", "party-id", "2026-11"))
 			.isEqualTo(new ActualisationRequest().errandId("errand-id").applicant("party-id").applicationMonth("2026-11"));
-	}
-
-	@Test
-	void toPaymentStatusRequestNamesErrandApplicantAndMonth() {
-		assertThat(CareManagementMapper.toPaymentStatusRequest("errand-id", "party-id", "2026-11"))
-			.isEqualTo(new PaymentStatusRequest().errandId("errand-id").applicant("party-id").applicationMonth("2026-11"));
 	}
 
 	@Test
