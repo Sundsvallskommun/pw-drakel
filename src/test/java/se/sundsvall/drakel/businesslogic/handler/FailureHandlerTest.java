@@ -23,6 +23,7 @@ import se.sundsvall.dept44.exception.ClientProblem;
 import se.sundsvall.dept44.requestid.RequestId;
 import se.sundsvall.drakel.Application;
 import se.sundsvall.drakel.integration.messaging.MessagingIntegration;
+import se.sundsvall.drakel.integration.operaton.OperatonIntegration;
 import se.sundsvall.drakel.service.ProcessReportService;
 import se.sundsvall.drakel.service.model.ProcessStateReport;
 
@@ -67,6 +68,9 @@ class FailureHandlerTest {
 	@MockitoBean
 	private MessagingIntegration messagingIntegrationMock;
 
+	@MockitoBean
+	private OperatonIntegration operatonIntegrationMock;
+
 	@BeforeEach
 	void setUp() {
 		RequestId.init("request-id");
@@ -101,16 +105,73 @@ class FailureHandlerTest {
 		when(externalTaskMock.getId()).thenReturn(UUID.randomUUID().toString());
 		when(externalTaskMock.getRetries()).thenReturn(1);
 		when(externalTaskMock.getVariable(PROCESS_VARIABLE_MUNICIPALITY_ID)).thenReturn("2281");
-		when(externalTaskMock.getVariable(PROCESS_VARIABLE_NAMESPACE)).thenReturn("DRAKEL");
+		when(externalTaskMock.getVariable(PROCESS_VARIABLE_NAMESPACE)).thenReturn("FINANCIAL_ASSISTANCE");
 		when(externalTaskMock.getVariable(PROCESS_VARIABLE_ERRAND_ID)).thenReturn("errand-id");
-		when(externalTaskMock.getProcessDefinitionKey()).thenReturn("new-application");
-		when(externalTaskMock.getActivityId()).thenReturn("external_task_update_errand");
+		when(externalTaskMock.getProcessDefinitionKey()).thenReturn("rakel-ekonomiskt-bistand-nyansokan");
+		when(externalTaskMock.getProcessDefinitionId()).thenReturn("definition-id");
+		when(externalTaskMock.getActivityId()).thenReturn("check_payment_status");
 		when(externalTaskMock.getProcessInstanceId()).thenReturn("instance-id");
+		when(operatonIntegrationMock.getActivityName("definition-id", "check_payment_status")).thenReturn("Read the payment status");
 
 		failureHandler.reportRetryableFailure(externalTaskServiceMock, externalTaskMock, "CareManagement is down");
 
-		verify(messagingIntegrationMock).sendSlack("2281",
-			"[2281][DRAKEL][new-application] Incident in external_task_update_errand for errand errand-id (process instance instance-id): CareManagement is down. Attempt 4 of 4, x-request-id request-id");
+		verify(messagingIntegrationMock).sendSlack("2281", """
+			Incident in rakel-ekonomiskt-bistand-nyansokan
+			Errand: errand-id
+			Step: Read the payment status
+			Municipality 2281, namespace FINANCIAL_ASSISTANCE, process instance instance-id
+			> CareManagement is down. Attempt 4 of 4, x-request-id request-id""");
+	}
+
+	@Test
+	void namesTheStepByItsIdWhenItHasNoName() {
+		when(externalTaskMock.getId()).thenReturn(UUID.randomUUID().toString());
+		when(externalTaskMock.getRetries()).thenReturn(1);
+		when(externalTaskMock.getVariable(PROCESS_VARIABLE_MUNICIPALITY_ID)).thenReturn("2281");
+		when(externalTaskMock.getProcessDefinitionId()).thenReturn("definition-id");
+		when(externalTaskMock.getActivityId()).thenReturn("check_payment_status");
+
+		failureHandler.reportRetryableFailure(externalTaskServiceMock, externalTaskMock, "message");
+
+		verify(messagingIntegrationMock).sendSlack(eq("2281"), contains("\nStep: check_payment_status\n"));
+	}
+
+	@Test
+	void alertsWithTheStepIdWhenTheNameCannotBeRead() {
+		when(externalTaskMock.getId()).thenReturn(UUID.randomUUID().toString());
+		when(externalTaskMock.getRetries()).thenReturn(1);
+		when(externalTaskMock.getVariable(PROCESS_VARIABLE_MUNICIPALITY_ID)).thenReturn("2281");
+		when(externalTaskMock.getProcessDefinitionId()).thenReturn("definition-id");
+		when(externalTaskMock.getActivityId()).thenReturn("check_payment_status");
+		when(operatonIntegrationMock.getActivityName("definition-id", "check_payment_status")).thenThrow(new IllegalStateException("Operaton is down"));
+
+		failureHandler.reportRetryableFailure(externalTaskServiceMock, externalTaskMock, "message");
+
+		verify(messagingIntegrationMock).sendSlack(eq("2281"), contains("\nStep: check_payment_status\n"));
+	}
+
+	@Test
+	void namesTheErrandByTheBusinessKeyWhenTheVariableIsMissing() {
+		when(externalTaskMock.getId()).thenReturn(UUID.randomUUID().toString());
+		when(externalTaskMock.getRetries()).thenReturn(1);
+		when(externalTaskMock.getVariable(PROCESS_VARIABLE_MUNICIPALITY_ID)).thenReturn("2281");
+		when(externalTaskMock.getBusinessKey()).thenReturn("business-key");
+
+		failureHandler.reportRetryableFailure(externalTaskServiceMock, externalTaskMock, "message");
+
+		verify(messagingIntegrationMock).sendSlack(eq("2281"), contains("\nErrand: business-key\n"));
+	}
+
+	@Test
+	void namesTheErrandUnknownWhenNeitherVariableNorBusinessKeyIsSet() {
+		when(externalTaskMock.getId()).thenReturn(UUID.randomUUID().toString());
+		when(externalTaskMock.getRetries()).thenReturn(1);
+		when(externalTaskMock.getVariable(PROCESS_VARIABLE_MUNICIPALITY_ID)).thenReturn("2281");
+		when(externalTaskMock.getVariable(PROCESS_VARIABLE_ERRAND_ID)).thenReturn(" ");
+
+		failureHandler.reportRetryableFailure(externalTaskServiceMock, externalTaskMock, "message");
+
+		verify(messagingIntegrationMock).sendSlack(eq("2281"), contains("\nErrand: unknown\n"));
 	}
 
 	@Test

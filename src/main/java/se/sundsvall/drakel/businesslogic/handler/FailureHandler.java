@@ -8,8 +8,10 @@ import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Component;
+import org.springframework.util.StringUtils;
 import se.sundsvall.dept44.requestid.RequestId;
 import se.sundsvall.drakel.integration.messaging.MessagingIntegration;
+import se.sundsvall.drakel.integration.operaton.OperatonIntegration;
 import se.sundsvall.drakel.service.ProcessReportService;
 import se.sundsvall.drakel.service.model.ProcessStateReport;
 
@@ -29,7 +31,13 @@ public class FailureHandler {
 
 	private static final Logger LOG = LoggerFactory.getLogger(FailureHandler.class);
 
-	private static final String INCIDENT_MESSAGE = "[%s][%s][%s] Incident in %s for errand %s (process instance %s): %s";
+	private static final String INCIDENT_MESSAGE = """
+		Incident in %s
+		Errand: %s
+		Step: %s
+		Municipality %s, namespace %s, process instance %s
+		> %s""";
+	private static final String UNKNOWN_ERRAND = "unknown";
 
 	private static final String RETRIED_FAILURE = "%s. Attempt %d of %d, x-request-id %s";
 	private static final String NOT_RETRIED_FAILURE = "%s. Attempt %d, not retried, x-request-id %s";
@@ -45,13 +53,17 @@ public class FailureHandler {
 
 	private final MessagingIntegration messagingIntegration;
 
+	private final OperatonIntegration operatonIntegration;
+
 	FailureHandler(
 		final ProcessReportService processReportService,
 		final MessagingIntegration messagingIntegration,
+		final OperatonIntegration operatonIntegration,
 		@Value("${camunda.worker.max.retries}") final int maxRetries,
 		@Value("${camunda.worker.retry.timeout}") final long retryTimeoutInMilliseconds) {
 		this.processReportService = processReportService;
 		this.messagingIntegration = messagingIntegration;
+		this.operatonIntegration = operatonIntegration;
 		this.maxRetries = maxRetries;
 		this.retryTimeoutInMilliseconds = retryTimeoutInMilliseconds;
 	}
@@ -105,16 +117,36 @@ public class FailureHandler {
 		final String municipalityId = externalTask.getVariable(PROCESS_VARIABLE_MUNICIPALITY_ID);
 		try {
 			messagingIntegration.sendSlack(municipalityId, INCIDENT_MESSAGE.formatted(
+				externalTask.getProcessDefinitionKey(),
+				getErrandIdOrBusinessKey(externalTask),
+				getStepName(externalTask),
 				municipalityId,
 				externalTask.getVariable(PROCESS_VARIABLE_NAMESPACE),
-				externalTask.getProcessDefinitionKey(),
-				externalTask.getActivityId(),
-				externalTask.getVariable(PROCESS_VARIABLE_ERRAND_ID),
 				externalTask.getProcessInstanceId(),
 				message));
 		} catch (final Exception e) {
 			LOG.error("Could not send the incident alert for task {} of process instance {}", sanitizeForLogging(externalTask.getId()),
 				sanitizeForLogging(externalTask.getProcessInstanceId()), e);
+		}
+	}
+
+	private static String getErrandIdOrBusinessKey(final ExternalTask externalTask) {
+		return Optional.ofNullable(externalTask.getVariable(PROCESS_VARIABLE_ERRAND_ID))
+			.map(String::valueOf)
+			.filter(StringUtils::hasText)
+			.or(() -> Optional.ofNullable(externalTask.getBusinessKey()).filter(StringUtils::hasText))
+			.orElse(UNKNOWN_ERRAND);
+	}
+
+	/** The step's name in the model, or its id when the name cannot be read, so the alert goes out regardless. */
+	private String getStepName(final ExternalTask externalTask) {
+		try {
+			return Optional.ofNullable(operatonIntegration.getActivityName(externalTask.getProcessDefinitionId(), externalTask.getActivityId()))
+				.orElse(externalTask.getActivityId());
+		} catch (final Exception e) {
+			LOG.warn("Could not read the name of step {} of process instance {}", sanitizeForLogging(externalTask.getActivityId()),
+				sanitizeForLogging(externalTask.getProcessInstanceId()), e);
+			return externalTask.getActivityId();
 		}
 	}
 

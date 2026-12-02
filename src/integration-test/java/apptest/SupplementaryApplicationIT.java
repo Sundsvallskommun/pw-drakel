@@ -29,17 +29,17 @@ class SupplementaryApplicationIT extends AbstractOperatonAppTest {
 		assertThat(getProcessInstanceRoute(processInstanceId))
 			.extracting(HistoricActivityInstanceDto::getActivityName, HistoricActivityInstanceDto::getActivityId)
 			.containsExactlyInAnyOrder(
-				tuple("Ansökan inkommen", "start"),
-				tuple("Status: Under beredning", "set_status_under_beredning"),
-				tuple("Aktualisera & arkivera ansökan", "create_actualisation"),
-				tuple("Status: Väntar på beslut", "set_status_vantar_beslut"),
-				tuple("Handläggarbeslut", "handlaggare_decision"),
-				tuple("Beslut?", "gateway_beslut"),
-				tuple("Status: Beviljad", "set_status_beviljad"),
-				tuple("Läs av utbetalningsstatus", "check_payment_status"),
-				tuple("Utbetalning effektuerad?", "gateway_effektuerad"),
-				tuple("Status: Utbetald", "set_status_utbetald"),
-				tuple("Avsluta ärende", "close_errand"),
-				tuple("Avslutad", "end_avslutad"));
+				tuple("Application received", "start"),
+				tuple("Status: Under review", "set_status_under_beredning"),
+				tuple("Create actualisation and archive application", "create_actualisation"),
+				tuple("Status: Awaiting decision", "set_status_vantar_beslut"),
+				tuple("Caseworker decision", "handlaggare_decision"),
+				tuple("Decision?", "gateway_beslut"),
+				tuple("Status: Approved", "set_status_beviljad"),
+				tuple("Read the payment status", "check_payment_status"),
+				tuple("Payment made?", "gateway_effektuerad"),
+				tuple("Status: Paid", "set_status_utbetald"),
+				tuple("Close errand", "close_errand"),
+				tuple("Closed", "end_avslutad"));
 	}
 }

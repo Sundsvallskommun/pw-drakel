@@ -60,14 +60,14 @@ class ProcessReportServiceTest {
 
 	@Test
 	void reportStartedReportsTheMessageTheNewInstanceWaitsFor() {
-		when(operatonIntegrationMock.findWaitState(PROCESS_INSTANCE_ID, DEFINITION_ID)).thenReturn(Optional.of(new WaitState("handlaggare_decision", "Handläggarbeslut")));
+		when(operatonIntegrationMock.findWaitState(PROCESS_INSTANCE_ID, DEFINITION_ID)).thenReturn(Optional.of(new WaitState("handlaggare_decision", "Caseworker decision")));
 
 		processReportService.reportStarted(TARGET, DEFINITION_ID);
 
 		final var report = captureReport();
 		assertThat(report.getProcessStatus()).isEqualTo(ErrandProcessReport.ProcessStatusEnum.WAITING);
 		assertThat(report.getCurrentActivityId()).isEqualTo("handlaggare_decision");
-		assertThat(report.getCurrentActivityName()).isEqualTo("Handläggarbeslut");
+		assertThat(report.getCurrentActivityName()).isEqualTo("Caseworker decision");
 		assertThat(report.getProcessKey()).isEqualTo(PROCESS_KEY);
 		assertThat(report.getProcessService()).isEqualTo("pw-drakel");
 		assertThat(report.getExternalTaskId()).isNull();
@@ -96,14 +96,14 @@ class ProcessReportServiceTest {
 	void reportRunningPlacesTheReportAtTheTaskAndNamesIt() {
 		mockExternalTask();
 		when(externalTaskMock.getActivityId()).thenReturn("close_errand");
-		when(operatonIntegrationMock.getActivityName(DEFINITION_ID, "close_errand")).thenReturn("Avsluta ärende");
+		when(operatonIntegrationMock.getActivityName(DEFINITION_ID, "close_errand")).thenReturn("Close errand");
 
 		processReportService.reportRunning(externalTaskMock);
 
 		final var report = captureReport();
 		assertThat(report.getProcessStatus()).isEqualTo(ErrandProcessReport.ProcessStatusEnum.RUNNING);
 		assertThat(report.getCurrentActivityId()).isEqualTo("close_errand");
-		assertThat(report.getCurrentActivityName()).isEqualTo("Avsluta ärende");
+		assertThat(report.getCurrentActivityName()).isEqualTo("Close errand");
 		assertThat(report.getExternalTaskId()).isEqualTo(EXTERNAL_TASK_ID);
 		assertThat(report.getError()).isNull();
 	}
@@ -151,14 +151,14 @@ class ProcessReportServiceTest {
 	void reportStepCompletedReportsTheMessageARunningInstanceWaitsFor() {
 		mockExternalTask();
 		when(operatonIntegrationMock.findProcessInstance(PROCESS_INSTANCE_ID)).thenReturn(Optional.of(new ProcessInstanceDto().id(PROCESS_INSTANCE_ID)));
-		when(operatonIntegrationMock.findWaitState(PROCESS_INSTANCE_ID, DEFINITION_ID)).thenReturn(Optional.of(new WaitState("handlaggare_decision", "Handläggarbeslut")));
+		when(operatonIntegrationMock.findWaitState(PROCESS_INSTANCE_ID, DEFINITION_ID)).thenReturn(Optional.of(new WaitState("handlaggare_decision", "Caseworker decision")));
 
 		processReportService.reportStepCompleted(externalTaskMock);
 
 		final var report = captureReport();
 		assertThat(report.getProcessStatus()).isEqualTo(ErrandProcessReport.ProcessStatusEnum.WAITING);
 		assertThat(report.getCurrentActivityId()).isEqualTo("handlaggare_decision");
-		assertThat(report.getCurrentActivityName()).isEqualTo("Handläggarbeslut");
+		assertThat(report.getCurrentActivityName()).isEqualTo("Caseworker decision");
 		assertThat(report.getExternalTaskId()).isNull();
 	}
 

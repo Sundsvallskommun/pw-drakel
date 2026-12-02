@@ -4,6 +4,8 @@ Every change to the service, newest date first. One short line per change.
 
 ## 2026-12-02
 
+- Name the process steps in English; deploying the models gives new definition versions.
+- Lay out the Slack incident alert on several lines, with the errand and the step's name.
 - Alert Slack through api-service-messaging when a step raises an incident.
 - Correct the step descriptions in the process models; deploying them gives new definition versions.
 - Leave out an actualisation another errand holds before adopting one from an earlier attempt, and record the adoption before archiving.

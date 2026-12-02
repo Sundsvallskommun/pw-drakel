@@ -144,7 +144,7 @@ class CareManagementMapperTest {
 	@Test
 	void toErrandProcessReportCarriesTheStateWithoutActivities() {
 		final var target = new ReportTarget("2281", "FINANCIAL_ASSISTANCE", "errand-id", "instance-id", "rakel-ekonomiskt-bistand", "task-id");
-		final var report = new ProcessStateReport(FAILED, "close_errand", "Avsluta ärende", new ProcessError().code("INCIDENT").message("Timeout"));
+		final var report = new ProcessStateReport(FAILED, "close_errand", "Close errand", new ProcessError().code("INCIDENT").message("Timeout"));
 
 		final var result = CareManagementMapper.toErrandProcessReport(target, report);
 
@@ -153,7 +153,7 @@ class CareManagementMapperTest {
 		assertThat(result.getProcessInstanceId()).isNull();
 		assertThat(result.getProcessStatus()).isEqualTo(ErrandProcessReport.ProcessStatusEnum.FAILED);
 		assertThat(result.getCurrentActivityId()).isEqualTo("close_errand");
-		assertThat(result.getCurrentActivityName()).isEqualTo("Avsluta ärende");
+		assertThat(result.getCurrentActivityName()).isEqualTo("Close errand");
 		assertThat(result.getExternalTaskId()).isEqualTo("task-id");
 		assertThat(result.getError()).isEqualTo(new ProcessError().code("INCIDENT").message("Timeout"));
 		assertThat(result.getErrandVersion()).isNull();
@@ -165,11 +165,11 @@ class CareManagementMapperTest {
 	void toErrandProcessReportOfAWaitStateCarriesNoTask() {
 		final var target = new ReportTarget("2281", "FINANCIAL_ASSISTANCE", "errand-id", "instance-id", "rakel-ekonomiskt-bistand-nyansokan", null);
 
-		final var result = CareManagementMapper.toErrandProcessReport(target, ProcessStateReport.waiting("handlaggare_decision", "Handläggarbeslut"));
+		final var result = CareManagementMapper.toErrandProcessReport(target, ProcessStateReport.waiting("handlaggare_decision", "Caseworker decision"));
 
 		assertThat(result.getProcessStatus()).isEqualTo(ErrandProcessReport.ProcessStatusEnum.WAITING);
 		assertThat(result.getCurrentActivityId()).isEqualTo("handlaggare_decision");
-		assertThat(result.getCurrentActivityName()).isEqualTo("Handläggarbeslut");
+		assertThat(result.getCurrentActivityName()).isEqualTo("Caseworker decision");
 		assertThat(result.getExternalTaskId()).isNull();
 		assertThat(result.getError()).isNull();
 	}

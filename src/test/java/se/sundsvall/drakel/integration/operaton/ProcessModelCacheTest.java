@@ -45,8 +45,8 @@ class ProcessModelCacheTest {
 	void readsTheNameOfACatchEventAndOfAStep() {
 		when(operatonClientMock.getProcessDefinitionXml(DEFINITION_ID)).thenReturn(new ProcessDefinitionDiagramDto().bpmn20Xml(modelXml));
 
-		assertThat(processModelCache.getActivityName(DEFINITION_ID, "handlaggare_decision")).isEqualTo("Handläggarbeslut");
-		assertThat(processModelCache.getActivityName(DEFINITION_ID, "close_errand")).isEqualTo("Avsluta ärende");
+		assertThat(processModelCache.getActivityName(DEFINITION_ID, "handlaggare_decision")).isEqualTo("Caseworker decision");
+		assertThat(processModelCache.getActivityName(DEFINITION_ID, "close_errand")).isEqualTo("Close errand");
 	}
 
 	@Test
@@ -63,7 +63,7 @@ class ProcessModelCacheTest {
 		processModelCache.getActivityName(DEFINITION_ID, "close_errand");
 		final var second = processModelCache.getActivityName(DEFINITION_ID, "handlaggare_decision");
 
-		assertThat(second).isEqualTo("Handläggarbeslut");
+		assertThat(second).isEqualTo("Caseworker decision");
 		verify(operatonClientMock).getProcessDefinitionXml(DEFINITION_ID);
 		verifyNoMoreInteractions(operatonClientMock);
 	}
@@ -75,7 +75,7 @@ class ProcessModelCacheTest {
 			.thenReturn(new ProcessDefinitionDiagramDto().bpmn20Xml(modelXml));
 
 		assertThat(processModelCache.getActivityName(DEFINITION_ID, "handlaggare_decision")).isNull();
-		assertThat(processModelCache.getActivityName(DEFINITION_ID, "handlaggare_decision")).isEqualTo("Handläggarbeslut");
+		assertThat(processModelCache.getActivityName(DEFINITION_ID, "handlaggare_decision")).isEqualTo("Caseworker decision");
 
 		verify(operatonClientMock, times(2)).getProcessDefinitionXml(DEFINITION_ID);
 	}
@@ -90,7 +90,7 @@ class ProcessModelCacheTest {
 			processModelCache.getActivityName("rakel-ekonomiskt-bistand-nyansokan:%d:3c3755ad-b1a7-11f1-af7f-7aca4f79b75a".formatted(version), "close_errand");
 		}
 
-		assertThat(processModelCache.getActivityName(DEFINITION_ID, "close_errand")).isEqualTo("Avsluta ärende");
+		assertThat(processModelCache.getActivityName(DEFINITION_ID, "close_errand")).isEqualTo("Close errand");
 		verify(operatonClientMock, times(2)).getProcessDefinitionXml(DEFINITION_ID);
 	}
 

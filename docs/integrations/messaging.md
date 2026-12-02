@@ -13,12 +13,19 @@ been reported to care-management. See [operaton/external-tasks.md](../operaton/e
 |--------------------------------|-----------------------------------------------------------------------|
 | `POST /{municipalityId}/slack` | Posts one message with the configured token to the configured channel |
 
-The message names the municipality, namespace, process and step, the errand and the process instance, and ends with
-the incident's text, which carries the attempt and the request id:
+The message has one fact per line, the errand near the top, and ends with the incident's text quoted unchanged, as
+the engine, care-management and the log hold it, so it can be searched for:
 
 ```
-[2281][DRAKEL][rakel-ekonomiskt-bistand] Incident in external_task_update_errand for errand <errandId> (process instance <id>): <text>. Attempt 4 of 4, x-request-id <id>
+Incident in rakel-ekonomiskt-bistand-nyansokan
+Errand: 5b1c9e0a-7d3f-4c11-9a2e-0f6b8d2c4e17
+Step: Read the payment status
+Municipality 2281, namespace FINANCIAL_ASSISTANCE, process instance 3f2a6c1e-…
+> ServerProblem 502 from lifecare-integrator (remote 503 Service Unavailable). Attempt 4 of 4, x-request-id 0b6c2f6e-…
 ```
+
+- Errand: the `errandId` variable, else the process's business key, else `unknown`.
+- Step: its name in the BPMN model, or its activity id when the name cannot be read.
 
 ## Authentication
 

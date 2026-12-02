@@ -285,9 +285,9 @@ class OperatonIntegrationTest {
 	void findWaitStateNamesTheCatchEventTheInstanceWaitsAt() {
 		when(operatonClientMock.getEventSubscriptions("instance-id", "message"))
 			.thenReturn(List.of(subscription("handlaggare_decision", "PaymentDecisionReceived")));
-		when(processModelCacheMock.getActivityName(DEFINITION_ID, "handlaggare_decision")).thenReturn("Handläggarbeslut");
+		when(processModelCacheMock.getActivityName(DEFINITION_ID, "handlaggare_decision")).thenReturn("Caseworker decision");
 
-		assertThat(operatonIntegration.findWaitState("instance-id", DEFINITION_ID)).contains(new WaitState("handlaggare_decision", "Handläggarbeslut"));
+		assertThat(operatonIntegration.findWaitState("instance-id", DEFINITION_ID)).contains(new WaitState("handlaggare_decision", "Caseworker decision"));
 	}
 
 	/**
@@ -297,9 +297,9 @@ class OperatonIntegrationTest {
 	void findWaitStateLeavesTheWithdrawalOut() {
 		when(operatonClientMock.getEventSubscriptions("instance-id", "message"))
 			.thenReturn(List.of(subscription("aterkallad", "ErrandWithdrawn"), subscription("handlaggare_decision", "PaymentDecisionReceived")));
-		when(processModelCacheMock.getActivityName(DEFINITION_ID, "handlaggare_decision")).thenReturn("Handläggarbeslut");
+		when(processModelCacheMock.getActivityName(DEFINITION_ID, "handlaggare_decision")).thenReturn("Caseworker decision");
 
-		assertThat(operatonIntegration.findWaitState("instance-id", DEFINITION_ID)).contains(new WaitState("handlaggare_decision", "Handläggarbeslut"));
+		assertThat(operatonIntegration.findWaitState("instance-id", DEFINITION_ID)).contains(new WaitState("handlaggare_decision", "Caseworker decision"));
 	}
 
 	/** While a step runs only the withdrawal listens, and an instance on a step waits for no message. */
@@ -339,9 +339,9 @@ class OperatonIntegrationTest {
 
 	@Test
 	void getActivityNameReadsTheModel() {
-		when(processModelCacheMock.getActivityName(DEFINITION_ID, "close_errand")).thenReturn("Avsluta ärende");
+		when(processModelCacheMock.getActivityName(DEFINITION_ID, "close_errand")).thenReturn("Close errand");
 
-		assertThat(operatonIntegration.getActivityName(DEFINITION_ID, "close_errand")).isEqualTo("Avsluta ärende");
+		assertThat(operatonIntegration.getActivityName(DEFINITION_ID, "close_errand")).isEqualTo("Close errand");
 	}
 
 	private static EventSubscriptionDto subscription(final String activityId, final String eventName) {

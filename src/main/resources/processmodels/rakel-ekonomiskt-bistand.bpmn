@@ -62,11 +62,11 @@ deadline; vilken status ett aldrig utbetalt ärende ska få är ett separat besl
 meddelandet ErrandWithdrawn på careM:s WITHDRAWN-händelse (instansen hittas på businessKey = errandId), oavsett var den står - dygnsloopen, beslutsväntan eller betalningsloopen.
 careM sätter status WITHDRAWN själv före meddelandet; processen sätter ingen status och skriver ingenting till Lifecare på vägen ut.</bpmn:documentation>
 
-    <bpmn:startEvent id="start" name="Ansökan inkommen">
+    <bpmn:startEvent id="start" name="Application received">
       <bpmn:outgoing>f_start_t1</bpmn:outgoing>
     </bpmn:startEvent>
 
-    <bpmn:serviceTask id="set_status_under_beredning" name="Status: Under beredning"
+    <bpmn:serviceTask id="set_status_under_beredning" name="Status: Under review"
                       camunda:type="external" camunda:topic="UpdateErrandTask">
       <bpmn:extensionElements>
         <camunda:inputOutput>
@@ -80,7 +80,7 @@ careM sätter status WITHDRAWN själv före meddelandet; processen sätter ingen
       <bpmn:outgoing>f_t1_t2</bpmn:outgoing>
     </bpmn:serviceTask>
 
-    <bpmn:serviceTask id="create_actualisation" name="Aktualisera &amp; arkivera ansökan"
+    <bpmn:serviceTask id="create_actualisation" name="Create actualisation and archive application"
                       camunda:type="external" camunda:topic="CreateActualisationTask">
       <bpmn:documentation>Skapar aktualisering/händelse i Lifecare och arkiverar ansökan (inkl. bilagor) via lifecare-integrator.</bpmn:documentation>
       <bpmn:extensionElements>
@@ -96,7 +96,7 @@ careM sätter status WITHDRAWN själv före meddelandet; processen sätter ingen
       <bpmn:outgoing>f_t2_t3</bpmn:outgoing>
     </bpmn:serviceTask>
 
-    <bpmn:serviceTask id="bered_inkomstunderlag" name="Bered inkomstunderlag (SSBTEK + regelverk + normberäkning)"
+    <bpmn:serviceTask id="bered_inkomstunderlag" name="Prepare income basis (SSBTEK, rules, norm calculation)"
                       camunda:type="external" camunda:topic="PrepareIncomeBasisTask">
       <bpmn:documentation>Hela beredningen i ett steg: workern i pw-drakel slår upp hushållets personnummer via careM:s household-identifiers, läser SSBTEK för sökande, ev. medsökande och barnen, utvärderar svarskvaliteten (Decision_ssbtekSvarKvalitet) och inkomstregelverket (Decision_inkomstRalista och säsongsregeln för studiehjälp) och postar de klassificerade inkomsterna plus varningarna till careM:s calculation prepare.
 
@@ -122,14 +122,14 @@ Enda processvariabeln steget skriver är ssbtekError, som dygnstimern grenar på
       <bpmn:outgoing>f_t3_wait</bpmn:outgoing>
     </bpmn:serviceTask>
 
-    <bpmn:eventBasedGateway id="wait_loop" name="Vänta på beslut / nästa dag">
+    <bpmn:eventBasedGateway id="wait_loop" name="Wait for decision / next day">
       <bpmn:documentation>Väntar samtidigt på (a) handläggarens beslut (PaymentDecisionReceived) och (b) en timer som hämtar SSBTEK på nytt och bereder om normberäkningen. careM har redan satt status (SUPPLEMENT_REQUESTED/AWAITING_DECISION) och skrivit REKOMMENDATION i prepare-steget. Handläggaren kan godkänna/avslå när som helst; loopen fortsätter tills beslut fattas. Timerns intervall beror på om SSBTEK gick att läsa - se daily_retry.</bpmn:documentation>
       <bpmn:incoming>f_t3_wait</bpmn:incoming>
       <bpmn:outgoing>f_wl_timer</bpmn:outgoing>
       <bpmn:outgoing>f_wl_msg</bpmn:outgoing>
     </bpmn:eventBasedGateway>
 
-    <bpmn:intermediateCatchEvent id="daily_retry" name="Nästa försök">
+    <bpmn:intermediateCatchEvent id="daily_retry" name="Next attempt">
       <bpmn:documentation>Nytt försök: hämtar SSBTEK på nytt och bereder om normberäkningen (fångar inkomster som tillkommit). Loopar tills handläggaren fattar beslut. TODO: ev. max-antal dagar → flagga till handläggare.
 
 Två intervall, inte ett (verksamhetens svar 2026-09-21, inskrivet i regelverket rev 2026-09-22): gick SSBTEK inte att läsa görs nytt försök om 30 minuter, annars en gång per dygn. Uttrycket läser processvariabeln ssbtekError, som bered_inkomstunderlag (PrepareIncomeBasisTask) sätter på varje varv (true bara när underlaget inte gick att läsa) - intervallet omvärderas alltså varje gång loopen passerar hit, så ett ärende som fastnat i felläge går tillbaka till dygnstakt av sig självt så snart SSBTEK svarar.
@@ -142,7 +142,7 @@ execution.getVariable() och inte ${ssbtekError}: en processinstans som startades
       </bpmn:timerEventDefinition>
     </bpmn:intermediateCatchEvent>
 
-    <bpmn:intermediateCatchEvent id="handlaggare_decision" name="Handläggarbeslut">
+    <bpmn:intermediateCatchEvent id="handlaggare_decision" name="Caseworker decision">
       <bpmn:documentation>Korreleras när handläggaren i Draken fattar beslut: careM skickar en DECISION-händelse till pw-drakel, som korrelerar PaymentDecisionReceived med paymentDecision=APPROVED|REJECTED till ärendets instans (hittad på businessKey = errandId). Beslutet bryter den dagliga loopen.</bpmn:documentation>
       <bpmn:incoming>f_wl_msg</bpmn:incoming>
       <bpmn:outgoing>f_msg_g2</bpmn:outgoing>
@@ -150,13 +150,13 @@ execution.getVariable() och inte ${ssbtekError}: en processinstans som startades
     </bpmn:intermediateCatchEvent>
 
 
-    <bpmn:exclusiveGateway id="gateway_beslut" name="Beslut?" default="f_g2_avslag">
+    <bpmn:exclusiveGateway id="gateway_beslut" name="Decision?" default="f_g2_avslag">
       <bpmn:incoming>f_msg_g2</bpmn:incoming>
       <bpmn:outgoing>f_g2_t7</bpmn:outgoing>
       <bpmn:outgoing>f_g2_avslag</bpmn:outgoing>
     </bpmn:exclusiveGateway>
 
-    <bpmn:serviceTask id="set_status_avslagen" name="Status: Avslagen"
+    <bpmn:serviceTask id="set_status_avslagen" name="Status: Rejected"
                       camunda:type="external" camunda:topic="UpdateErrandTask">
       <bpmn:extensionElements>
         <camunda:inputOutput>
@@ -170,7 +170,7 @@ execution.getVariable() och inte ${ssbtekError}: en processinstans som startades
       <bpmn:outgoing>f_avslag_close</bpmn:outgoing>
     </bpmn:serviceTask>
 
-    <bpmn:serviceTask id="close_errand_avslag" name="Avsluta ärende"
+    <bpmn:serviceTask id="close_errand_avslag" name="Close errand"
                       camunda:type="external" camunda:topic="UpdateErrandTask">
       <bpmn:documentation>Avslutar ett avslaget ärende (v24). Ett avslag stannade tidigare på REJECTED och blev aldrig CLOSED, så careM:s arkivering av meddelanden - som bara tar CLOSED-ärenden - och avslutet i Mina sidor nådde det aldrig. Beslutet ligger kvar som Decision-rad på ärendet, så statusen bär ingen information som går förlorad: att ärendet avslogs går att läsa av beslutet, inte av att statusen står kvar på REJECTED. Samma konfiguration som close_errand.</bpmn:documentation>
       <bpmn:extensionElements>
@@ -185,11 +185,11 @@ execution.getVariable() och inte ${ssbtekError}: en processinstans som startades
       <bpmn:outgoing>f_avslag_end</bpmn:outgoing>
     </bpmn:serviceTask>
 
-    <bpmn:endEvent id="end_avslag" name="Avslag">
+    <bpmn:endEvent id="end_avslag" name="Rejection">
       <bpmn:incoming>f_avslag_end</bpmn:incoming>
     </bpmn:endEvent>
 
-    <bpmn:serviceTask id="set_status_beviljad" name="Status: Beviljad"
+    <bpmn:serviceTask id="set_status_beviljad" name="Status: Approved"
                       camunda:type="external" camunda:topic="UpdateErrandTask">
       <bpmn:documentation>Beslut bifall. Beslutet är redan sparat i Lifecare från Drakens Beslut-flik; efter finalize länkar BFF:en careM-beslutet till det och registrerar utbetalningarna i Lifecare. Processen verkställer ingen utbetalning; nästa steg läser via lifecare-integrator om ärendets Lifecare-utbetalningar har PayDate.</bpmn:documentation>
       <bpmn:extensionElements>
@@ -204,7 +204,7 @@ execution.getVariable() och inte ${ssbtekError}: en processinstans som startades
       <bpmn:outgoing>f_t7_t8</bpmn:outgoing>
     </bpmn:serviceTask>
 
-    <bpmn:serviceTask id="check_payment_status" name="Läs av utbetalningsstatus"
+    <bpmn:serviceTask id="check_payment_status" name="Read the payment status"
                       camunda:type="external" camunda:topic="CheckPaymentStatusTask">
       <bpmn:documentation>Läser via lifecare-integrator om ärendets utbetalningar har PayDate i Lifecare och sätter paymentEffectuated, paymentStatusDetail (varför inte) och paymentOverdue. De Lifecare-id:n som är länkade till ärendet måste alla vara utbetalda; utan länkade räknas sökandens utbetalningar på ärendets insats för ansökningsmånaden, utom dem ett annat ärende håller, och de länkas till ärendet när alla är utbetalda. paymentOverdue: deadlinen, 3 arbetsdagar efter ärendets tidigaste PAYMENT-beslut, är passerad; utan sådant beslut räknas från i dag, så en lucka bara skjuter upp notisen. Ärendet tas ur businessKey. Processen gör ingen utbetalning; Drakens BFF registrerar den i Lifecare. Vid false loopar processen via wait_payment: fem minuter, en timme efter att notisen skickats.</bpmn:documentation>
       <bpmn:extensionElements>
@@ -220,14 +220,14 @@ execution.getVariable() och inte ${ssbtekError}: en processinstans som startades
       <bpmn:outgoing>f_t8_g3</bpmn:outgoing>
     </bpmn:serviceTask>
 
-    <bpmn:exclusiveGateway id="gateway_effektuerad" name="Utbetalning effektuerad?" default="f_g3_wait">
+    <bpmn:exclusiveGateway id="gateway_effektuerad" name="Payment made?" default="f_g3_wait">
       <bpmn:incoming>f_t8_g3</bpmn:incoming>
       <bpmn:outgoing>f_g3_t9</bpmn:outgoing>
       <bpmn:outgoing>f_g3_wait</bpmn:outgoing>
       <bpmn:outgoing>f_g3_notify</bpmn:outgoing>
     </bpmn:exclusiveGateway>
 
-    <bpmn:serviceTask id="notify_payment_overdue" name="Notifiera handläggare: utbetalning dröjer"
+    <bpmn:serviceTask id="notify_payment_overdue" name="Notify caseworker: payment overdue"
                       camunda:type="external" camunda:topic="CreateErrandNotificationTask">
       <bpmn:documentation>Körs högst en gång per instans (paymentEscalated), när utbetalningen fortfarande inte är effektuerad efter deadlinen — 3 arbetsdagar efter ärendets tidigaste PAYMENT-beslut (beslutat 2026-09-23), räknad i check_payment_status. Notisen går till ärendets tilldelade handläggare (assignedUserId, läst när steget körs) med senaste skälet. Loopen fortsätter efteråt, men med en timme mellan avläsningarna i stället för fem minuter (wait_payment); ärendet stängs aldrig på en deadline. Ett ärende utan tilldelad handläggare blir en incident.</bpmn:documentation>
       <bpmn:extensionElements>
@@ -245,7 +245,7 @@ execution.getVariable() och inte ${ssbtekError}: en processinstans som startades
       <bpmn:outgoing>f_notify_wait</bpmn:outgoing>
     </bpmn:serviceTask>
 
-    <bpmn:intermediateCatchEvent id="wait_payment" name="Vänta &amp; försök igen">
+    <bpmn:intermediateCatchEvent id="wait_payment" name="Wait and try again">
       <bpmn:documentation>Väntan mellan två avläsningar av utbetalningen i Lifecare. Fem minuter tills handläggaren har fått sin notis från notify_payment_overdue, en timme efter den (paymentEscalated, v24).
 
 Före notisen är tätt tempo rimligt: utbetalningen kan dyka upp när som helst och ingen har ännu fått veta att den dröjer. Efter notisen vet en människa, och en utbetalning som fastnat kostade annars en Lifecare-läsning var femte minut så länge instansen lever - en timme räcker för att stängningen ska komma kort efter att utbetalningen hittas.
@@ -261,7 +261,7 @@ Att avsluta loopen är ett separat beslut (vilken status ett aldrig utbetalt är
       </bpmn:timerEventDefinition>
     </bpmn:intermediateCatchEvent>
 
-    <bpmn:serviceTask id="set_status_utbetald" name="Status: Utbetald"
+    <bpmn:serviceTask id="set_status_utbetald" name="Status: Paid"
                       camunda:type="external" camunda:topic="UpdateErrandTask">
       <bpmn:extensionElements>
         <camunda:inputOutput>
@@ -275,7 +275,7 @@ Att avsluta loopen är ett separat beslut (vilken status ett aldrig utbetalt är
       <bpmn:outgoing>f_t9_t10</bpmn:outgoing>
     </bpmn:serviceTask>
 
-    <bpmn:serviceTask id="close_errand" name="Avsluta ärende"
+    <bpmn:serviceTask id="close_errand" name="Close errand"
                       camunda:type="external" camunda:topic="UpdateErrandTask">
       <bpmn:extensionElements>
         <camunda:inputOutput>
@@ -289,11 +289,11 @@ Att avsluta loopen är ett separat beslut (vilken status ett aldrig utbetalt är
       <bpmn:outgoing>f_t10_end</bpmn:outgoing>
     </bpmn:serviceTask>
 
-    <bpmn:endEvent id="end_avslutad" name="Avslutad">
+    <bpmn:endEvent id="end_avslutad" name="Closed">
       <bpmn:incoming>f_t10_end</bpmn:incoming>
     </bpmn:endEvent>
 
-    <bpmn:subProcess id="subprocess_aterkallad" name="Ansökan återtagen" triggeredByEvent="true">
+    <bpmn:subProcess id="subprocess_aterkallad" name="Application withdrawn" triggeredByEvent="true">
       <bpmn:documentation>Avslutar processen när ansökan återtas (v25, kvarlistan A2). careM har en status WITHDRAWN, men ingenting avslutade processen: ett återtaget ärende fortsatte beredas - dygnsloopen läste SSBTEK och Lifecare på nytt varje dygn (var 30:e minut vid SSBTEK-fel), betalningsloopen läste Lifecare var femte minut respektive var timme, och beslutsväntan stod öppen för alltid.
 
 careM sätter status WITHDRAWN själv och skickar därefter en WITHDRAWN-händelse; pw-drakel korrelerar då meddelandet ErrandWithdrawn till ärendets instans (hittad på businessKey = errandId). Processen sätter därför ingen status här, och får inte röra statusen efteråt.
@@ -301,12 +301,12 @@ careM sätter status WITHDRAWN själv och skickar därefter en WITHDRAWN-händel
 Undersprocessen är avbrytande (isInterrupting="true") och gäller hela instansen: den avslutar processen var den än står - i dygnsloopen (wait_loop, daily_retry, bered_inkomstunderlag), i beslutsväntan (handlaggare_decision) och i betalningsloopen (check_payment_status, wait_payment, notify_payment_overdue) - och river även ett öppet externt steg. En worker som därefter försöker slutföra ett avbrutet steg får ett fel om att uppgiften saknas; det är väntat och det finns inget att göra om.
 
 Ingenting skrivs till Lifecare på vägen ut: inget beslut, ingen utbetalning, ingen journalanteckning och ingen avslutning av ärendet. Ett beslut som redan är sparat i Lifecare ligger kvar som det är. Ett meddelande som kommer sedan instansen redan avslutats har ingen mottagare, och ett beslut (PaymentDecisionReceived) som kommer efter återtagandet återupptar ingenting.</bpmn:documentation>
-      <bpmn:startEvent id="start_aterkallad" name="Ansökan återtagen" isInterrupting="true">
+      <bpmn:startEvent id="start_aterkallad" name="Application withdrawn" isInterrupting="true">
         <bpmn:documentation>Startar när pw-drakel korrelerar meddelandet ErrandWithdrawn (inga processvariabler) på careM:s WITHDRAWN-händelse, som careM skickar efter att ha satt status WITHDRAWN. Avbrytande: allt annat i instansen - väntande timers, event-based gateway och öppna externa steg - avbryts i samma stund som meddelandet tas emot, så inget fler SSBTEK- eller Lifecare-anrop görs för ärendet.</bpmn:documentation>
         <bpmn:outgoing>f_aterkallad_end</bpmn:outgoing>
         <bpmn:messageEventDefinition id="msgdef_aterkallad" messageRef="Message_ErrandWithdrawn" />
       </bpmn:startEvent>
-      <bpmn:endEvent id="end_aterkallad" name="Återtagen">
+      <bpmn:endEvent id="end_aterkallad" name="Withdrawn">
         <bpmn:documentation>Slutet för ett återtaget ärende. Ingen status sätts och inget skrivs till Lifecare: ärendet står redan på WITHDRAWN (careM satte det före meddelandet) och processen lämnar det som det är. Jämför end_avslag, som först går via close_errand_avslag - här finns medvetet inget sådant steg.</bpmn:documentation>
         <bpmn:incoming>f_aterkallad_end</bpmn:incoming>
       </bpmn:endEvent>
@@ -321,19 +321,19 @@ Ingenting skrivs till Lifecare på vägen ut: inget beslut, ingen utbetalning, i
     <bpmn:sequenceFlow id="f_wl_msg" sourceRef="wait_loop" targetRef="handlaggare_decision" />
     <bpmn:sequenceFlow id="f_timer_fetch" sourceRef="daily_retry" targetRef="bered_inkomstunderlag" />
     <bpmn:sequenceFlow id="f_msg_g2" sourceRef="handlaggare_decision" targetRef="gateway_beslut" />
-    <bpmn:sequenceFlow id="f_g2_t7" name="Beviljad" sourceRef="gateway_beslut" targetRef="set_status_beviljad">
+    <bpmn:sequenceFlow id="f_g2_t7" name="Approved" sourceRef="gateway_beslut" targetRef="set_status_beviljad">
       <bpmn:conditionExpression xsi:type="bpmn:tFormalExpression">${paymentDecision == "APPROVED"}</bpmn:conditionExpression>
     </bpmn:sequenceFlow>
-    <bpmn:sequenceFlow id="f_g2_avslag" name="Avslagen" sourceRef="gateway_beslut" targetRef="set_status_avslagen" />
+    <bpmn:sequenceFlow id="f_g2_avslag" name="Rejected" sourceRef="gateway_beslut" targetRef="set_status_avslagen" />
     <bpmn:sequenceFlow id="f_avslag_close" sourceRef="set_status_avslagen" targetRef="close_errand_avslag" />
     <bpmn:sequenceFlow id="f_avslag_end" sourceRef="close_errand_avslag" targetRef="end_avslag" />
     <bpmn:sequenceFlow id="f_t7_t8" sourceRef="set_status_beviljad" targetRef="check_payment_status" />
     <bpmn:sequenceFlow id="f_t8_g3" sourceRef="check_payment_status" targetRef="gateway_effektuerad" />
-    <bpmn:sequenceFlow id="f_g3_t9" name="Ja" sourceRef="gateway_effektuerad" targetRef="set_status_utbetald">
+    <bpmn:sequenceFlow id="f_g3_t9" name="Yes" sourceRef="gateway_effektuerad" targetRef="set_status_utbetald">
       <bpmn:conditionExpression xsi:type="bpmn:tFormalExpression">${paymentEffectuated == true}</bpmn:conditionExpression>
     </bpmn:sequenceFlow>
-    <bpmn:sequenceFlow id="f_g3_wait" name="Nej" sourceRef="gateway_effektuerad" targetRef="wait_payment" />
-    <bpmn:sequenceFlow id="f_g3_notify" name="Nej, deadline passerad" sourceRef="gateway_effektuerad" targetRef="notify_payment_overdue">
+    <bpmn:sequenceFlow id="f_g3_wait" name="No" sourceRef="gateway_effektuerad" targetRef="wait_payment" />
+    <bpmn:sequenceFlow id="f_g3_notify" name="No, deadline passed" sourceRef="gateway_effektuerad" targetRef="notify_payment_overdue">
       <bpmn:conditionExpression xsi:type="bpmn:tFormalExpression">${execution.getVariable('paymentEffectuated') != true &amp;&amp; execution.getVariable('paymentOverdue') == true &amp;&amp; execution.getVariable('paymentEscalated') != true}</bpmn:conditionExpression>
     </bpmn:sequenceFlow>
     <bpmn:sequenceFlow id="f_notify_wait" sourceRef="notify_payment_overdue" targetRef="wait_payment" />
