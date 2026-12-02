@@ -1,6 +1,5 @@
 package se.sundsvall.drakel.integration.caremanagement.mapper;
 
-import generated.se.sundsvall.caremanagement.ActualisationRequest;
 import generated.se.sundsvall.caremanagement.CalculationRequest;
 import generated.se.sundsvall.caremanagement.DayCheckBasis;
 import generated.se.sundsvall.caremanagement.EconomicDecisionPeriod;
@@ -70,12 +69,6 @@ class CareManagementMapperTest {
 		assertThatThrownBy(() -> CareManagementMapper.toPatchErrand(variables))
 			.isInstanceOf(NonRetryableException.class)
 			.hasMessage("Process variable 'status' is not a string");
-	}
-
-	@Test
-	void toActualisationRequestNamesTheErrandSoCareManagementCreatesNoSecond() {
-		assertThat(CareManagementMapper.toActualisationRequest("errand-id", "party-id", "2026-11"))
-			.isEqualTo(new ActualisationRequest().errandId("errand-id").applicant("party-id").applicationMonth("2026-11"));
 	}
 
 	@Test

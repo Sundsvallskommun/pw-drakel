@@ -1,7 +1,5 @@
 package se.sundsvall.drakel.integration.caremanagement;
 
-import generated.se.sundsvall.caremanagement.ActualisationRequest;
-import generated.se.sundsvall.caremanagement.ActualisationResponse;
 import generated.se.sundsvall.caremanagement.Attachment;
 import generated.se.sundsvall.caremanagement.CalculationRequest;
 import generated.se.sundsvall.caremanagement.CalculationResponse;
@@ -53,13 +51,6 @@ public interface CareManagementClient {
 		@PathVariable String namespace,
 		@PathVariable String errandId,
 		@RequestBody Notification notification);
-
-	/** Answers the actualisation already recorded on the errand, if there is one, rather than creating a second. */
-	@PostMapping(path = "/{municipalityId}/{namespace}/errands/financial-assistance/actualisation", consumes = APPLICATION_JSON_VALUE, produces = APPLICATION_JSON_VALUE)
-	ResponseEntity<ActualisationResponse> createActualisation(
-		@PathVariable String municipalityId,
-		@PathVariable String namespace,
-		@RequestBody ActualisationRequest actualisationRequest);
 
 	/** The personal numbers of the household, read when they are needed rather than carried in the process. */
 	@GetMapping(path = "/{municipalityId}/{namespace}/errands/financial-assistance/{errandId}/household-identifiers", produces = APPLICATION_JSON_VALUE)

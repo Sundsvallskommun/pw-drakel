@@ -1,7 +1,5 @@
 package se.sundsvall.drakel.integration.caremanagement;
 
-import generated.se.sundsvall.caremanagement.ActualisationRequest;
-import generated.se.sundsvall.caremanagement.ActualisationResponse;
 import generated.se.sundsvall.caremanagement.Attachment;
 import generated.se.sundsvall.caremanagement.CalculationRequest;
 import generated.se.sundsvall.caremanagement.Decision;
@@ -130,33 +128,6 @@ class CareManagementIntegrationTest {
 		assertThatThrownBy(() -> careManagementIntegration.createNotification(MUNICIPALITY_ID, NAMESPACE, ERRAND_ID, notification))
 			.isInstanceOf(NonRetryableException.class)
 			.hasMessageStartingWith("Care management refused the notification on errand '%s'".formatted(ERRAND_ID))
-			.hasMessageNotContaining("199001012385");
-	}
-
-	@Test
-	void createActualisationAnswersTheActualisationId() {
-		final var request = new ActualisationRequest().errandId(ERRAND_ID);
-		when(careManagementClientMock.createActualisation(MUNICIPALITY_ID, NAMESPACE, request)).thenReturn(ResponseEntity.ok(new ActualisationResponse().actualisationId(4711)));
-
-		assertThat(careManagementIntegration.createActualisation(MUNICIPALITY_ID, NAMESPACE, request)).contains(4711);
-	}
-
-	@Test
-	void createActualisationAnswersNothingWithoutABody() {
-		final var request = new ActualisationRequest().errandId(ERRAND_ID);
-		when(careManagementClientMock.createActualisation(MUNICIPALITY_ID, NAMESPACE, request)).thenReturn(ResponseEntity.ok().build());
-
-		assertThat(careManagementIntegration.createActualisation(MUNICIPALITY_ID, NAMESPACE, request)).isEmpty();
-	}
-
-	@Test
-	void createActualisationRaisesAnIncidentWhenCareManagementRefusesIt() {
-		final var request = new ActualisationRequest().errandId(ERRAND_ID);
-		when(careManagementClientMock.createActualisation(MUNICIPALITY_ID, NAMESPACE, request)).thenThrow(REFUSAL_NAMING_A_PERSON);
-
-		assertThatThrownBy(() -> careManagementIntegration.createActualisation(MUNICIPALITY_ID, NAMESPACE, request))
-			.isInstanceOf(NonRetryableException.class)
-			.hasMessageStartingWith("Care management refused the actualisation for errand '%s'".formatted(ERRAND_ID))
 			.hasMessageNotContaining("199001012385");
 	}
 

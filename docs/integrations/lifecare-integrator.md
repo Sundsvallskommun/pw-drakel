@@ -5,12 +5,13 @@ the Lifecare work the process owns ([adr/0009](../adr/0009-process-steps-call-li
 
 ## Used by
 
-|           Worker           |          Topic           |                     What it does                      |                            Writes                             |
-|----------------------------|--------------------------|-------------------------------------------------------|---------------------------------------------------------------|
-| `CheckPaymentStatusWorker` | `CheckPaymentStatusTask` | Reads whether the errand's Lifecare payments are paid | `paymentEffectuated`, `paymentStatusDetail`, `paymentOverdue` |
+|           Worker            |           Topic           |                              What it does                               |                            Writes                             |
+|-----------------------------|---------------------------|-------------------------------------------------------------------------|---------------------------------------------------------------|
+| `CheckPaymentStatusWorker`  | `CheckPaymentStatusTask`  | Reads whether the errand's Lifecare payments are paid                   | `paymentEffectuated`, `paymentStatusDetail`, `paymentOverdue` |
+| `CreateActualisationWorker` | `CreateActualisationTask` | Creates the errand's actualisation and archives the application onto it | `actualisationId`                                             |
 
-The worker goes through `PaymentStatusService`, which goes through `LifecareIntegratorIntegration` and
-`CareManagementIntegration`.
+The workers go through `PaymentStatusService` and `ActualisationService`, which go through
+`LifecareIntegratorIntegration` and `CareManagementIntegration`.
 
 ## Calls
 
@@ -81,4 +82,37 @@ errand. The integrator reads neither header yet, see [todo/lifecare-integrator.m
 care-management left out the payments another errand holds before it counted the unpaid ones. This service learns
 which they are only when it links them, so an unpaid payment of another errand on the same service holds the errand
 at not paid until that payment is paid too.
+
+### Actualisation
+
+`ActualisationService` reproduces what care-management's `actualisation` did. Lifecare cannot delete an
+actualisation, so a retry must never create a second one.
+
+1. An `ACTUALISATION` decision on the errand whose value is an id: that id is the answer, and nothing is called in
+   Lifecare.
+2. Read the errand. The intake date is the Swedish day of its `created`, else the first of the application month. A
+   `data.applicationType` of `NEW` is a new application.
+3. `POST …/actualisation-request` to care-management. A 409 means an earlier attempt got this far.
+4. The caseworker, best effort: the applicant's services from `lifecare.actualisation.caseworkerLookbackMonths` before
+   the intake date to it, of which the open one (no end date, or none before the intake date) that names a caseworker
+   and started last. That name, trimmed and in any case, is looked up among `lifecare.actualisation.usersLimit` users,
+   skipping disabled ones. A lookup that fails creates the actualisation without a caseworker.
+5. Read the proposal and assemble the actualisation: type (`newApplicationType` for a new application, else `type`),
+   reason and from-who from that type's own lists, organisation, the first specify type when the type requires one,
+   the first named working status when it requires one, and for anything but a new application the first service of
+   an accepted type, else the first such investigation. A configured name the proposal lacks falls back to the first
+   offered entry and is logged as a warning.
+6. After a 409 in step 3: the applicant's actualisations on the intake date of that type. One is adopted instead of
+   creating; several raise an incident for a person to resolve; none means nothing was created. Then, or without a
+   409, a proposal without any type raises an incident, and otherwise the actualisation is created.
+7. Archive, best effort: the errand's first `CASE_DATA` attachment as `<errandNumber>_ansokan.pdf` ("Ansökan
+   ekonomiskt bistånd <errandNumber>") and its `GENERATED` `sammanstallning.pdf` as `<errandNumber>_bilagor.pdf`
+   ("Bilagor till ansökan <errandNumber>"), document and sender type `1`, sender `Draken`. A failure is noted, not
+   thrown: the actualisation exists by then.
+8. Record: the `ACTUALISATION` decision with the id, created by `drakel`, its description saying whether it was
+   created or found and how the archive went (a 409 raises an incident); the service the actualisation is linked to,
+   when it has one; the caseworker's network id (or Lifecare id) as the errand's `assignedUserId`, when found.
+
+care-management dropped the actualisations it knew belonged to another errand before it counted the earlier attempt's
+candidates. This service cannot ask, so such an actualisation counts, and adopting it ends in the decision's 409.
 

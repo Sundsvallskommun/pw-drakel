@@ -1,7 +1,5 @@
 package se.sundsvall.drakel.integration.caremanagement;
 
-import generated.se.sundsvall.caremanagement.ActualisationRequest;
-import generated.se.sundsvall.caremanagement.ActualisationResponse;
 import generated.se.sundsvall.caremanagement.Attachment;
 import generated.se.sundsvall.caremanagement.CalculationRequest;
 import generated.se.sundsvall.caremanagement.Decision;
@@ -60,16 +58,6 @@ public class CareManagementIntegration {
 			careManagementClient.createNotification(municipalityId, namespace, errandId, notification);
 		} catch (final ClientProblem e) {
 			throw new NonRetryableException("Care management refused the notification on errand '%s': %s".formatted(errandId, toIncidentText(e)), e);
-		}
-	}
-
-	/** Empty when care-management answers without an actualisation id. */
-	public Optional<Integer> createActualisation(final String municipalityId, final String namespace, final ActualisationRequest actualisationRequest) {
-		try {
-			return Optional.ofNullable(careManagementClient.createActualisation(municipalityId, namespace, actualisationRequest).getBody())
-				.map(ActualisationResponse::getActualisationId);
-		} catch (final ClientProblem e) {
-			throw new NonRetryableException("Care management refused the actualisation for errand '%s': %s".formatted(actualisationRequest.getErrandId(), toIncidentText(e)), e);
 		}
 	}
 

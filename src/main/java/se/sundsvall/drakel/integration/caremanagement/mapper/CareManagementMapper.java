@@ -1,6 +1,5 @@
 package se.sundsvall.drakel.integration.caremanagement.mapper;
 
-import generated.se.sundsvall.caremanagement.ActualisationRequest;
 import generated.se.sundsvall.caremanagement.CalculationRequest;
 import generated.se.sundsvall.caremanagement.DayCheckBasis;
 import generated.se.sundsvall.caremanagement.EconomicDecisionPeriod;
@@ -45,13 +44,6 @@ public final class CareManagementMapper {
 			.priority(getTextVariable(variables, PROCESS_VARIABLE_PRIORITY))
 			.reporterUserId(getTextVariable(variables, PROCESS_VARIABLE_REPORTER_USER_ID))
 			.assignedUserId(getTextVariable(variables, PROCESS_VARIABLE_ASSIGNED_USER_ID));
-	}
-
-	public static ActualisationRequest toActualisationRequest(final String errandId, final String applicant, final String applicationMonth) {
-		return new ActualisationRequest()
-			.errandId(errandId)
-			.applicant(applicant)
-			.applicationMonth(applicationMonth);
 	}
 
 	/**

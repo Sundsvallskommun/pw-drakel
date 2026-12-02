@@ -1,5 +1,7 @@
 package se.sundsvall.drakel.businesslogic.worker;
 
+import java.time.YearMonth;
+import java.time.format.DateTimeParseException;
 import java.util.Map;
 import java.util.Optional;
 import org.camunda.bpm.client.exception.NotFoundException;
@@ -98,6 +100,16 @@ public abstract class AbstractTaskWorker implements ExternalTaskHandler {
 			throw new NonRetryableException("Process variable '%s' is missing or blank".formatted(name));
 		}
 		return value;
+	}
+
+	/** A required variable that must be a month, {@code yyyy-MM}. Another form is wrong on every retry. */
+	protected YearMonth getRequiredMonthVariable(final ExternalTask externalTask, final String name) {
+		final var value = getRequiredVariable(externalTask, name);
+		try {
+			return YearMonth.parse(value);
+		} catch (final DateTimeParseException e) {
+			throw new NonRetryableException("Process variable '%s' is not a month (yyyy-MM)".formatted(name), e);
+		}
 	}
 
 	/** Null when the model does not map the variable. A value of another type than a string is wrong on every retry. */

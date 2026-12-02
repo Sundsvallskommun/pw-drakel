@@ -9,9 +9,11 @@ startup, see [processes/](processes/): [renewal](processes/rakel-ekonomiskt-bist
 [supplementary application](processes/rakel-ekonomiskt-bistand-tillaggsansokan.md). It is an external task client
 against Operaton's `/engine-rest`, and its five workers run their steps: they update an errand, create its
 actualisation, check its payments, notify its caseworker and prepare its income basis, through
-api-service-caremanagement and, for the income basis, api-service-financial-aid, see
-[integrations/care-management.md](integrations/care-management.md) and
-[integrations/financial-aid.md](integrations/financial-aid.md). How it uses Operaton is in [operaton/](operaton/):
+api-service-caremanagement, for the income basis api-service-financial-aid, and for the actualisation and the
+payments api-service-lifecare-integrator ([adr/0009](adr/0009-process-steps-call-lifecare.md)), see
+[integrations/care-management.md](integrations/care-management.md),
+[integrations/financial-aid.md](integrations/financial-aid.md) and
+[integrations/lifecare-integrator.md](integrations/lifecare-integrator.md). How it uses Operaton is in [operaton/](operaton/):
 [deployment](operaton/deployment.md), [authentication](operaton/authentication.md),
 [external tasks](operaton/external-tasks.md), where also what happens when a worker fails, and
 [process instances](operaton/process-instances.md).

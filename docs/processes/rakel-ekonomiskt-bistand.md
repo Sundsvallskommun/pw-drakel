@@ -43,7 +43,7 @@ ends the instance. care-management sets status `WITHDRAWN` itself; the process w
 |             Topic              |              Class               |                  Integrations                  |          Steps           |
 |--------------------------------|----------------------------------|------------------------------------------------|--------------------------|
 | `UpdateErrandTask`             | `UpdateErrandWorker`             | care-management                                | the six status steps     |
-| `CreateActualisationTask`      | `CreateActualisationWorker`      | care-management                                | `create_actualisation`   |
+| `CreateActualisationTask`      | `CreateActualisationWorker`      | care-management, lifecare-integrator           | `create_actualisation`   |
 | `PrepareIncomeBasisTask`       | `PrepareIncomeBasisWorker`       | care-management, financial-aid, Operaton (DMN) | `bered_inkomstunderlag`  |
 | `CheckPaymentStatusTask`       | `CheckPaymentStatusWorker`       | care-management, lifecare-integrator           | `check_payment_status`   |
 | `CreateErrandNotificationTask` | `CreateErrandNotificationWorker` | care-management                                | `notify_payment_overdue` |

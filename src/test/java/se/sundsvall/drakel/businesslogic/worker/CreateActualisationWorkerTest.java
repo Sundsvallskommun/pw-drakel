@@ -1,8 +1,8 @@
 package se.sundsvall.drakel.businesslogic.worker;
 
+import java.time.YearMonth;
 import java.util.HashMap;
 import java.util.Map;
-import java.util.Optional;
 import org.camunda.bpm.client.spring.annotation.ExternalTaskSubscription;
 import org.camunda.bpm.client.task.ExternalTask;
 import org.junit.jupiter.api.Test;
@@ -14,7 +14,7 @@ import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 import se.sundsvall.drakel.businesslogic.handler.FailureHandler;
 import se.sundsvall.drakel.exception.NonRetryableException;
-import se.sundsvall.drakel.service.FinancialAssistanceService;
+import se.sundsvall.drakel.service.ActualisationService;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
@@ -39,7 +39,7 @@ class CreateActualisationWorkerTest {
 	private FailureHandler failureHandlerMock;
 
 	@Mock
-	private FinancialAssistanceService financialAssistanceServiceMock;
+	private ActualisationService actualisationServiceMock;
 
 	@Mock
 	private ExternalTask externalTaskMock;
@@ -50,26 +50,18 @@ class CreateActualisationWorkerTest {
 	@Test
 	void createsTheActualisationAndHandsBackItsId() {
 		mockVariables(VARIABLES);
-		when(financialAssistanceServiceMock.createActualisation("2281", "FINANCIAL_ASSISTANCE", "errand-id", "party-id", "2026-11")).thenReturn(Optional.of(4711));
+		when(actualisationServiceMock.createActualisation("2281", "FINANCIAL_ASSISTANCE", "errand-id", "party-id", YearMonth.of(2026, 11))).thenReturn(4711);
 
 		assertThat(worker.executeBusinessLogic(externalTaskMock)).isEqualTo(Map.of("actualisationId", 4711));
 		verifyNoInteractions(failureHandlerMock);
 	}
 
-	@Test
-	void handsBackNothingWhenCareManagementNamesNoActualisation() {
-		mockVariables(VARIABLES);
-		when(financialAssistanceServiceMock.createActualisation("2281", "FINANCIAL_ASSISTANCE", "errand-id", "party-id", "2026-11")).thenReturn(Optional.empty());
-
-		assertThat(worker.executeBusinessLogic(externalTaskMock)).isEmpty();
-	}
-
-	/** Without the errand care-management cannot tell that an earlier attempt already created the actualisation. */
+	/** Without the errand a retry cannot tell that an earlier attempt already created the actualisation. */
 	@ParameterizedTest
 	@ValueSource(strings = {
 		PROCESS_VARIABLE_MUNICIPALITY_ID, PROCESS_VARIABLE_NAMESPACE, PROCESS_VARIABLE_ERRAND_ID, "applicant", "applicationMonth"
 	})
-	void raisesAnIncidentWithoutCallingCareManagementWhenAVariableIsMissing(final String missing) {
+	void raisesAnIncidentWithoutCallingLifecareWhenAVariableIsMissing(final String missing) {
 		final var present = new HashMap<>(VARIABLES);
 		present.remove(missing);
 		mockVariables(present);
@@ -77,7 +69,19 @@ class CreateActualisationWorkerTest {
 		assertThatThrownBy(() -> worker.executeBusinessLogic(externalTaskMock))
 			.isInstanceOf(NonRetryableException.class)
 			.hasMessage("Process variable '%s' is missing".formatted(missing));
-		verifyNoInteractions(financialAssistanceServiceMock);
+		verifyNoInteractions(actualisationServiceMock);
+	}
+
+	@Test
+	void raisesAnIncidentWhenTheApplicationMonthIsNoMonth() {
+		final var variables = new HashMap<>(VARIABLES);
+		variables.put("applicationMonth", "2026-13");
+		mockVariables(variables);
+
+		assertThatThrownBy(() -> worker.executeBusinessLogic(externalTaskMock))
+			.isInstanceOf(NonRetryableException.class)
+			.hasMessage("Process variable 'applicationMonth' is not a month (yyyy-MM)");
+		verifyNoInteractions(actualisationServiceMock);
 	}
 
 	@Test

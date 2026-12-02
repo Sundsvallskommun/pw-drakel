@@ -1,13 +1,10 @@
 package se.sundsvall.drakel.businesslogic.worker;
 
-import java.time.YearMonth;
-import java.time.format.DateTimeParseException;
 import java.util.Map;
 import org.camunda.bpm.client.spring.annotation.ExternalTaskSubscription;
 import org.camunda.bpm.client.task.ExternalTask;
 import org.springframework.stereotype.Component;
 import se.sundsvall.drakel.businesslogic.handler.FailureHandler;
-import se.sundsvall.drakel.exception.NonRetryableException;
 import se.sundsvall.drakel.service.PaymentStatusService;
 import se.sundsvall.drakel.service.ProcessReportService;
 
@@ -40,7 +37,7 @@ public class CheckPaymentStatusWorker extends AbstractTaskWorker {
 			getRequiredVariable(externalTask, PROCESS_VARIABLE_NAMESPACE),
 			errandId,
 			getRequiredVariable(externalTask, PROCESS_VARIABLE_APPLICANT),
-			toApplicationMonth(getRequiredVariable(externalTask, PROCESS_VARIABLE_APPLICATION_MONTH)));
+			getRequiredMonthVariable(externalTask, PROCESS_VARIABLE_APPLICATION_MONTH));
 
 		// The detail is one of the service's own status texts, with counts and months only.
 		logInfo("Payment status of errand {} read (effectuated: {}, overdue: {}, detail: {})", sanitizeForLogging(errandId), paymentStatus.effectuated(), paymentStatus.overdue(),
@@ -50,13 +47,5 @@ public class CheckPaymentStatusWorker extends AbstractTaskWorker {
 			PROCESS_VARIABLE_PAYMENT_EFFECTUATED, paymentStatus.effectuated(),
 			PROCESS_VARIABLE_PAYMENT_STATUS_DETAIL, paymentStatus.detail(),
 			PROCESS_VARIABLE_PAYMENT_OVERDUE, paymentStatus.overdue());
-	}
-
-	private static YearMonth toApplicationMonth(final String applicationMonth) {
-		try {
-			return YearMonth.parse(applicationMonth);
-		} catch (final DateTimeParseException e) {
-			throw new NonRetryableException("Process variable '%s' is not a month (yyyy-MM)".formatted(PROCESS_VARIABLE_APPLICATION_MONTH), e);
-		}
 	}
 }

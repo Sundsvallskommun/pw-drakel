@@ -1,25 +1,25 @@
 # Care management
 
 api-service-caremanagement. Owns the financial assistance errands and keeps what the process found in Lifecare on
-them. The process reaches it through this service's workers. The payment status calls Lifecare through
-[lifecare-integrator](lifecare-integrator.md) and reports back here
-([adr/0009](../adr/0009-process-steps-call-lifecare.md)); the actualisation and the income basis still reach Lifecare
-through care-management.
+them. The process reaches it through this service's workers. The payment status and the actualisation call Lifecare
+through [lifecare-integrator](lifecare-integrator.md) and report back here
+([adr/0009](../adr/0009-process-steps-call-lifecare.md)); the income basis still reaches Lifecare through
+care-management's calculation prepare.
 
 ## Used by
 
-|              Worker              |             Topic              |                                                           What it does                                                            |                            Writes                             |
-|----------------------------------|--------------------------------|-----------------------------------------------------------------------------------------------------------------------------------|---------------------------------------------------------------|
-| `UpdateErrandWorker`             | `UpdateErrandTask`             | Patches the errand with the fields the step sets                                                                                  | –                                                             |
-| `CreateActualisationWorker`      | `CreateActualisationTask`      | Creates the errand's actualisation in Lifecare                                                                                    | `actualisationId`, when care-management answers one           |
-| `CheckPaymentStatusWorker`       | `CheckPaymentStatusTask`       | Reads the errand's Lifecare service, payment ids and payment decision, and writes back the service and the payments it found paid | `paymentEffectuated`, `paymentStatusDetail`, `paymentOverdue` |
-| `CreateErrandNotificationWorker` | `CreateErrandNotificationTask` | Notifies the errand's caseworker                                                                                                  | –                                                             |
-| `PrepareIncomeBasisWorker`       | `PrepareIncomeBasisTask`       | Reads the household, and posts the income basis to the calculation prepare                                                        | `ssbtekError`                                                 |
+|              Worker              |             Topic              |                                                              What it does                                                               |                            Writes                             |
+|----------------------------------|--------------------------------|-----------------------------------------------------------------------------------------------------------------------------------------|---------------------------------------------------------------|
+| `UpdateErrandWorker`             | `UpdateErrandTask`             | Patches the errand with the fields the step sets                                                                                        | –                                                             |
+| `CreateActualisationWorker`      | `CreateActualisationTask`      | Reads the errand, its decisions and attachments, marks the actualisation request, and records the actualisation, service and caseworker | `actualisationId`                                             |
+| `CheckPaymentStatusWorker`       | `CheckPaymentStatusTask`       | Reads the errand's Lifecare service, payment ids and payment decision, and writes back the service and the payments it found paid       | `paymentEffectuated`, `paymentStatusDetail`, `paymentOverdue` |
+| `CreateErrandNotificationWorker` | `CreateErrandNotificationTask` | Notifies the errand's caseworker                                                                                                        | –                                                             |
+| `PrepareIncomeBasisWorker`       | `PrepareIncomeBasisTask`       | Reads the household, and posts the income basis to the calculation prepare                                                              | `ssbtekError`                                                 |
 
 The steps that run them are listed per process in [processes/](../processes/).
 
-The workers go through `ErrandService`, `FinancialAssistanceService`, `PaymentStatusService` or
-`IncomeBasisService`, which go through `CareManagementIntegration`.
+The workers go through `ErrandService`, `ActualisationService`, `PaymentStatusService` or `IncomeBasisService`,
+which go through `CareManagementIntegration`.
 
 `ProcessReportService` reports each process's state to care-management. `AbstractTaskWorker`, `FailureHandler` and
 `ProcessService` call it, see Process reports under Behaviour worth knowing.
@@ -31,7 +31,6 @@ The workers go through `ErrandService`, `FinancialAssistanceService`, `PaymentSt
 | `GET /{municipalityId}/{namespace}/errands/{errandId}`                                             | Read the errand's caseworker before notifying                                               |
 | `PATCH /{municipalityId}/{namespace}/errands/{errandId}`                                           | Update an errand                                                                            |
 | `POST /{municipalityId}/{namespace}/errands/{errandId}/notifications`                              | Notify a caseworker                                                                         |
-| `POST /{municipalityId}/{namespace}/errands/financial-assistance/actualisation`                    | Create the actualisation in Lifecare                                                        |
 | `GET /{municipalityId}/{namespace}/errands/financial-assistance/{errandId}/household-identifiers`  | Read the personal numbers of the household before reading SSBTEK                            |
 | `POST /{municipalityId}/{namespace}/errands/financial-assistance/calculation/prepare`              | Post the classified incomes, warnings and day-check facts                                   |
 | `PUT /{municipalityId}/{namespace}/errands/{errandId}/processes/{processInstanceId}`               | Report the state of a process instance                                                      |
@@ -86,9 +85,10 @@ type=processEngine`, which care-management records as the actor in the errand's 
   `assignedUserId` that the step sets as a process variable, and nothing else. api-service-operaton's
   `update-errand` also took `category`, `type`, `contactReason` and `contactReasonDescription`; care-management's
   patch has no such fields.
-- `CreateActualisationTask` needs `applicant` and `applicationMonth` as well. care-management records the
-  actualisation on the errand and answers the one already recorded rather than creating a second, so a retry creates
-  nothing new in Lifecare. That works only with the errand's id, which is why the step requires it.
+- `CreateActualisationTask` needs `applicant` and `applicationMonth` (`yyyy-MM`) as well. It records the
+  actualisation on the errand as a `Decision(ACTUALISATION)` and answers one already recorded rather than creating a
+  second, so a retry creates nothing new in Lifecare. That works only with the errand's id, which is why the step
+  requires it. How it works is in [lifecare-integrator.md](lifecare-integrator.md#actualisation).
 - `CheckPaymentStatusTask` needs `applicant` and `applicationMonth` (`yyyy-MM`; another form raises an incident at
   once) and makes no payment (Draken registers it). How it reads Lifecare is in
   [lifecare-integrator.md](lifecare-integrator.md#payment-status). It holds the same long lock as the writing steps:
