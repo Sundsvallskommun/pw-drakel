@@ -15,7 +15,9 @@ and sends no signal events.
 - The errand event has no `SIGNAL` subtype and no `signalName`.
 - A `SIGNAL` sent anyway is an unknown subtype, handled as any subtype this service does not know. With a running
   instance it is answered 202 and changes nothing. Without one it is treated as a start: it starts the process when it
-  carries a `processKey` and `startAllowed`, and is answered 202 without a start otherwise. A `signalName` in the body
+  carries a `processKey` and `startAllowed` (care-management's flag that the event may start a process, see
+  [operaton/process-instances.md](../operaton/process-instances.md#errand-events)), and is answered 202 without a
+  start otherwise. A `signalName` in the body
   is ignored.
 
 ## Consequences

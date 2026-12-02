@@ -1,6 +1,8 @@
 # rakel-eb-ateransokan
 
-Deployment name `rakel-eb-ateransokan`. Tenant: `DRAKEL`. TODO: the decisions are published without a tenant today. Confirm the modeler can publish under one.
+Deployment name `rakel-eb-ateransokan`. Tenant: `DRAKEL` is the target; today the decisions are published without a tenant. careM evaluates them without
+naming a tenant, so they work either way while each key exists in one tenant only. TODO: confirm the modeler can
+publish under a tenant.
 
 Warnings from the answers in a renewal application and from comparing it with the previous normberäkning. Rules for
 every decision are in [architecture.md](../architecture.md#dmn-decisions).

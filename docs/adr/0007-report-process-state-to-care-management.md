@@ -23,14 +23,16 @@ Earlier this service reported nothing.
 - Work out COMPLETED in code. After a completed step or a correlated message, an instance the engine no longer runs
   has ended. The models stay as they are, with no reporting step.
 - No awaiting signals. `PaymentDecisionReceived` and `ErrandWithdrawn` come from care-management's own actions, so
-  they count as internal, like pw-alkt's `errandUpdated`. `awaitingSignals` is always empty.
+  they count as internal, like pw-alkt's `errandUpdated`. `awaitingSignals` is always empty. (Amended by 0008:
+  the report has no `awaitingSignals` any more.)
 - No `errandVersion` and no `started`: care-management has no errand version yet.
 - A report that fails is logged and dropped, as in pw-alkt. It never fails a step or an event.
 
 ## Consequences
 
 - care-management takes the errand's process instance id from the first report.
-- care-management's signal endpoint has nothing to accept until a model gets a step a caseworker signals.
+- care-management's signal endpoint has nothing to accept until a model gets a step a caseworker signals. (Amended
+  by 0008: care-management has dropped the signal endpoint.)
 - Without reconciliation a lost report stays lost until the next one, and a process that ends while the report fails
   never shows COMPLETED.
 - A timer wait has no message subscription, so the last report stays RUNNING at the step before it.

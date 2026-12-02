@@ -50,7 +50,10 @@ errand. The integrator reads neither header yet, see [todo/lifecare-integrator.m
 - An answer without the body a call needs, or a created actualisation without an id, is a 502 and is retried, as is a
   server error or a timeout.
 - The read timeout is 90 seconds: an attachment upload onto an actualisation has taken about 40.
-- A client error does not count against the `lifecare-integrator` circuit breaker.
+- A client error does not count against the `lifecare-integrator` circuit breaker, which takes no effect at all, see
+  the root README.
+- Three lookups are best effort and never fail the step: the payment status's lookup of the errand's service, and
+  the actualisation's caseworker lookup and archive, see below.
 - The person is always the process's `applicant` party id. Lifecare's keys (service, payment and actualisation ids)
   come from care-management's errand or from what the step found for that errand, never from a process variable.
 
@@ -59,11 +62,13 @@ errand. The integrator reads neither header yet, see [todo/lifecare-integrator.m
 `PaymentStatusService` reproduces what care-management's `payment-status` did:
 
 1. Read the errand from care-management: its `lifecarePaymentIds` and `lifecareServiceId`.
-2. The deadline is three working days (`WorkingDayCalendar`) after the earliest `PAYMENT` decision's `decisionDate`,
-   else the Swedish day it was recorded, else today. `paymentOverdue` is true from the day after, while unpaid
-   ([adr/0011](../adr/0011-payment-deadline-computed-here.md)).
-3. Read the applicant's payments from the first day of the month before the application month to the later of the
-   month's last day and a month past today.
+2. The deadline is three working days (`WorkingDayCalendar`) after the decision day. Each `PAYMENT` decision on the
+   errand gives a day, its `decisionDate` or, without one, the Swedish date of its `created`. The decision day is the
+   earliest of these, and today when there is none. `paymentOverdue` is true from the day after the deadline, while
+   unpaid ([adr/0011](../adr/0011-payment-deadline-computed-here.md)).
+3. Read the applicant's payments from the first day of the month before the application month up to the last day of
+   the application month, or up to today's date one month on when that is later. The window runs ahead of today
+   because a payment registered for a coming pay day is dated ahead.
 4. With linked payment ids: paid when Lifecare gives each a pay date.
 5. Without: the errand's service id, or else the applicant's open financial assistance service from the actualisation
    proposal (the first service of a type that `lifecare.actualisation.type` accepts), which is then set on the errand.
@@ -71,7 +76,9 @@ errand. The integrator reads neither header yet, see [todo/lifecare-integrator.m
    is no lookup, so care-management refusing it raises an incident and a server error is retried. Then the payments
    on that service whose concerned month holds `yyyy-MM`, less those care-management's claims call says another
    errand holds. When none remain, there is no payment for the month. When the rest are all paid they are linked to
-   the errand in one call, and the errand is paid. A payment the caseworker linked meanwhile must be paid too.
+   the errand in one call. The step then reads the errand again. If its linked ids now include one it did not just
+   link, such as one the caseworker linked while the step ran, every linked id must have a pay date among the
+   payments read in step 3, as in step 4. Otherwise the errand is paid.
 
 `paymentStatusDetail` is one of the texts in `PaymentStatusService`, with counts and months only, and empty once paid:
 
@@ -93,8 +100,8 @@ actualisation, so a retry must never create a second one.
    `data.applicationType` of `NEW` is a new application.
 3. `POST …/actualisation-request` to care-management. A 409 means an earlier attempt got this far.
 4. The caseworker, best effort: the applicant's services from `lifecare.actualisation.caseworkerLookbackMonths` before
-   the intake date to it, of which the open one (no end date, or none before the intake date) that names a caseworker
-   and started last. That name, trimmed and in any case, is looked up among `lifecare.actualisation.usersLimit` users,
+   the intake date to it, of which the open one (no end date, or an end date on or after the intake date) that names
+   a caseworker and started last. That name, trimmed and in any case, is looked up among `lifecare.actualisation.usersLimit` users,
    skipping disabled ones. A lookup that fails creates the actualisation without a caseworker.
 5. Read the proposal and assemble the actualisation: type (`newApplicationType` for a new application, else `type`),
    reason and from-who from that type's own lists, organisation, the first specify type when the type requires one,
@@ -109,8 +116,8 @@ actualisation, so a retry must never create a second one.
    ekonomiskt bistånd <errandNumber>") and its `GENERATED` `sammanstallning.pdf` as `<errandNumber>_bilagor.pdf`
    ("Bilagor till ansökan <errandNumber>"), document and sender type `1`, sender `Draken`. A failure is noted, not
    thrown: the actualisation exists by then.
-8. Record, in this order: the service the actualisation is linked to, when it has one; the caseworker's network id (or
-   Lifecare id) as the errand's `assignedUserId`, when found; last the `ACTUALISATION` decision with the id, created by
+8. Record, in this order: the service the actualisation is linked to, when it has one; the caseworker as the errand's
+   `assignedUserId`, when found: the user's network id, or the Lifecare user id when the network id is blank; last the `ACTUALISATION` decision with the id, created by
    `drakel`. A 409 on the decision raises an incident. The decision is the last write, so a retry after a failure
    before it does the other writes again, which are idempotent, and a retry after it stops at step 1
    ([adr/0012](../adr/0012-write-order-in-the-lifecare-steps.md)).

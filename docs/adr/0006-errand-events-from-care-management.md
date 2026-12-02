@@ -16,7 +16,8 @@ retry queue.
 - The event is pw-alkt's `ErrandEvent`, with `startVariables` (party ids, application month, SSBTEK window) for a
   start and `decision` for a decision. care-management keeps working out the start variables; no personal number is
   sent.
-- care-management describes what happened to the errand (`DECISION`, `WITHDRAWN`, `SIGNAL`). This service owns the
+- care-management describes what happened to the errand (`DECISION`, `WITHDRAWN`, `SIGNAL`; amended by 0008: `SIGNAL` is
+  gone). This service owns the
   models' message names and translates.
 - Retries stay with the sender, as in pw-alkt: this service has no database. A start finds a running instance first
   and starts nothing then, so a start can be delivered again.

@@ -9,8 +9,8 @@ ids and expressions are those of [rakel-ekonomiskt-bistand.md](rakel-ekonomiskt-
 
 ## Started by
 
-As the renewal, see [rakel-ekonomiskt-bistand.md](rakel-ekonomiskt-bistand.md#started-by), for a new-application
-errand. Start variables are those of the renewal, but only `applicant` and `applicationMonth` are required;
+As the renewal, see [rakel-ekonomiskt-bistand.md](rakel-ekonomiskt-bistand.md#started-by), on an event with
+`processKey` `rakel-ekonomiskt-bistand-nyansokan`. Start variables are those of the renewal, but only `applicant` and `applicationMonth` are required;
 `coApplicant`, `fromDate` and `toDate` are not read.
 
 ## Phases and steps
@@ -25,7 +25,7 @@ errand. Start variables are those of the renewal, but only `applicant` and `appl
 ## Workers
 
 As in [rakel-ekonomiskt-bistand.md](rakel-ekonomiskt-bistand.md#workers), without `PrepareIncomeBasisTask`.
-`UpdateErrandTask` runs seven status steps here.
+`UpdateErrandTask` runs the renewal's six status steps and `set_status_vantar_beslut`.
 
 ## Messages and variables
 
@@ -34,5 +34,6 @@ As in [rakel-ekonomiskt-bistand.md](rakel-ekonomiskt-bistand.md#messages-and-var
 
 ## When a step fails
 
-As in [rakel-ekonomiskt-bistand.md](rakel-ekonomiskt-bistand.md#when-a-step-fails). Every failing step ends in an
-incident after its retries.
+As in [rakel-ekonomiskt-bistand.md](rakel-ekonomiskt-bistand.md#when-a-step-fails). There is no income step, so
+every failing step ends in an incident, after its retries or at once by the rules in
+[architecture.md](../architecture.md#rules-for-every-step).

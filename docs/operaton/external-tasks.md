@@ -23,17 +23,24 @@ retry that comes due wakes no open fetch.
 
 ## Locks
 
-The engine locks each fetched task for 20 seconds unless the worker's subscription says otherwise. Until the lock runs
-out no other client can fetch the task.
+The engine locks each fetched task for as long as the subscription asks. The client library asks for 20 seconds unless
+the subscription sets a lock duration, and every worker here sets one, see below. Until the lock runs out no other
+client can fetch the task.
 
 The tasks of one fetch run in sequence, so a task waits for the ones before it. When they are slow, its lock can run
 out before it starts, and another instance of the service can fetch and run it as well. A run can also outlive the
 default lock by itself: besides the step's own calls, it reports the process's state to care-management before and
 after the step. Every worker therefore subscribes with the lock duration
-`AbstractTaskWorker.LOCK_DURATION_COVERING_TIMEOUTS_IN_MILLISECONDS`, 20 minutes. That covers every call and report of
-the run timing out, so a step that writes outside the process does not run twice. The worst case is the actualisation:
-seven calls to lifecare-integrator of up to 95 seconds each (5 to connect, 90 to read), about eleven minutes, then its
-calls to care-management and the reports before and after the step.
+`AbstractTaskWorker.LOCK_DURATION_COVERING_TIMEOUTS_IN_MILLISECONDS`, 20 minutes, the status steps included. That
+covers every call and report of the run timing out, so a step that writes outside the process does not run twice.
+For the actualisation, the payment status, the notification and the status steps the number of calls is fixed, and
+the worst of them is the actualisation: seven calls to lifecare-integrator of up to 95 seconds each (5 to connect, 90
+to read), about eleven minutes, then its calls to care-management and the reports before and after the step.
+
+`PrepareIncomeBasisTask` is not bounded that way. It reads SSBTEK once per person in the household, up to 35 seconds
+each (5 to connect, 30 to read), and evaluates a decision once per income and per a-kassa answer, up to 25 seconds
+each. A large household whose calls all time out can outlive the 20 minutes, and the step can then run twice and
+post the income basis twice, see [todo/ssbtek.md](../todo/ssbtek.md).
 
 ## Backoff
 
@@ -78,7 +85,8 @@ nothing when it runs on. A withdrawal that raced the step thus does not leave ca
 
 When the engine refuses the completion (`BadRequestException`, or `EngineException` for an error inside the engine),
 the service logs it at error level and raises an incident at once, since waiting for the lock would only have the
-completion refused again. When completing fails because the connection was lost or for an unknown transport error,
+completion refused again. That goes through `FailureHandler` like any other incident, so care-management gets a
+FAILED report, after the RUNNING the worker sent before the step. When completing fails because the connection was lost or for an unknown transport error,
 the service logs it at error level and does not tell the engine: the completion may have reached it, and a reported
 failure would run the step again at once. The step runs again only once its lock has run out.
 

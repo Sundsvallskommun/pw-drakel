@@ -1,6 +1,9 @@
 # rakel-eb-svarskvalitet
 
-Deployment name `rakel-eb-svarskvalitet`. Tenant: `DRAKEL`. TODO: the decisions are published without a tenant today. Confirm the modeler can publish under one.
+Deployment name `rakel-eb-svarskvalitet`. Tenant: `DRAKEL` is the target; today the decisions are published without a tenant. Until they are published under
+`DRAKEL`, `PrepareIncomeBasisTask` cannot evaluate `Decision_ssbtekSvarKvalitet` and counts every a-kassa answer as
+unverifiable, see [todo/deploy.md](../todo/deploy.md). TODO: confirm the
+modeler can publish under a tenant.
 
 How far an organisation's answer in SSBTEK can be trusted. Rules for every decision are in
 [architecture.md](../architecture.md#dmn-decisions).

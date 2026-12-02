@@ -17,7 +17,8 @@ Done when each of the three keys exists in tenant `DRAKEL` only.
 
 `PrepareIncomeBasisTask` evaluates `Decision_inkomstRalista` and `Decision_ssbtekSvarKvalitet` in tenant `DRAKEL`.
 They are published without a tenant today, so every run of the step that has an income to classify raises an incident
-("Decision '…' is not published in tenant DRAKEL"). Only answer quality degrades instead, see
+("Decision '…' is not published in tenant DRAKEL"). The missing `Decision_ssbtekSvarKvalitet` raises none: the step
+counts every a-kassa answer as unverifiable and goes on, see
 [dmn/rakel-eb-svarskvalitet.md](../dmn/rakel-eb-svarskvalitet.md).
 
 Publish the deployments `rakel-ekonomiskt-bistand-decision` and `rakel-eb-svarskvalitet` under `DRAKEL`, then delete

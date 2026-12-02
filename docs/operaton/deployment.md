@@ -49,15 +49,14 @@ This service evaluates its two decisions by key in tenant `DRAKEL`, in their lat
 when one is missing there is under each decision in [dmn/](../dmn/). careM evaluates the others by key without naming
 a tenant, in their latest version. So:
 
-- `Decision_inkomstRalista` and `Decision_ssbtekSvarKvalitet` must be published under `DRAKEL`. Until they are,
-  every run of `PrepareIncomeBasisTask` that has an income to classify ends in an incident, and every a-kassa answer
+- `Decision_inkomstRalista` and `Decision_ssbtekSvarKvalitet` must be published under `DRAKEL` for the income step
+  to work. Today every decision is published without a tenant, `DRAKEL` is the target. Until they are, every run of `PrepareIncomeBasisTask` that has an income to classify ends in an incident, and every a-kassa answer
   counts as unverifiable, see [todo/deploy.md](../todo/deploy.md).
 - A key must exist in one tenant only, or careM's evaluation without a tenant fails.
 - Removing a decision from a file and publishing again does not remove it from the engine. The older deployment keeps
   it as the latest version of that key.
 
-TODO: find out whether the modeler can publish under tenant `DRAKEL`. Until it can, the decisions are published
-without a tenant.
+TODO: find out whether the modeler can publish under tenant `DRAKEL`.
 
 ## The client
 

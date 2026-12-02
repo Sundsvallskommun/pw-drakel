@@ -22,8 +22,11 @@ publish under a tenant.
 ## Consequences
 
 - A start or an evaluation without a tenant works only while its key exists in one tenant. The definitions with the
-  same keys deployed without a tenant must be deleted from the engine before this service deploys its own.
+  same keys deployed without a tenant must be deleted from the engine before this service deploys its own. (Amended by
+  0004: this service starts by key in `DRAKEL`, so the definitions without a tenant no longer block its start; they
+  still go, since care-management starts them through api-service-operaton until it sends errand events.)
 - A message correlated without a tenant reaches the waiting instance in any tenant, so correlation needs no change.
+  (Amended by 0004: this service correlates each message to its instance by instance id, without a tenant.)
 - The tenant does not keep other workers away from this service's tasks: api-service-operaton's workers fetch from
   every tenant. This service's topics need names of their own.
 - `DRAKEL` differs from the namespace `FINANCIAL_ASSISTANCE` that api-service-caremanagement files the errands under.

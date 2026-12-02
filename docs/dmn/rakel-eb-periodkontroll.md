@@ -1,6 +1,8 @@
 # rakel-eb-periodkontroll
 
-Deployment name `rakel-eb-periodkontroll`. Tenant: `DRAKEL`. TODO: the decisions are published without a tenant today. Confirm the modeler can publish under one.
+Deployment name `rakel-eb-periodkontroll`. Tenant: `DRAKEL` is the target; today the decisions are published without a tenant. careM evaluates them without
+naming a tenant, so they work either way while each key exists in one tenant only. TODO: confirm the modeler can
+publish under a tenant.
 
 The day check of day-benefit payments (aktivitetsstöd, utvecklings- and etableringsersättning). Rules for every
 decision are in [architecture.md](../architecture.md#dmn-decisions).

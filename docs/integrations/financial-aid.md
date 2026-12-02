@@ -22,6 +22,20 @@ rules in `service/incomerules`. Those evaluate two DMN decisions in tenant `DRAK
 |------------------------------------------------------------------------------------|------------------------------------------------------------------|
 | `GET /{municipalityId}/financial-aid?personalNumber={pnr}&fromDate={d}&toDate={d}` | One person's SSBTEK answer over the period, one entry per agency |
 
+The answer's agency keys, as `SsbtekIncomeExtractor` reads them:
+
+|  Key  |                              Agency                              |                              Read for                              |
+|-------|------------------------------------------------------------------|--------------------------------------------------------------------|
+| `fk`  | Försäkringskassan; Pensionsmyndigheten's payments come inside it | Incomes, and the day-check facts on consumed days                  |
+| `so`  | The a-kassor, each answering for itself                          | Arbetslöshetsersättning as income, and each a-kassa's answer       |
+| `csn` | CSN                                                              | Studiemedel, studiehjälp, studiestartsstöd, omställningsstudiestöd |
+| `af`  | Arbetsförmedlingen                                               | The day-check facts on economic decision periods only              |
+
+Each a-kassa's answer under `so` is rated by `Decision_ssbtekSvarKvalitet`. One rated unverifiable, or one the
+decision cannot rate, becomes an unhandled item for the caseworker and never reads as "no income", see
+[dmn/rakel-eb-svarskvalitet.md](../dmn/rakel-eb-svarskvalitet.md). An `error` on `so` as a whole is a read failure,
+see step 4 below.
+
 ## Authentication
 
 OAuth2 client credentials, registration `financial-aid`.
@@ -55,8 +69,11 @@ A run of `PrepareIncomeBasisTask`:
      `coApplicant` itself, and the calculation has no column for incomes without one.
 4. Reports a read failure when a person's whole answer, or one of the agencies the income rules read (`fk`, `so`,
    `csn`), carries an error ([todo/ssbtek.md](../todo/ssbtek.md)), or when a read throws on the last attempt. An earlier
-   attempt that throws is retried. A read failure posts `ssbtekError: true` with blank classified incomes, not an
-   empty list, since care-management reads an empty list as "no incomes this month" and would clear last run's rows.
+   attempt that throws is retried. A read failure posts `errandId`, `applicationMonth`, `applicant`, `coApplicant`
+   when the process names one, `ssbtekError: true`, `classifiedIncomes` as the empty string `""`, and
+   `unhandledIncomes` and `changeWarnings` as empty lists. It sends no `dayCheckBasis`. `classifiedIncomes` is a
+   string holding a JSON list, and it is blank rather than `"[]"` because care-management reads an empty list as "no
+   incomes this month" and would clear last run's rows.
 5. Otherwise classifies the incomes and the a-kassors' answers with the DMN decisions, and posts
    `ssbtekError: false` with the classified incomes, the unhandled items, the change warnings and the applicant's
    day-check facts. An a-kassa answer that could not be verified, a co-applicant without a personal number and a child
@@ -74,12 +91,16 @@ A run of `PrepareIncomeBasisTask`:
 Only `ssbtekError` becomes a process variable. The SSBTEK data and the classification leave as the body of the call
 to care-management.
 
-The step takes the long lock, as the other writing steps do. A 401 or 403 from financial-aid is this service's
+The step takes the 20-minute lock every worker takes, which a large household can outlive, see
+[operaton/external-tasks.md](../operaton/external-tasks.md#locks). A 401 or 403 from financial-aid is this service's
 configuration, so it raises an incident at once. Any other client error (4xx), and an answer without content, counts
 as a read that throws in step 4: it is retried, and on the last attempt it becomes a read failure, not an incident.
 
 The service logs a failed read by its description, see `FailureDescription`, never the exception itself: a client's
 message holds the URL it called, and the URL holds the personal number.
+
+A client error does not count against the `financial-aid` circuit breaker, which takes no effect at all, see the root
+README.
 
 TODO: the two decisions are published without a tenant today, so every evaluation in `DRAKEL` fails. A run with an
 income to classify raises an incident until they are published there, see [todo/deploy.md](../todo/deploy.md).

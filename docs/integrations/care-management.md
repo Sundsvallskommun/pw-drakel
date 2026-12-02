@@ -98,8 +98,8 @@ type=processEngine`, which care-management records as the actor in the errand's 
   requires it. How it works is in [lifecare-integrator.md](lifecare-integrator.md#actualisation).
 - `CheckPaymentStatusTask` needs `applicant` and `applicationMonth` (`yyyy-MM`; another form raises an incident at
   once) and makes no payment (Draken registers it). How it reads Lifecare is in
-  [lifecare-integrator.md](lifecare-integrator.md#payment-status). It holds the same long lock as the writing steps:
-  the reports before and after it and its calls together outlive the client's default lock.
+  [lifecare-integrator.md](lifecare-integrator.md#payment-status). Its lock is the 20 minutes every worker takes,
+  see [operaton/external-tasks.md](../operaton/external-tasks.md#locks).
 - `CreateErrandNotificationTask` needs `notificationDescription`; `notificationContent` is optional and
   `notificationSubType` is `SYSTEM` unless the step sets one of care-management's subtypes (another value raises an
   incident at once). The caseworker is the errand's `assignedUserId`, read when the step runs, so a reassignment while
@@ -112,7 +112,8 @@ type=processEngine`, which care-management records as the actor in the errand's 
   incident names the errand and the status, not care-management's text, see `FailureDescription`. A server error,
   including care-management's 502 when Lifecare fails, or a timeout is retried, see
   [operaton/external-tasks.md](../operaton/external-tasks.md#when-a-worker-fails).
-- A client error does not count against the `care-management` circuit breaker.
+- A client error does not count against the `care-management` circuit breaker, which takes no effect at all, see the
+  root README.
 - A 409 and a 404 keep their status through the error decoder, so the calls that expect one can tell it from another
   refusal. Anywhere else they raise an incident like any client error.
 
@@ -123,9 +124,8 @@ stands and that it ended only from these reports ([adr/0007](../adr/0007-report-
 A report is care-management's `ErrandProcessReport`, the same shape as Support Management's, with `processService` = `pw-drakel`, `processKey`,
 `processStatus`, `currentActivityId`, `currentActivityName` (the element's name in the model), `externalTaskId` and
 `error`. The instance id is in the path only. A worker's report goes to the errand of the process's business key
-(`CareManagementMapper.toReportTarget`), which is the errand id in every model; an instance care-management started
-through api-service-operaton has `errandId` only as an input of its steps. A report from `ProcessService` goes to the
-errand of the event.
+(`CareManagementMapper.toReportTarget`). That is the errand id, since this service starts every instance its workers
+run on the errand id. A report from `ProcessService` goes to the errand of the event.
 
 |                          Moment                          | `processStatus` | `currentActivityId` | `externalTaskId` |
 |----------------------------------------------------------|-----------------|---------------------|------------------|
@@ -148,7 +148,8 @@ errand of the event.
 - A wait state is a message subscription. `ErrandWithdrawn` listens wherever the instance stands, so it never counts
   as one. A timer is no wait state, so an instance on `wait_payment` or on `daily_retry` alone stays RUNNING at the
   step before it.
-- `activities` is always empty. `errandVersion` and `started` are never set.
+- `activities` is always empty. `errandVersion` and `started` are never set. The report has no `awaitingSignals`;
+  care-management's contract dropped it ([adr/0008](../adr/0008-no-signal-events.md)).
 - A step that runs on to the next step or a timer reports RUNNING at itself once more after its completion
   ([adr/0013](../adr/0013-report-a-step-that-runs-on-twice.md)).
   care-management holds a step as working until its task reports a second time, and warns of concurrent tasks when the

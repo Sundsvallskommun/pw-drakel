@@ -1,9 +1,9 @@
 # Architecture
 
-pw-drakel will run the BPMN processes behind financial assistance (ekonomiskt bistånd) errands. It is the
-counterpart of pw-alkt, which does the same for alcohol and tobacco permits.
+pw-drakel runs the BPMN processes behind financial assistance (ekonomiskt bistånd) errands. It is the counterpart
+of pw-alkt, which does the same for alcohol and tobacco permits.
 
-Today the service deploys the three financial assistance processes in `processmodels/` under tenant `DRAKEL` at
+The service deploys the three financial assistance processes in `processmodels/` under tenant `DRAKEL` at
 startup, see [processes/](processes/): [renewal](processes/rakel-ekonomiskt-bistand.md),
 [new application](processes/rakel-ekonomiskt-bistand-nyansokan.md) and
 [supplementary application](processes/rakel-ekonomiskt-bistand-tillaggsansokan.md). It is an external task client
@@ -20,8 +20,10 @@ payments api-service-lifecare-integrator ([adr/0009](adr/0009-process-steps-call
 
 api-service-caremanagement owns the errand and sends errand events to this service, which starts, steers and ends the
 processes in tenant `DRAKEL` ([adr/0004](adr/0004-processes-started-through-this-service.md),
-[adr/0006](adr/0006-errand-events-from-care-management.md)). Until care-management sends them, it still starts the
-processes and sends their messages itself, through api-service-operaton.
+[adr/0006](adr/0006-errand-events-from-care-management.md)). care-management sends these events from its branch
+`pw-drakel`. TODO: find out when that branch runs in Drakel. Until it does, care-management there still starts the
+process definitions without a tenant and correlates their messages through api-service-operaton. This service never
+sees those instances, since it fetches tasks in tenant `DRAKEL` only, see [todo/deploy.md](todo/deploy.md).
 
 The service reports each process's state back to care-management: after a start, when a step runs, completes or
 fails, after a correlated message, and when a worker finds its task gone. A report that fails is dropped and never fails the step or the event, see
@@ -30,9 +32,9 @@ fails, after a correlated message, and when a worker finds its task gone. A repo
 
 ## Endpoints
 
-|                          Endpoint                          |                                                         What it does to a process                                                          |
-|------------------------------------------------------------|--------------------------------------------------------------------------------------------------------------------------------------------|
-| `POST /{municipalityId}/{namespace}/process/errand-events` | Starts, correlates or deletes, by the event, see [operaton/process-instances.md](operaton/process-instances.md#errand-events). Answers 202 |
+|                          Endpoint                          |                                                                                               What it does to a process                                                                                                |
+|------------------------------------------------------------|------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|
+| `POST /{municipalityId}/{namespace}/process/errand-events` | Starts, correlates or deletes, by the event, see [operaton/process-instances.md](operaton/process-instances.md#errand-events). Answers 202 when handled or ignored; the refusals (400, 409, 422, 502) are listed there |
 
 ## Layers
 
@@ -67,8 +69,11 @@ The packages sit under `src/main/java/se/sundsvall/drakel/`.
   answer on every retry. A server error, a timeout, or an answer without the body the call needs (a 502 of our own) is
   retried. Three kinds of call differ: the care-management calls that expect a 404 or 409
   ([integrations/care-management.md](integrations/care-management.md#draft-contract)), the payment link whose 409 is
-  retried, and financial-aid, where a 401 or 403 is an incident and any other 4xx counts as a failed SSBTEK read
+  retried, and financial-aid, where a 401 or 403 is an incident and any other 4xx is retried and, on the last
+  attempt, becomes a failed SSBTEK read instead of an incident
   ([integrations/financial-aid.md](integrations/financial-aid.md#behaviour-worth-knowing)).
+- **Some Lifecare lookups never fail the step.** A few are best effort: a failure is logged and the step goes on
+  without them, see [integrations/lifecare-integrator.md](integrations/lifecare-integrator.md#behaviour-worth-knowing).
 - **A wrong process variable raises an incident at once.** A required variable that is missing, blank or not a string,
   an optional one that is not a string, and a month that is not `yyyy-MM` are wrong on every retry.
 - **No personal number is a process variable.** The engine keeps every variable in its history. `PrepareIncomeBasisTask`
