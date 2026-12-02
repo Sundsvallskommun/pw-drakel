@@ -14,10 +14,10 @@
   <bpmn:process id="rakel-ekonomiskt-bistand" name="rakel-ekonomiskt-bistand" isExecutable="true" camunda:historyTimeToLive="P180D">
     <bpmn:documentation>Rakel 2.0 – automatiserad ärendeberedning för ekonomiskt bistånd (VOF/IFO), återansökan.
 
-Startas av api-service-caremanagement när ett EB-återansökansärende skapas (Mina sidor-intaget).
-businessKey = errandId. Portalens ingång ligger UTANFÖR processen.
+Startas av pw-drakel (tenant DRAKEL) på api-service-caremanagements ärendehändelse när ett EB-återansökansärende
+skapas (Mina sidor-intaget). businessKey = errandId. Portalens ingång ligger UTANFÖR processen.
 
-Processvariabler vid start (careM seedar SKALÄRER via startProcessInstanceByKey — ingen list-
+Processvariabler vid start (pw-drakel sätter SKALÄRER ur händelsens startVariables — ingen list-
 indexering): municipalityId, namespace, applicant (partyId), coApplicant (valfri partyId),
 applicationMonth (yyyy-MM), fromDate, toDate (SSBTEK-fönster: jämförelseperiod M−2 →
 ansökningsperiod M).
@@ -28,7 +28,7 @@ når. Beredningssteget hämtar dem i stället per körning via careM:s household
 utlämnande hamnar i ärendets händelselogg.
 
 Flöde: Status UNDER_REVIEW → skapa aktualisering + arkivera bilagor i Lifecare → bered inkomstunderlaget
-(SSBTEK för sökande + ev. medsökande, inkomstregelverket, DMN-flaggor/varningar) → careM uppdaterar
+(SSBTEK för sökande + ev. medsökande + barn, inkomstregelverket, DMN-flaggor/varningar) → careM uppdaterar
 sitt utkast till normberäkning (ett förslag, inte Lifecares beräkning) och rapporterar informationComplete
 (täcker årets normberäkning alla förra månadens inkomsttyper?) → första varvet: skicka REKOMMENDATION +
 status AWAITING_DECISION.
@@ -48,17 +48,18 @@ REJECTED → Avslagen → CLOSED (close_errand_avslag, sedan v24) → slut. Proc
 Lifecare från Drakens Beslut-flik före finalize. Efter finalize länkar BFF:en careM-beslutet till Lifecare-beslutet
 och registrerar utbetalningarna direkt i Lifecare; fel lämnas synliga för omförsök.
 
-CheckPaymentStatusTask är inkopplad: workern i pw-drakel frågar careM, som verifierar just de utbetalningar ärendets
-beslut skapade (via Lifecare-id:t BFF:en kvitterat) mot Lifecare FC. Ett negativt svar loopar efter fem minuter,
-och skälet står i paymentStatusDetail. När careM:s deadline passerat (3 arbetsdagar efter beslutet, eller direkt
-om bifallet saknar beslutade utbetalningar) får handläggaren EN notis via notify_payment_overdue; loopen
+CheckPaymentStatusTask är inkopplad: workern i pw-drakel läser ärendets utbetalningar i Lifecare via
+lifecare-integrator (de Lifecare-id:n som är länkade till ärendet, annars sökandens utbetalningar på ärendets insats
+för ansökningsmånaden). Ett negativt svar loopar efter fem minuter, och skälet står i paymentStatusDetail. När
+deadlinen passerat (3 arbetsdagar efter ärendets tidigaste PAYMENT-beslut, räknat i pw-drakel; utan sådant beslut
+räknas från i dag) får handläggaren EN notis via notify_payment_overdue; loopen
 fortsätter men glesare, en timme mellan avläsningarna i stället för fem minuter (v24: en fastnad utbetalning
 kostade annars en Lifecare-läsning var femte minut så länge instansen lever). Ärendet stängs aldrig på en
 deadline; vilken status ett aldrig utbetalt ärende ska få är ett separat beslut som inte är taget. Steget fetch-lifecare-supplements är borttaget
 (RPA-avvecklingen 2026-09-24): Draken läser bevakningar, journal och dokument direkt i Lifecare.
 
-Återtagen ansökan (v25, kvarlistan A2): händelseundersprocessen subprocess_aterkallad avslutar instansen när careM korrelerar
-meddelandet ErrandWithdrawn (businessKey = errandId), oavsett var den står - dygnsloopen, beslutsväntan eller betalningsloopen.
+Återtagen ansökan (v25, kvarlistan A2): händelseundersprocessen subprocess_aterkallad avslutar instansen när pw-drakel korrelerar
+meddelandet ErrandWithdrawn på careM:s WITHDRAWN-händelse (instansen hittas på businessKey = errandId), oavsett var den står - dygnsloopen, beslutsväntan eller betalningsloopen.
 careM sätter status WITHDRAWN själv före meddelandet; processen sätter ingen status och skriver ingenting till Lifecare på vägen ut.</bpmn:documentation>
 
     <bpmn:startEvent id="start" name="Ansökan inkommen">
@@ -81,7 +82,7 @@ careM sätter status WITHDRAWN själv före meddelandet; processen sätter ingen
 
     <bpmn:serviceTask id="create_actualisation" name="Aktualisera &amp; arkivera ansökan"
                       camunda:type="external" camunda:topic="CreateActualisationTask">
-      <bpmn:documentation>Skapar aktualisering/händelse i Lifecare och arkiverar ansökan (inkl. bilagor) via careM → Lifecare FC.</bpmn:documentation>
+      <bpmn:documentation>Skapar aktualisering/händelse i Lifecare och arkiverar ansökan (inkl. bilagor) via lifecare-integrator.</bpmn:documentation>
       <bpmn:extensionElements>
         <camunda:inputOutput>
           <camunda:inputParameter name="municipalityId">${municipalityId}</camunda:inputParameter>
@@ -97,7 +98,7 @@ careM sätter status WITHDRAWN själv före meddelandet; processen sätter ingen
 
     <bpmn:serviceTask id="bered_inkomstunderlag" name="Bered inkomstunderlag (SSBTEK + regelverk + normberäkning)"
                       camunda:type="external" camunda:topic="PrepareIncomeBasisTask">
-      <bpmn:documentation>Hela beredningen i ett steg: workern i pw-drakel slår upp hushållets personnummer via careM:s household-identifiers, läser SSBTEK för sökande och ev. medsökande, utvärderar inkomstregelverket (Decision_inkomstRalista och säsongsregeln för studiehjälp) och postar de klassificerade inkomsterna plus varningarna till careM:s calculation prepare.
+      <bpmn:documentation>Hela beredningen i ett steg: workern i pw-drakel slår upp hushållets personnummer via careM:s household-identifiers, läser SSBTEK för sökande, ev. medsökande och barnen, utvärderar svarskvaliteten (Decision_ssbtekSvarKvalitet) och inkomstregelverket (Decision_inkomstRalista och säsongsregeln för studiehjälp) och postar de klassificerade inkomsterna plus varningarna till careM:s calculation prepare.
 
 Ersätter de fem tidigare stegen fetch_ssbtek, fetch_coapplicant_ssbtek, evaluate_income_regelverk, evaluate_studiehjalp_september och prepare_normberakning. De var separata enbart för att lämna vidare sitt resultat till nästa - och just den överlämningen var felet. En processvariabel lagras i varchar(4000); SSBTEK-svaret passerade 4000 tecken 2026-09-22 och tog hela processen ner. Motorns historik behåller dessutom det som får plats i modellens TTL, dit ingen gallring når.
 
@@ -122,7 +123,7 @@ Enda processvariabeln steget skriver är ssbtekError, som dygnstimern grenar på
     </bpmn:serviceTask>
 
     <bpmn:eventBasedGateway id="wait_loop" name="Vänta på beslut / nästa dag">
-      <bpmn:documentation>Väntar samtidigt på (a) handläggarens beslut (PaymentDecisionReceived) och (b) en timer som hämtar SSBTEK på nytt och bereder om normberäkningen. careM har redan satt status (SUPPLEMENT_REQUESTED/AWAITING_DECISION) och skrivit REKOMMENDATION i prepare-steget. Handläggaren kan godkänna/avslå när som helst; loopen fortsätter tills beslut fattas. Timerns intervall beror på om SSBTEK gick att läsa - se retry_ssbtek.</bpmn:documentation>
+      <bpmn:documentation>Väntar samtidigt på (a) handläggarens beslut (PaymentDecisionReceived) och (b) en timer som hämtar SSBTEK på nytt och bereder om normberäkningen. careM har redan satt status (SUPPLEMENT_REQUESTED/AWAITING_DECISION) och skrivit REKOMMENDATION i prepare-steget. Handläggaren kan godkänna/avslå när som helst; loopen fortsätter tills beslut fattas. Timerns intervall beror på om SSBTEK gick att läsa - se daily_retry.</bpmn:documentation>
       <bpmn:incoming>f_t3_wait</bpmn:incoming>
       <bpmn:outgoing>f_wl_timer</bpmn:outgoing>
       <bpmn:outgoing>f_wl_msg</bpmn:outgoing>
@@ -131,7 +132,7 @@ Enda processvariabeln steget skriver är ssbtekError, som dygnstimern grenar på
     <bpmn:intermediateCatchEvent id="daily_retry" name="Nästa försök">
       <bpmn:documentation>Nytt försök: hämtar SSBTEK på nytt och bereder om normberäkningen (fångar inkomster som tillkommit). Loopar tills handläggaren fattar beslut. TODO: ev. max-antal dagar → flagga till handläggare.
 
-Två intervall, inte ett (verksamhetens svar 2026-09-21, inskrivet i regelverket rev 2026-09-22): gick SSBTEK inte att läsa görs nytt försök om 30 minuter, annars en gång per dygn. Uttrycket läser processvariabeln ssbtekError, som evaluate-income-regelverk sätter på varje varv (true bara när underlaget inte gick att läsa) - intervallet omvärderas alltså varje gång loopen passerar hit, så ett ärende som fastnat i felläge går tillbaka till dygnstakt av sig självt så snart SSBTEK svarar.
+Två intervall, inte ett (verksamhetens svar 2026-09-21, inskrivet i regelverket rev 2026-09-22): gick SSBTEK inte att läsa görs nytt försök om 30 minuter, annars en gång per dygn. Uttrycket läser processvariabeln ssbtekError, som bered_inkomstunderlag (PrepareIncomeBasisTask) sätter på varje varv (true bara när underlaget inte gick att läsa) - intervallet omvärderas alltså varje gång loopen passerar hit, så ett ärende som fastnat i felläge går tillbaka till dygnstakt av sig självt så snart SSBTEK svarar.
 
 execution.getVariable() och inte ${ssbtekError}: en processinstans som startades före den här versionen saknar variabeln, och den formen ger null i stället för att kasta - null är inte true, så den faller tillbaka på P1D.</bpmn:documentation>
       <bpmn:incoming>f_wl_timer</bpmn:incoming>
@@ -142,7 +143,7 @@ execution.getVariable() och inte ${ssbtekError}: en processinstans som startades
     </bpmn:intermediateCatchEvent>
 
     <bpmn:intermediateCatchEvent id="handlaggare_decision" name="Handläggarbeslut">
-      <bpmn:documentation>Korreleras när handläggaren i Draken fattar beslut: careM POST .../process-messages → operaton POST /{municipalityId}/message (PaymentDecisionReceived) med processVariables.paymentDecision=APPROVED|REJECTED. Beslutet bryter den dagliga loopen.</bpmn:documentation>
+      <bpmn:documentation>Korreleras när handläggaren i Draken fattar beslut: careM skickar en DECISION-händelse till pw-drakel, som korrelerar PaymentDecisionReceived med paymentDecision=APPROVED|REJECTED till ärendets instans (hittad på businessKey = errandId). Beslutet bryter den dagliga loopen.</bpmn:documentation>
       <bpmn:incoming>f_wl_msg</bpmn:incoming>
       <bpmn:outgoing>f_msg_g2</bpmn:outgoing>
       <bpmn:messageEventDefinition id="msgdef_decision" messageRef="Message_PaymentDecision" />
@@ -190,7 +191,7 @@ execution.getVariable() och inte ${ssbtekError}: en processinstans som startades
 
     <bpmn:serviceTask id="set_status_beviljad" name="Status: Beviljad"
                       camunda:type="external" camunda:topic="UpdateErrandTask">
-      <bpmn:documentation>Beslut bifall. Beslutet är redan sparat i Lifecare från Drakens Beslut-flik; efter finalize länkar BFF:en careM-beslutet till det och registrerar utbetalningarna i Lifecare. Processen verkställer ingen utbetalning; nästa steg verifierar via careM att just ärendets kvitterade Lifecare-utbetalningar har PayDate.</bpmn:documentation>
+      <bpmn:documentation>Beslut bifall. Beslutet är redan sparat i Lifecare från Drakens Beslut-flik; efter finalize länkar BFF:en careM-beslutet till det och registrerar utbetalningarna i Lifecare. Processen verkställer ingen utbetalning; nästa steg läser via lifecare-integrator om ärendets Lifecare-utbetalningar har PayDate.</bpmn:documentation>
       <bpmn:extensionElements>
         <camunda:inputOutput>
           <camunda:inputParameter name="municipalityId">${municipalityId}</camunda:inputParameter>
@@ -205,7 +206,7 @@ execution.getVariable() och inte ${ssbtekError}: en processinstans som startades
 
     <bpmn:serviceTask id="check_payment_status" name="Läs av utbetalningsstatus"
                       camunda:type="external" camunda:topic="CheckPaymentStatusTask">
-      <bpmn:documentation>Läser via careM om ärendets beslutade utbetalningar är effektuerade i Lifecare FC (matchat på Lifecare-id, inte person + månad) och sätter paymentEffectuated, paymentStatusDetail (varför inte) och paymentOverdue (careM:s deadline på 3 arbetsdagar passerad). Ärendet tas ur businessKey. Processen gör ingen utbetalning; Drakens BFF registrerar den i Lifecare. Vid false loopar processen via wait_payment: fem minuter, en timme efter att notisen skickats.</bpmn:documentation>
+      <bpmn:documentation>Läser via lifecare-integrator om ärendets utbetalningar har PayDate i Lifecare och sätter paymentEffectuated, paymentStatusDetail (varför inte) och paymentOverdue. De Lifecare-id:n som är länkade till ärendet måste alla vara utbetalda; utan länkade räknas sökandens utbetalningar på ärendets insats för ansökningsmånaden, utom dem ett annat ärende håller, och de länkas till ärendet när alla är utbetalda. paymentOverdue: deadlinen, 3 arbetsdagar efter ärendets tidigaste PAYMENT-beslut, är passerad; utan sådant beslut räknas från i dag, så en lucka bara skjuter upp notisen. Ärendet tas ur businessKey. Processen gör ingen utbetalning; Drakens BFF registrerar den i Lifecare. Vid false loopar processen via wait_payment: fem minuter, en timme efter att notisen skickats.</bpmn:documentation>
       <bpmn:extensionElements>
         <camunda:inputOutput>
           <camunda:inputParameter name="municipalityId">${municipalityId}</camunda:inputParameter>
@@ -228,7 +229,7 @@ execution.getVariable() och inte ${ssbtekError}: en processinstans som startades
 
     <bpmn:serviceTask id="notify_payment_overdue" name="Notifiera handläggare: utbetalning dröjer"
                       camunda:type="external" camunda:topic="CreateErrandNotificationTask">
-      <bpmn:documentation>Körs högst en gång per instans (paymentEscalated), när utbetalningen fortfarande inte är effektuerad efter careM:s deadline — 3 arbetsdagar efter beslutet (beslutat 2026-09-23), eller direkt när bifallet saknar beslutade utbetalningar. Notisen går till ärendets tilldelade handläggare (och medhandläggare) med senaste skälet. Loopen fortsätter efteråt, men med en timme mellan avläsningarna i stället för fem minuter (wait_payment); ärendet stängs aldrig på en deadline. Ett ärende utan tilldelad handläggare blir en incident.</bpmn:documentation>
+      <bpmn:documentation>Körs högst en gång per instans (paymentEscalated), när utbetalningen fortfarande inte är effektuerad efter deadlinen — 3 arbetsdagar efter ärendets tidigaste PAYMENT-beslut (beslutat 2026-09-23), räknad i check_payment_status. Notisen går till ärendets tilldelade handläggare (assignedUserId, läst när steget körs) med senaste skälet. Loopen fortsätter efteråt, men med en timme mellan avläsningarna i stället för fem minuter (wait_payment); ärendet stängs aldrig på en deadline. Ett ärende utan tilldelad handläggare blir en incident.</bpmn:documentation>
       <bpmn:extensionElements>
         <camunda:inputOutput>
           <camunda:inputParameter name="municipalityId">${municipalityId}</camunda:inputParameter>
@@ -295,13 +296,13 @@ Att avsluta loopen är ett separat beslut (vilken status ett aldrig utbetalt är
     <bpmn:subProcess id="subprocess_aterkallad" name="Ansökan återtagen" triggeredByEvent="true">
       <bpmn:documentation>Avslutar processen när ansökan återtas (v25, kvarlistan A2). careM har en status WITHDRAWN, men ingenting avslutade processen: ett återtaget ärende fortsatte beredas - dygnsloopen läste SSBTEK och Lifecare på nytt varje dygn (var 30:e minut vid SSBTEK-fel), betalningsloopen läste Lifecare var femte minut respektive var timme, och beslutsväntan stod öppen för alltid.
 
-careM sätter status WITHDRAWN själv och korrelerar därefter meddelandet ErrandWithdrawn med businessKey = errandId. Processen sätter därför ingen status här, och får inte röra statusen efteråt.
+careM sätter status WITHDRAWN själv och skickar därefter en WITHDRAWN-händelse; pw-drakel korrelerar då meddelandet ErrandWithdrawn till ärendets instans (hittad på businessKey = errandId). Processen sätter därför ingen status här, och får inte röra statusen efteråt.
 
 Undersprocessen är avbrytande (isInterrupting="true") och gäller hela instansen: den avslutar processen var den än står - i dygnsloopen (wait_loop, daily_retry, bered_inkomstunderlag), i beslutsväntan (handlaggare_decision) och i betalningsloopen (check_payment_status, wait_payment, notify_payment_overdue) - och river även ett öppet externt steg. En worker som därefter försöker slutföra ett avbrutet steg får ett fel om att uppgiften saknas; det är väntat och det finns inget att göra om.
 
 Ingenting skrivs till Lifecare på vägen ut: inget beslut, ingen utbetalning, ingen journalanteckning och ingen avslutning av ärendet. Ett beslut som redan är sparat i Lifecare ligger kvar som det är. Ett meddelande som kommer sedan instansen redan avslutats har ingen mottagare, och ett beslut (PaymentDecisionReceived) som kommer efter återtagandet återupptar ingenting.</bpmn:documentation>
       <bpmn:startEvent id="start_aterkallad" name="Ansökan återtagen" isInterrupting="true">
-        <bpmn:documentation>Startar när careM korrelerar meddelandet ErrandWithdrawn (businessKey = errandId, inga processvariabler) efter att ha satt status WITHDRAWN. Avbrytande: allt annat i instansen - väntande timers, event-based gateway och öppna externa steg - avbryts i samma stund som meddelandet tas emot, så inget fler SSBTEK- eller Lifecare-anrop görs för ärendet.</bpmn:documentation>
+        <bpmn:documentation>Startar när pw-drakel korrelerar meddelandet ErrandWithdrawn (inga processvariabler) på careM:s WITHDRAWN-händelse, som careM skickar efter att ha satt status WITHDRAWN. Avbrytande: allt annat i instansen - väntande timers, event-based gateway och öppna externa steg - avbryts i samma stund som meddelandet tas emot, så inget fler SSBTEK- eller Lifecare-anrop görs för ärendet.</bpmn:documentation>
         <bpmn:outgoing>f_aterkallad_end</bpmn:outgoing>
         <bpmn:messageEventDefinition id="msgdef_aterkallad" messageRef="Message_ErrandWithdrawn" />
       </bpmn:startEvent>
