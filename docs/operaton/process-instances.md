@@ -16,6 +16,7 @@ for the errand's running instances in `DRAKEL`, of that `processKey` when it has
 | `UPDATE`, subtype `DECISION`      | yes              | `PaymentDecisionReceived` with `paymentDecision` = the event's `decision`        |
 | `UPDATE`, subtype `WITHDRAWN`     | yes              | `ErrandWithdrawn`                                                                |
 | `UPDATE`, subtype `ERRAND`        | yes              | No message: nothing in the models waits for one                                  |
+| `UPDATE`, subtype `PROCESS`       | yes              | No message. The errand was started again, see below                              |
 | any other subtype                 | yes              | Nothing; it answers 202. `SIGNAL` is one of these: no model waits for a signal   |
 
 So the event type alone does not decide a start. `startAllowed` is a boolean on the event that care-management sets
@@ -31,8 +32,8 @@ before it got the message and were reported, the ones after it got nothing. A se
 again to every instance still running, also to one that already took it, and that one answers 409 when no step waits
 for the message any more.
 
-After an `UPDATE` with subtype `ERRAND` or `DECISION`, every external task of each instance found that has no retries
-left gets one more attempt, one lookup per instance, so a caseworker who corrects the errand restarts a step that
+After an `UPDATE` with subtype `ERRAND`, `DECISION` or `PROCESS`, every external task of each instance found that has no retries
+left gets one more attempt, one lookup per instance, so a caseworker who corrects the errand or starts it again restarts a step that
 stood on an incident. The retry comes
 before the message, so a decision that meets a step on an incident gives that step its attempt and then answers 409;
 the sender delivers the decision again once the step has run. A failure of the retry is logged; the event goes on.

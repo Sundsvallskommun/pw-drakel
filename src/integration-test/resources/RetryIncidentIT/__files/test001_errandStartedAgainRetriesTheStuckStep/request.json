@@ -1,0 +1,12 @@
+{
+	"eventId": "3f2b91c4-7d5e-4a10-9c33-8e6b2f0a1d77",
+	"eventType": "CREATE",
+	"eventSubType": "ERRAND",
+	"errandId": "2a8c5e01-6d93-4f48-b7f2-0c1d3e9b4a67",
+	"processKey": "rakel-ekonomiskt-bistand-nyansokan",
+	"startAllowed": true,
+	"startVariables": {
+		"applicant": "cbfdcea3-72d9-40ee-ad9c-4472b6b37bd1",
+		"applicationMonth": "2026-12"
+	}
+}

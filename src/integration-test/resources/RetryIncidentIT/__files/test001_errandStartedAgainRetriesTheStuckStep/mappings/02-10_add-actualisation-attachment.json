@@ -1,0 +1,30 @@
+{
+	"metadata": {
+		"comment": "The case data document and the merge of the applicant's uploads."
+	},
+	"request": {
+		"method": "POST",
+		"urlPath": "/api-lifecare-integrator/2281/actualisations/4711/attachments",
+		"headers": {
+			"X-Sent-By": {
+				"equalTo": "pw-drakel; type=processEngine"
+			},
+			"X-Errand-Id": {
+				"equalTo": "2a8c5e01-6d93-4f48-b7f2-0c1d3e9b4a67"
+			}
+		},
+		"multipartPatterns": [
+			{
+				"matchingType": "ANY",
+				"headers": {
+					"Content-Disposition": {
+						"contains": "name=\"file\""
+					}
+				}
+			}
+		]
+	},
+	"response": {
+		"status": 204
+	}
+}

@@ -13,7 +13,7 @@ Getting started and configuration are in the [root README](../README.md). Change
 | [integrations/financial-aid.md](integrations/financial-aid.md)                                                           | api-service-financial-aid: reading SSBTEK, and how the income basis is prepared                               |
 | [integrations/lifecare-integrator.md](integrations/lifecare-integrator.md)                                               | api-service-lifecare-integrator: the Lifecare calls, the errand header, the timeouts                          |
 | [integrations/messaging.md](integrations/messaging.md)                                                                   | api-service-messaging: the Slack alert when a step raises an incident                                         |
-| [todo/care-management.md](todo/care-management.md)                                                                       | care-management work not done yet: the draft calls this service makes                                         |
+| [todo/care-management.md](todo/care-management.md)                                                                       | care-management work not done yet: the draft calls this service makes, offering a start again                 |
 | [todo/lifecare-integrator.md](todo/lifecare-integrator.md)                                                               | lifecare-integrator work not done yet: the contract copy, the OAuth2 client, logging each call                |
 | [todo/messaging.md](todo/messaging.md)                                                                                   | Messaging work not done yet: an incident without a municipality id is never alerted                           |
 | [todo/deploy.md](todo/deploy.md)                                                                                         | Deployment work not done yet: old definitions out of the engine, the income decisions under `DRAKEL`          |
@@ -41,5 +41,6 @@ Getting started and configuration are in the [root README](../README.md). Change
 | [adr/0013-report-a-step-that-runs-on-twice.md](adr/0013-report-a-step-that-runs-on-twice.md)                             | A completed step that runs on reports RUNNING again; a start reports only a wait                              |
 | [adr/0014-resolve-duplicate-starts-afterwards.md](adr/0014-resolve-duplicate-starts-afterwards.md)                       | Two racing starts are resolved afterwards by keeping the instance whose id sorts first as a string            |
 | [adr/0015-comparison-period-per-person-october-read-once.md](adr/0015-comparison-period-per-person-october-read-once.md) | The comparison period fills in per person; SSBTEK is read once in October, from June                          |
+| [adr/0016-start-again-retries-the-stuck-step.md](adr/0016-start-again-retries-the-stuck-step.md)                         | Starting an errand again (`UPDATE`, subtype `PROCESS`) gives the step on an incident a new attempt            |
 
 Ownership, environments and contacts: Confluence. TODO: link to the service page.

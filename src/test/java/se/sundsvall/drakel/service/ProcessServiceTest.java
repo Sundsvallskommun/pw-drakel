@@ -281,15 +281,28 @@ class ProcessServiceTest {
 		verifyNoInteractions(processReportServiceMock);
 	}
 
-	@Test
-	void retriesStuckTasksAfterAnErrandChangeWithoutCorrelating() {
+	/** A changed errand, and an errand started again, give the step on an incident a new attempt. */
+	@ParameterizedTest
+	@ValueSource(strings = {
+		"ERRAND", "PROCESS"
+	})
+	void retriesStuckTasksWithoutCorrelating(final String eventSubType) {
 		mockRunningProcessOfAnyKey();
 		when(operatonIntegrationMock.retryStuckExternalTasks("instance-id")).thenReturn(List.of(new ExternalTaskDto().id("task-id")));
 
-		processService.handleErrandEvent(MUNICIPALITY_ID, NAMESPACE, createEvent(UPDATE, "ERRAND"));
+		processService.handleErrandEvent(MUNICIPALITY_ID, NAMESPACE, createEvent(UPDATE, eventSubType));
 
 		verify(operatonIntegrationMock).retryStuckExternalTasks("instance-id");
 		verify(operatonIntegrationMock, never()).correlateMessage(anyString(), anyString(), anyString(), anyMap());
+	}
+
+	@Test
+	void retriesNothingWhenAStartFindsTheProcessRunning() {
+		mockRunningProcessOfAnyKey();
+
+		processService.handleErrandEvent(MUNICIPALITY_ID, NAMESPACE, createEvent(CREATE, "PROCESS"));
+
+		verify(operatonIntegrationMock, never()).retryStuckExternalTasks(anyString());
 	}
 
 	/** A decision that meets the step on an incident gives it a new attempt, and the 409 has the sender deliver again. */

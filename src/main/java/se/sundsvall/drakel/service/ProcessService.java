@@ -39,6 +39,7 @@ public class ProcessService {
 	private static final String SUB_TYPE_ERRAND = "ERRAND";
 	private static final String SUB_TYPE_DECISION = "DECISION";
 	private static final String SUB_TYPE_WITHDRAWN = "WITHDRAWN";
+	private static final String SUB_TYPE_PROCESS = "PROCESS";
 
 	private final OperatonIntegration operatonIntegration;
 	private final ProcessReportService processReportService;
@@ -62,7 +63,7 @@ public class ProcessService {
 				() -> LOG.info("Errand {} carries no process key, so there is no process to start", sanitizeForLogging(errandEvent.getErrandId())));
 			return;
 		}
-		if (EVENT_TYPE_UPDATE.equals(errandEvent.getEventType()) && isErrandOrDecisionChange(errandEvent.getEventSubType())) {
+		if (EVENT_TYPE_UPDATE.equals(errandEvent.getEventType()) && givesStuckTasksANewAttempt(errandEvent.getEventSubType())) {
 			instances.forEach(instance -> retryStuckTasks(errandEvent, instance.getId()));
 		}
 		correlateMessage(municipalityId, namespace, errandEvent, instances);
@@ -83,11 +84,13 @@ public class ProcessService {
 			.orElseThrow(() -> Problem.valueOf(UNPROCESSABLE_CONTENT, "Process key '%s' matches no known process".formatted(processKey))));
 	}
 
-	private static boolean isErrandOrDecisionChange(final String eventSubType) {
-		return SUB_TYPE_ERRAND.equalsIgnoreCase(eventSubType) || SUB_TYPE_DECISION.equalsIgnoreCase(eventSubType);
+	// A start that finds the instance still there resumes it.
+	private static boolean givesStuckTasksANewAttempt(final String eventSubType) {
+		return SUB_TYPE_ERRAND.equalsIgnoreCase(eventSubType) || SUB_TYPE_DECISION.equalsIgnoreCase(eventSubType) || SUB_TYPE_PROCESS.equalsIgnoreCase(eventSubType);
 	}
 
-	// A case worker who corrected the errand or decided it gets the step that stood on an incident tried once more. It runs
+	// A case worker who corrected the errand, decided it or started it again gets the step that stood on an incident tried
+	// once more. It runs
 	// before the correlation, which answers 409 when that step still holds the instance. A failure here costs only the
 	// retry.
 	private void retryStuckTasks(final ErrandEvent errandEvent, final String processInstanceId) {

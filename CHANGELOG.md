@@ -4,6 +4,7 @@ Every change to the service, newest date first. One short line per change.
 
 ## 2026-12-02
 
+- Give a step on an incident a new attempt when the errand is started again (UPDATE with subtype PROCESS).
 - Name the process steps in English; deploying the models gives new definition versions.
 - Lay out the Slack incident alert on several lines, with the errand and the step's name.
 - Alert Slack through api-service-messaging when a step raises an incident.

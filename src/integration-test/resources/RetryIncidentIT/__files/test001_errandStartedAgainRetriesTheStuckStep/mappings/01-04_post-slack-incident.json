@@ -1,0 +1,34 @@
+{
+	"request": {
+		"method": "POST",
+		"urlPath": "/api-messaging/2281/slack",
+		"headers": {
+			"X-Sent-By": {
+				"equalTo": "pw-drakel; type=processEngine"
+			}
+		},
+		"bodyPatterns": [
+			{
+				"matchesJsonPath": {
+					"expression": "$.token",
+					"equalTo": "slack-token"
+				}
+			},
+			{
+				"matchesJsonPath": {
+					"expression": "$.channel",
+					"equalTo": "slack-channel"
+				}
+			},
+			{
+				"matchesJsonPath": {
+					"expression": "$.message",
+					"contains": "Errand: 2a8c5e01-6d93-4f48-b7f2-0c1d3e9b4a67\nStep: Status: Under review\n"
+				}
+			}
+		]
+	},
+	"response": {
+		"status": 201
+	}
+}
