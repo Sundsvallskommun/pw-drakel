@@ -13,6 +13,8 @@ spring:
             token-uri: ${config.care-management.token-uri}
           financial-aid:
             token-uri: ${config.financial-aid.token-uri}
+          lifecare-integrator:
+            token-uri: ${config.lifecare-integrator.token-uri}
         registration:
           operaton:
             authorization-grant-type: client_credentials
@@ -29,6 +31,11 @@ spring:
             provider: financial-aid
             client-id: ${config.financial-aid.client-id}
             client-secret: ${config.financial-aid.client-secret}
+          lifecare-integrator:
+            authorization-grant-type: client_credentials
+            provider: lifecare-integrator
+            client-id: ${config.lifecare-integrator.client-id}
+            client-secret: ${config.lifecare-integrator.client-secret}
 #----------------------------------------
 # Open API
 #----------------------------------------
@@ -73,6 +80,10 @@ integration:
     url: ${config.financial-aid.base-url}
     connectTimeout: 5
     readTimeout: 30
+  lifecare-integrator:
+    url: ${config.lifecare-integrator.base-url}
+    connectTimeout: 5
+    readTimeout: 90
   operaton:
     url: ${config.operaton.base-url}
     connectTimeout: 5
@@ -83,6 +94,8 @@ resilience4j.circuitbreaker:
     care-management:
       ignoreExceptions: se.sundsvall.dept44.exception.ClientProblem
     financial-aid:
+      ignoreExceptions: se.sundsvall.dept44.exception.ClientProblem
+    lifecare-integrator:
       ignoreExceptions: se.sundsvall.dept44.exception.ClientProblem
     operaton:
       ignoreExceptions: se.sundsvall.dept44.exception.ClientProblem

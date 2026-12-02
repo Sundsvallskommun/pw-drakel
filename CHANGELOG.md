@@ -2,6 +2,10 @@
 
 Every change to the service, newest date first. One short line per change.
 
+## 2026-12-02
+
+- Add the api-service-lifecare-integrator client, sending the errand id on every call.
+
 ## 2026-12-01
 
 - Leave the income threshold warnings to api-service-caremanagement; send only the Studiehjälp September warning.

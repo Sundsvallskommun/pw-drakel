@@ -11,6 +11,8 @@ Getting started and configuration are in the [root README](../README.md). Change
 | [processes/rakel-ekonomiskt-bistand-tillaggsansokan.md](processes/rakel-ekonomiskt-bistand-tillaggsansokan.md) | The supplementary application, the same steps as the new application                                          |
 | [integrations/care-management.md](integrations/care-management.md)                                             | api-service-caremanagement: the five workers' calls, the process reports, authentication, the actor header    |
 | [integrations/financial-aid.md](integrations/financial-aid.md)                                                 | api-service-financial-aid: reading SSBTEK, and how the income basis is prepared                               |
+| [integrations/lifecare-integrator.md](integrations/lifecare-integrator.md)                                     | api-service-lifecare-integrator: the Lifecare calls, the errand header, the timeouts                          |
+| [todo/lifecare-integrator.md](todo/lifecare-integrator.md)                                                     | lifecare-integrator work not done yet: the contract copy, the OAuth2 client, logging each call                |
 | [todo/deploy.md](todo/deploy.md)                                                                               | Deployment work not done yet: old definitions out of the engine, the income decisions under `DRAKEL`          |
 | [todo/ssbtek.md](todo/ssbtek.md)                                                                               | SSBTEK work not done yet: which agency errors count as a read failure                                         |
 | [operaton/deployment.md](operaton/deployment.md)                                                               | How the BPMN models reach the engine, and how the DMN decisions do                                            |
@@ -29,5 +31,6 @@ Getting started and configuration are in the [root README](../README.md). Change
 | [adr/0006-errand-events-from-care-management.md](adr/0006-errand-events-from-care-management.md)               | The event contract: start variables in the event, errand events rather than messages, retries with the sender |
 | [adr/0007-report-process-state-to-care-management.md](adr/0007-report-process-state-to-care-management.md)     | Process state reports to care-management: status only, completion found in code, failures dropped             |
 | [adr/0008-no-signal-events.md](adr/0008-no-signal-events.md)                                                   | Errand events have no `SIGNAL` subtype; one sent anyway is an unknown subtype                                 |
+| [adr/0009-process-steps-call-lifecare.md](adr/0009-process-steps-call-lifecare.md)                             | The process calls Lifecare through lifecare-integrator and reports back to care-management                    |
 
 Ownership, environments and contacts: Confluence. TODO: link to the service page.

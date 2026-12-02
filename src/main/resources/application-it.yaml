@@ -23,6 +23,11 @@ config:
     token-uri: http://localhost:${wiremock.server.port:}/api-gateway/token
     client-id: client.id
     client-secret: client.secret
+  lifecare-integrator:
+    base-url: http://localhost:${wiremock.server.port:}/api-lifecare-integrator
+    token-uri: http://localhost:${wiremock.server.port:}/api-gateway/token
+    client-id: client.id
+    client-secret: client.secret
   operaton:
     base-url: http://replaced_by_test:8080
     token-uri: http://localhost:${wiremock.server.port:}/api-gateway/token
