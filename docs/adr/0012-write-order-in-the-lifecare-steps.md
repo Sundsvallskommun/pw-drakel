@@ -29,3 +29,4 @@ errand.
 - Each candidate actualisation costs one call to care-management.
 - Two errands that reach for the same payment do not both get it: one is answered 409 and runs again.
 - Several candidates that no other errand holds still raise an incident for a person to resolve.
+

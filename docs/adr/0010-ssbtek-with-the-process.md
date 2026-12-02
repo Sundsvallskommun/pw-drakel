@@ -24,3 +24,4 @@ This service had its own copy of that comparison next to care-management's.
 - A change to `Decision_inkomstTroskel` or to how incomes are compared is care-management's alone.
 - Moving the comparison here would need the previous normberäkning from Lifecare, which is part of the daily income
   basis that [0009](0009-process-steps-call-lifecare.md) left with care-management.
+

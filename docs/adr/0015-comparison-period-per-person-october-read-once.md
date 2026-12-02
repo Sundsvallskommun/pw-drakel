@@ -27,3 +27,4 @@ that read skipped the rule for the run, with nothing but a log line.
 - The warning is never lost to an error: a failed read is retried and ends as `ssbtekError`.
 - The co-applicant is read over the process's window only, since the September rule looks at the applicant and the
   children.
+

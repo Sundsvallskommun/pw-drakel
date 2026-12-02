@@ -55,8 +55,8 @@ The workers are under `src/main/java/se/sundsvall/drakel/businesslogic/worker/`.
 
 ## Messages and variables
 
-|          Message          |               Caught at                |                                Correlation                                 |      Brings       |
-|---------------------------|----------------------------------------|----------------------------------------------------------------------------|-------------------|
+|          Message          |               Caught at                |                                  Correlation                                  |      Brings       |
+|---------------------------|----------------------------------------|-------------------------------------------------------------------------------|-------------------|
 | `PaymentDecisionReceived` | `handlaggare_decision`, in `wait_loop` | each running instance of the errand, from care-management's `DECISION` event  | `paymentDecision` |
 | `ErrandWithdrawn`         | `start_aterkallad`, event subprocess   | each running instance of the errand, from care-management's `WITHDRAWN` event | nothing           |
 

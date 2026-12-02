@@ -19,3 +19,4 @@ lowest id and deletes the others. A start whose own instance was deleted reports
 - A duplicate can run for a moment before it is deleted. Its first step only sets the errand's status, which the kept
   instance sets too. A worker that then finds its task gone reports the instance's state and stops.
 - The lowest id is an arbitrary but stable choice. Any rule works as long as both deliveries pick the same instance.
+

@@ -24,3 +24,4 @@ it, share a calendar library with it, or compute it here.
   to which days the office is closed has to be made in both.
 - An errand without a payment decision gets today as its decision day, so a gap postpones the notice and never sends
   it early.
+

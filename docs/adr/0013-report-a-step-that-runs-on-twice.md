@@ -23,3 +23,4 @@ RUNNING as well, and then the step reported RUNNING again.
   report can go.
 - care-management learns the instance id of a process that starts on a step from that step's first report, not from
   the start. A dropped report delays it until the next one.
+
