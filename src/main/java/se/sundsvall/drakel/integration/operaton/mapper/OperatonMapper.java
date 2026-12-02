@@ -13,7 +13,6 @@ import static se.sundsvall.drakel.Constants.PROCESS_VARIABLE_ERRAND_ID;
 import static se.sundsvall.drakel.Constants.PROCESS_VARIABLE_MUNICIPALITY_ID;
 import static se.sundsvall.drakel.Constants.PROCESS_VARIABLE_NAMESPACE;
 import static se.sundsvall.drakel.Constants.PROCESS_VARIABLE_REQUEST_ID;
-import static se.sundsvall.drakel.Constants.TENANT_ID_DRAKEL;
 
 public final class OperatonMapper {
 
@@ -39,13 +38,13 @@ public final class OperatonMapper {
 			.variables(variables);
 	}
 
+	/** No tenant id: the engine refuses one next to an instance id, and the instance was found in tenant DRAKEL. */
 	public static CorrelationMessageDto toCorrelationMessageDto(final String messageName, final String errandId, final String processInstanceId,
 		final Map<String, String> processVariables) {
 		return new CorrelationMessageDto()
 			.messageName(messageName)
 			.businessKey(errandId)
 			.processInstanceId(processInstanceId)
-			.tenantId(TENANT_ID_DRAKEL)
 			.processVariables(toStringVariables(processVariables))
 			.all(false)
 			.resultEnabled(true);

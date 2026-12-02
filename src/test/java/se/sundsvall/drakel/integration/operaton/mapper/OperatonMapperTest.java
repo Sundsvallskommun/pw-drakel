@@ -51,13 +51,13 @@ class OperatonMapperTest {
 	}
 
 	@Test
-	void toCorrelationMessageDtoCorrelatesInTenantDrakelToTheInstanceOfTheErrand() {
+	void toCorrelationMessageDtoCorrelatesToTheInstanceOfTheErrandWithoutATenant() {
 		final var result = OperatonMapper.toCorrelationMessageDto("PaymentDecisionReceived", "errand-id", "instance-id", Map.of("paymentDecision", "APPROVED"));
 
 		assertThat(result.getMessageName()).isEqualTo("PaymentDecisionReceived");
 		assertThat(result.getBusinessKey()).isEqualTo("errand-id");
 		assertThat(result.getProcessInstanceId()).isEqualTo("instance-id");
-		assertThat(result.getTenantId()).isEqualTo("DRAKEL");
+		assertThat(result.getTenantId()).isNull();
 		assertThat(result.getProcessVariables()).isEqualTo(Map.of("paymentDecision", new VariableValueDto().type("String").value("APPROVED")));
 		assertThat(result.getResultEnabled()).isTrue();
 		// Correlating to more than one execution would fan the message out across parallel branches instead of failing
