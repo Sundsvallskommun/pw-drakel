@@ -41,6 +41,7 @@ fails, and after a correlated message. A report that fails is dropped and never 
 | Service     | `service`                        | What a step or an event does, between the worker or endpoint and the integrations, such as `ErrandService` and `ProcessService`            |
 | Service     | `service`                        | `ProcessReportService`, the process state reports to care-management                                                                       |
 | Rules       | `service/incomerules`            | Reading incomes out of SSBTEK and classifying them with the DMN decisions, for `IncomeBasisService`                                        |
+| Calendar    | `service/calendar`               | `WorkingDayCalendar`, the municipality's office days: no weekends, no helgdagar of lag (1989:253), no midsommar-, jul- or nyårsafton       |
 | Handlers    | `businesslogic/handler`          | `FailureHandler`, what the engine is told when a worker fails                                                                              |
 | Exceptions  | `exception`                      | The exceptions a worker throws to pick a failure path                                                                                      |
 | Integration | `integration/operaton`           | The Feign client to Operaton, the deployment of the models, DMN evaluation, the tenant filter on subscriptions and the external task token |
