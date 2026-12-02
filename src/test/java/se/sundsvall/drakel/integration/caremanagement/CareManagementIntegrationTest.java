@@ -2,14 +2,18 @@ package se.sundsvall.drakel.integration.caremanagement;
 
 import generated.se.sundsvall.caremanagement.ActualisationRequest;
 import generated.se.sundsvall.caremanagement.ActualisationResponse;
+import generated.se.sundsvall.caremanagement.Attachment;
 import generated.se.sundsvall.caremanagement.CalculationRequest;
+import generated.se.sundsvall.caremanagement.Decision;
 import generated.se.sundsvall.caremanagement.Errand;
 import generated.se.sundsvall.caremanagement.ErrandProcessReport;
+import generated.se.sundsvall.caremanagement.FinancialAssistanceView;
 import generated.se.sundsvall.caremanagement.HouseholdIdentifiers;
 import generated.se.sundsvall.caremanagement.Notification;
 import generated.se.sundsvall.caremanagement.PatchErrand;
 import generated.se.sundsvall.caremanagement.PaymentStatusRequest;
 import generated.se.sundsvall.caremanagement.PaymentStatusResponse;
+import java.util.List;
 import java.util.UUID;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
@@ -21,14 +25,18 @@ import se.sundsvall.dept44.exception.ClientProblem;
 import se.sundsvall.dept44.exception.ServerProblem;
 import se.sundsvall.dept44.problem.ThrowableProblem;
 import se.sundsvall.drakel.exception.NonRetryableException;
+import se.sundsvall.drakel.integration.caremanagement.model.LifecarePaymentsLink;
+import se.sundsvall.drakel.integration.caremanagement.model.LifecareServiceLink;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.Mockito.doThrow;
+import static org.mockito.Mockito.lenient;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.verifyNoMoreInteractions;
 import static org.mockito.Mockito.when;
 import static org.springframework.http.HttpStatus.BAD_GATEWAY;
+import static org.springframework.http.HttpStatus.CONFLICT;
 
 @ExtendWith(MockitoExtension.class)
 class CareManagementIntegrationTest {
@@ -39,6 +47,7 @@ class CareManagementIntegrationTest {
 	// A refusal whose detail names a personal number, which must not reach the incident text.
 	private static final ClientProblem REFUSAL_NAMING_A_PERSON = new ClientProblem(BAD_GATEWAY,
 		"care-management error: {detail=Errand for 199001012385 not found, status=404 Not Found, title=Not Found}");
+	private static final ClientProblem CONFLICT_ANSWER = new ClientProblem(CONFLICT, "care-management error: {status=409 Conflict, title=Conflict}");
 
 	@Mock
 	private CareManagementClient careManagementClientMock;
@@ -226,6 +235,196 @@ class CareManagementIntegrationTest {
 			.isInstanceOf(NonRetryableException.class)
 			.hasMessageStartingWith("Care management refused the calculation of errand '%s'".formatted(ERRAND_ID))
 			.hasMessageNotContaining("199001012385");
+	}
+
+	@Test
+	void getFinancialAssistanceAnswersTheErrand() {
+		final var view = new FinancialAssistanceView().lifecareServiceId(7700);
+		when(careManagementClientMock.getFinancialAssistance(MUNICIPALITY_ID, NAMESPACE, ERRAND_ID)).thenReturn(ResponseEntity.ok(view));
+
+		assertThat(careManagementIntegration.getFinancialAssistance(MUNICIPALITY_ID, NAMESPACE, ERRAND_ID)).isSameAs(view);
+	}
+
+	@Test
+	void getFinancialAssistanceWithoutContentIsAGatewayFaultToBeRetried() {
+		when(careManagementClientMock.getFinancialAssistance(MUNICIPALITY_ID, NAMESPACE, ERRAND_ID)).thenReturn(ResponseEntity.ok().build());
+
+		assertThatThrownBy(() -> careManagementIntegration.getFinancialAssistance(MUNICIPALITY_ID, NAMESPACE, ERRAND_ID))
+			.isInstanceOfSatisfying(ThrowableProblem.class, problem -> assertThat(problem.getStatus()).isEqualTo(BAD_GATEWAY));
+	}
+
+	@Test
+	void getFinancialAssistanceRaisesAnIncidentWhenCareManagementRefusesIt() {
+		when(careManagementClientMock.getFinancialAssistance(MUNICIPALITY_ID, NAMESPACE, ERRAND_ID)).thenThrow(REFUSAL_NAMING_A_PERSON);
+
+		assertThatThrownBy(() -> careManagementIntegration.getFinancialAssistance(MUNICIPALITY_ID, NAMESPACE, ERRAND_ID))
+			.isInstanceOf(NonRetryableException.class)
+			.hasMessageStartingWith("Care management refused the read of financial assistance errand '%s'".formatted(ERRAND_ID))
+			.hasMessageNotContaining("199001012385");
+	}
+
+	@Test
+	void getDecisionsAnswersTheDecisions() {
+		final var decision = new Decision().decisionType("PAYMENT");
+		when(careManagementClientMock.getDecisions(MUNICIPALITY_ID, NAMESPACE, ERRAND_ID)).thenReturn(ResponseEntity.ok(List.of(decision)));
+
+		assertThat(careManagementIntegration.getDecisions(MUNICIPALITY_ID, NAMESPACE, ERRAND_ID)).containsExactly(decision);
+	}
+
+	@Test
+	void getDecisionsWithoutContentIsAGatewayFaultToBeRetried() {
+		when(careManagementClientMock.getDecisions(MUNICIPALITY_ID, NAMESPACE, ERRAND_ID)).thenReturn(ResponseEntity.ok().build());
+
+		assertThatThrownBy(() -> careManagementIntegration.getDecisions(MUNICIPALITY_ID, NAMESPACE, ERRAND_ID))
+			.isInstanceOfSatisfying(ThrowableProblem.class, problem -> assertThat(problem.getStatus()).isEqualTo(BAD_GATEWAY));
+	}
+
+	@Test
+	void getDecisionsRaisesAnIncidentWhenCareManagementRefusesIt() {
+		when(careManagementClientMock.getDecisions(MUNICIPALITY_ID, NAMESPACE, ERRAND_ID)).thenThrow(REFUSAL_NAMING_A_PERSON);
+
+		assertThatThrownBy(() -> careManagementIntegration.getDecisions(MUNICIPALITY_ID, NAMESPACE, ERRAND_ID))
+			.isInstanceOf(NonRetryableException.class)
+			.hasMessageStartingWith("Care management refused the read of the decisions of errand '%s'".formatted(ERRAND_ID));
+	}
+
+	@Test
+	void createDecisionSendsTheDecision() {
+		final var decision = new Decision().decisionType("ACTUALISATION").value("12345");
+
+		careManagementIntegration.createDecision(MUNICIPALITY_ID, NAMESPACE, ERRAND_ID, decision);
+
+		verify(careManagementClientMock).createDecision(MUNICIPALITY_ID, NAMESPACE, ERRAND_ID, decision);
+	}
+
+	/** Another errand already holds the actualisation, which a person has to sort out. */
+	@Test
+	void createDecisionRaisesAnIncidentNamingTheConflict() {
+		final var decision = new Decision().decisionType("ACTUALISATION").value("12345");
+		when(careManagementClientMock.createDecision(MUNICIPALITY_ID, NAMESPACE, ERRAND_ID, decision)).thenThrow(CONFLICT_ANSWER);
+
+		assertThatThrownBy(() -> careManagementIntegration.createDecision(MUNICIPALITY_ID, NAMESPACE, ERRAND_ID, decision))
+			.isInstanceOf(NonRetryableException.class)
+			.hasMessage("Care management refused the ACTUALISATION decision on errand '%s': another errand holds 12345".formatted(ERRAND_ID));
+	}
+
+	@Test
+	void createDecisionRaisesAnIncidentWhenCareManagementRefusesIt() {
+		final var decision = new Decision().decisionType("ACTUALISATION").value("12345");
+		when(careManagementClientMock.createDecision(MUNICIPALITY_ID, NAMESPACE, ERRAND_ID, decision)).thenThrow(REFUSAL_NAMING_A_PERSON);
+
+		assertThatThrownBy(() -> careManagementIntegration.createDecision(MUNICIPALITY_ID, NAMESPACE, ERRAND_ID, decision))
+			.isInstanceOf(NonRetryableException.class)
+			.hasMessageStartingWith("Care management refused the decision on errand '%s'".formatted(ERRAND_ID))
+			.hasMessageNotContaining("199001012385");
+	}
+
+	@Test
+	void getAttachmentsAnswersTheAttachments() {
+		final var attachment = new Attachment().fileName("EB-1.pdf");
+		when(careManagementClientMock.getAttachments(MUNICIPALITY_ID, NAMESPACE, ERRAND_ID)).thenReturn(ResponseEntity.ok(List.of(attachment)));
+
+		assertThat(careManagementIntegration.getAttachments(MUNICIPALITY_ID, NAMESPACE, ERRAND_ID)).containsExactly(attachment);
+	}
+
+	@Test
+	void getAttachmentsWithoutContentIsAGatewayFaultToBeRetried() {
+		when(careManagementClientMock.getAttachments(MUNICIPALITY_ID, NAMESPACE, ERRAND_ID)).thenReturn(ResponseEntity.ok().build());
+
+		assertThatThrownBy(() -> careManagementIntegration.getAttachments(MUNICIPALITY_ID, NAMESPACE, ERRAND_ID))
+			.isInstanceOfSatisfying(ThrowableProblem.class, problem -> assertThat(problem.getStatus()).isEqualTo(BAD_GATEWAY));
+	}
+
+	@Test
+	void getAttachmentsRaisesAnIncidentWhenCareManagementRefusesIt() {
+		when(careManagementClientMock.getAttachments(MUNICIPALITY_ID, NAMESPACE, ERRAND_ID)).thenThrow(REFUSAL_NAMING_A_PERSON);
+
+		assertThatThrownBy(() -> careManagementIntegration.getAttachments(MUNICIPALITY_ID, NAMESPACE, ERRAND_ID))
+			.isInstanceOf(NonRetryableException.class)
+			.hasMessageStartingWith("Care management refused the read of the attachments of errand '%s'".formatted(ERRAND_ID));
+	}
+
+	@Test
+	void getAttachmentFileAnswersTheContent() {
+		final var content = "pdf".getBytes();
+		when(careManagementClientMock.getAttachmentFile(MUNICIPALITY_ID, NAMESPACE, ERRAND_ID, "attachment")).thenReturn(ResponseEntity.ok(content));
+
+		assertThat(careManagementIntegration.getAttachmentFile(MUNICIPALITY_ID, NAMESPACE, ERRAND_ID, "attachment")).isSameAs(content);
+	}
+
+	@Test
+	void getAttachmentFileWithoutContentIsAGatewayFaultToBeRetried() {
+		when(careManagementClientMock.getAttachmentFile(MUNICIPALITY_ID, NAMESPACE, ERRAND_ID, "attachment")).thenReturn(ResponseEntity.ok().build());
+
+		assertThatThrownBy(() -> careManagementIntegration.getAttachmentFile(MUNICIPALITY_ID, NAMESPACE, ERRAND_ID, "attachment"))
+			.isInstanceOfSatisfying(ThrowableProblem.class, problem -> assertThat(problem.getStatus()).isEqualTo(BAD_GATEWAY));
+	}
+
+	@Test
+	void getAttachmentFileRaisesAnIncidentWhenCareManagementRefusesIt() {
+		when(careManagementClientMock.getAttachmentFile(MUNICIPALITY_ID, NAMESPACE, ERRAND_ID, "attachment")).thenThrow(REFUSAL_NAMING_A_PERSON);
+
+		assertThatThrownBy(() -> careManagementIntegration.getAttachmentFile(MUNICIPALITY_ID, NAMESPACE, ERRAND_ID, "attachment"))
+			.isInstanceOf(NonRetryableException.class)
+			.hasMessageStartingWith("Care management refused the read of attachment 'attachment' of errand '%s'".formatted(ERRAND_ID));
+	}
+
+	@Test
+	void linkLifecareServiceSendsTheServiceId() {
+		careManagementIntegration.linkLifecareService(MUNICIPALITY_ID, NAMESPACE, ERRAND_ID, 7700);
+
+		verify(careManagementClientMock).linkLifecareService(MUNICIPALITY_ID, NAMESPACE, ERRAND_ID, new LifecareServiceLink(7700));
+	}
+
+	@Test
+	void linkLifecareServiceRaisesAnIncidentWhenCareManagementRefusesIt() {
+		when(careManagementClientMock.linkLifecareService(MUNICIPALITY_ID, NAMESPACE, ERRAND_ID, new LifecareServiceLink(7700))).thenThrow(REFUSAL_NAMING_A_PERSON);
+
+		assertThatThrownBy(() -> careManagementIntegration.linkLifecareService(MUNICIPALITY_ID, NAMESPACE, ERRAND_ID, 7700))
+			.isInstanceOf(NonRetryableException.class)
+			.hasMessageStartingWith("Care management refused the Lifecare service of errand '%s'".formatted(ERRAND_ID));
+	}
+
+	@Test
+	void linkLifecarePaymentsLinksEachPaymentAndAnswersThoseLinkedElsewhere() {
+		lenient().when(careManagementClientMock.linkLifecarePayments(MUNICIPALITY_ID, NAMESPACE, ERRAND_ID, new LifecarePaymentsLink(List.of("2")))).thenThrow(CONFLICT_ANSWER);
+
+		assertThat(careManagementIntegration.linkLifecarePayments(MUNICIPALITY_ID, NAMESPACE, ERRAND_ID, List.of("1", "2", "3"))).containsExactly("2");
+
+		verify(careManagementClientMock).linkLifecarePayments(MUNICIPALITY_ID, NAMESPACE, ERRAND_ID, new LifecarePaymentsLink(List.of("1")));
+		verify(careManagementClientMock).linkLifecarePayments(MUNICIPALITY_ID, NAMESPACE, ERRAND_ID, new LifecarePaymentsLink(List.of("3")));
+	}
+
+	@Test
+	void linkLifecarePaymentsRaisesAnIncidentWhenCareManagementRefusesThem() {
+		when(careManagementClientMock.linkLifecarePayments(MUNICIPALITY_ID, NAMESPACE, ERRAND_ID, new LifecarePaymentsLink(List.of("1")))).thenThrow(REFUSAL_NAMING_A_PERSON);
+
+		assertThatThrownBy(() -> careManagementIntegration.linkLifecarePayments(MUNICIPALITY_ID, NAMESPACE, ERRAND_ID, List.of("1")))
+			.isInstanceOf(NonRetryableException.class)
+			.hasMessageStartingWith("Care management refused the Lifecare payments of errand '%s'".formatted(ERRAND_ID));
+	}
+
+	@Test
+	void markActualisationRequestedAnswersFalseTheFirstTime() {
+		assertThat(careManagementIntegration.markActualisationRequested(MUNICIPALITY_ID, NAMESPACE, ERRAND_ID)).isFalse();
+
+		verify(careManagementClientMock).markActualisationRequested(MUNICIPALITY_ID, NAMESPACE, ERRAND_ID);
+	}
+
+	@Test
+	void markActualisationRequestedAnswersTrueWhenAnEarlierAttemptMarkedIt() {
+		when(careManagementClientMock.markActualisationRequested(MUNICIPALITY_ID, NAMESPACE, ERRAND_ID)).thenThrow(CONFLICT_ANSWER);
+
+		assertThat(careManagementIntegration.markActualisationRequested(MUNICIPALITY_ID, NAMESPACE, ERRAND_ID)).isTrue();
+	}
+
+	@Test
+	void markActualisationRequestedRaisesAnIncidentWhenCareManagementRefusesIt() {
+		when(careManagementClientMock.markActualisationRequested(MUNICIPALITY_ID, NAMESPACE, ERRAND_ID)).thenThrow(REFUSAL_NAMING_A_PERSON);
+
+		assertThatThrownBy(() -> careManagementIntegration.markActualisationRequested(MUNICIPALITY_ID, NAMESPACE, ERRAND_ID))
+			.isInstanceOf(NonRetryableException.class)
+			.hasMessageStartingWith("Care management refused the actualisation request of errand '%s'".formatted(ERRAND_ID));
 	}
 
 	@Test
