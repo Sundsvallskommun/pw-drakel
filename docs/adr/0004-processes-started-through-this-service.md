@@ -1,6 +1,7 @@
 # 0004 Processes are started and steered through this service
 
-**Status:** accepted, 2026-11-30
+**Status:** accepted, 2026-11-30. The open question on retries is settled in
+[0006](0006-errand-events-from-care-management.md): they stay with care-management.
 
 ## Context
 

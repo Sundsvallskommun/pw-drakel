@@ -1,6 +1,6 @@
 # 0006 The errand events care-management sends
 
-**Status:** accepted, 2026-12-01
+**Status:** accepted, 2026-12-01. Amended by [0008](0008-no-signal-events.md): the `SIGNAL` subtype is gone.
 
 ## Context
 

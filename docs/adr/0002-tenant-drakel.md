@@ -1,6 +1,9 @@
 # 0002 Tenant DRAKEL
 
-**Status:** accepted, 2026-11-30
+**Status:** accepted, 2026-11-30. Amended by [0004](0004-processes-started-through-this-service.md): this service,
+not api-service-caremanagement, starts and correlates the processes, and names the tenant when it starts one, so the
+definitions without a tenant no longer block a start (they still go). A message is correlated to its instance by
+instance id, without a tenant.
 
 ## Context
 

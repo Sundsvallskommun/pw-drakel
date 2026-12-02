@@ -11,9 +11,10 @@ it, share a calendar library with it, or compute it here.
 
 ## Decision
 
-- `PaymentStatusService` computes the deadline: three working days after the earliest `PAYMENT` decision's
-  `decisionDate`, else the Swedish day the decision was recorded, else today. `paymentOverdue` is true from the day
-  after.
+- `PaymentStatusService` computes the deadline as three working days after the decision day. Each `PAYMENT` decision
+  on the errand counts from its `decisionDate`, or, without one, from the Swedish date it was created; the decision day
+  is the earliest of these, and today when the errand has no `PAYMENT` decision. `paymentOverdue` is true from the
+  day after the deadline, while the payments are not effectuated.
 - `WorkingDayCalendar` in this service counts the municipality's office days: weekdays that are neither a public
   holiday under lag (1989:253) nor midsommar-, jul- or nyårsafton. Today's date is taken in Swedish time.
 

@@ -1,6 +1,7 @@
 # 0009 Process steps call Lifecare themselves
 
-**Status:** accepted, 2026-12-02
+**Status:** accepted, 2026-12-02. The calls care-management has to add are refined in
+[0012](0012-write-order-in-the-lifecare-steps.md).
 
 ## Context
 
@@ -14,14 +15,18 @@ care-management, out of reach of the models it served.
 
 - The process owns its integration with Lifecare. This service calls api-service-lifecare-integrator for what a step
   needs and reports back to care-management only what care-management keeps on the errand: the Lifecare service id,
-  the payment ids, the actualisation as a `Decision(ACTUALISATION)`, the caseworker.
+  the payment ids, the actualisation as a `Decision(ACTUALISATION)`, and the caseworker this service found in Lifecare for the
+  applicant's open service.
 - care-management keeps its Lifecare integration for the caseworker's work in Draken.
-- Lifecare keys come only from care-management's errand or from what this service found for that errand, never from a
-  process variable. The person is the process's `applicant` party id.
-- The payment status and the actualisation move now. The daily income basis stays with care-management: its Lifecare
-  reads feed care-management's own rules, draft and sync table, and which of them move needs a decision of its own.
-- lifecare-integrator logs each access. This service logs nothing on the errand in care-management. Every call carries
-  `X-Sent-By` and the errand id in `X-Errand-Id`.
+- The Lifecare ids a step reads or writes by (service, payment and actualisation ids) come only from care-management's
+  errand, or from what this service found in Lifecare in the same run for that errand's applicant. They are never
+  taken from a process variable. The applicant is identified by the `applicant` party id, which care-management sets
+  as a start variable ([0006](0006-errand-events-from-care-management.md)); it names the person, not a Lifecare record.
+- The payment status and the actualisation move now. The Lifecare part of the daily income basis stays with
+  care-management: `PrepareIncomeBasisTask` keeps posting to `…/calculation/prepare`, and care-management's Lifecare
+  reads there feed its own rules, draft and sync table. Which of them move needs a decision of its own.
+- Access is to be logged by lifecare-integrator, per call. This service logs nothing on the errand in
+  care-management. Every call carries `X-Sent-By: pw-drakel; type=processEngine` and the errand id in `X-Errand-Id`.
 
 ## Consequences
 

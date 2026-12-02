@@ -1,6 +1,8 @@
 # 0007 Report each process's state to care-management
 
-**Status:** accepted, 2026-12-01
+**Status:** accepted, 2026-12-01. Amended by [0008](0008-no-signal-events.md) (care-management has no signal
+endpoint and no `awaitingSignals` any more) and [0013](0013-report-a-step-that-runs-on-twice.md) (what a start, a
+completed step and a correlated message report).
 
 ## Context
 
@@ -14,7 +16,9 @@ Earlier this service reported nothing.
 
 - Report through care-management's `ErrandProcessReport`, which has the shape of Support Management's that pw-alkt
   reports through.
-- Status only: `processStatus`, the current activity, the external task and the error. No activity log, no phases (the
+- Status only: `processStatus` (RUNNING, WAITING, RETRYING, FAILED or COMPLETED), the current activity, the external
+  task and the error. A worker reports RUNNING when it has taken a task, before the step runs; a failing step reports
+  RETRYING while retries remain and FAILED for the incident. No activity log, no phases (the
   models have none) and no reconciliation job.
 - Work out COMPLETED in code. After a completed step or a correlated message, an instance the engine no longer runs
   has ended. The models stay as they are, with no reporting step.

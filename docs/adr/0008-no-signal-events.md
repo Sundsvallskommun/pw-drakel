@@ -13,8 +13,10 @@ and sends no signal events.
 ## Decision
 
 - The errand event has no `SIGNAL` subtype and no `signalName`.
-- A `SIGNAL` sent anyway is an unknown subtype: with a running instance it is answered 202 and changes nothing, as
-  any subtype this service does not know. A `signalName` in the body is ignored.
+- A `SIGNAL` sent anyway is an unknown subtype, handled as any subtype this service does not know. With a running
+  instance it is answered 202 and changes nothing. Without one it is treated as a start: it starts the process when it
+  carries a `processKey` and `startAllowed`, and is answered 202 without a start otherwise. A `signalName` in the body
+  is ignored.
 
 ## Consequences
 
