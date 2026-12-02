@@ -116,7 +116,7 @@ components:
           - DELETE
         eventSubType:
           type: string
-          description: "What kind of change it was: ERRAND, DECISION or WITHDRAWN"
+          description: "What kind of change it was: ERRAND, DECISION, WITHDRAWN, or PROCESS when the errand is started again"
           example: DECISION
         errandId:
           type: string

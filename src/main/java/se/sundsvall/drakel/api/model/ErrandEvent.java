@@ -25,7 +25,7 @@ public class ErrandEvent {
 	})
 	private String eventType;
 
-	@Schema(description = "What kind of change it was: ERRAND, DECISION or WITHDRAWN", example = "DECISION")
+	@Schema(description = "What kind of change it was: ERRAND, DECISION, WITHDRAWN, or PROCESS when the errand is started again", example = "DECISION")
 	private String eventSubType;
 
 	@Schema(description = "api-service-caremanagement errand ID", example = "f0882f1d-06bc-47fd-b017-1d8307f5ce95", requiredMode = REQUIRED)
