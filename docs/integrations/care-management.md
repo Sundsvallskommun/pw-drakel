@@ -149,7 +149,8 @@ errand of the event.
   as one. A timer is no wait state, so an instance on `wait_payment` or on `daily_retry` alone stays RUNNING at the
   step before it.
 - `activities` is always empty. `errandVersion` and `started` are never set.
-- A step that runs on to the next step or a timer reports RUNNING at itself once more after its completion.
+- A step that runs on to the next step or a timer reports RUNNING at itself once more after its completion
+  ([adr/0013](../adr/0013-report-a-step-that-runs-on-twice.md)).
   care-management holds a step as working until its task reports a second time, and warns of concurrent tasks when the
   next step reports first. A start or a correlated message that leads on to a step reports nothing; the step reports
   RUNNING itself. So does a worker that found its task gone while the instance runs on. `DELETE` reports nothing, and

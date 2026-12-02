@@ -61,9 +61,10 @@ A run of `PrepareIncomeBasisTask`:
    `ssbtekError: false` with the classified incomes, the unhandled items, the change warnings and the applicant's
    day-check facts. An a-kassa answer that could not be verified, a co-applicant without a personal number and a child
    without one become unhandled items for the caseworker. The change warnings carry only the studiehjälp September
-   rule of step 6: care-management compares the incomes with the previous normberäkning itself. The comparison
-   period fills in a benefit only for the person who has none of it in the control period: the applicant, the
-   co-applicant and each child are kept apart.
+   rule of step 6: care-management compares the incomes with the previous normberäkning itself
+   ([adr/0010](../adr/0010-ssbtek-with-the-process.md)). The comparison period fills in a benefit only for the person
+   who has none of it in the control period: the applicant, the co-applicant and each child are kept apart
+   ([adr/0015](../adr/0015-comparison-period-per-person-october-read-once.md)).
 6. In October the applicant and every child are read once, from June 1 (or `fromDate` when earlier) to the end of
    October (or `toDate` when later). That read serves both the income rules, which see only the incomes dated from
    `fromDate` to `toDate`, and the studiehjälp September rule. It is the read of steps 3 and 4, so a failure is

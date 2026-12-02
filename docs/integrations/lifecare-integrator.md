@@ -60,7 +60,8 @@ errand. The integrator reads neither header yet, see [todo/lifecare-integrator.m
 
 1. Read the errand from care-management: its `lifecarePaymentIds` and `lifecareServiceId`.
 2. The deadline is three working days (`WorkingDayCalendar`) after the earliest `PAYMENT` decision's `decisionDate`,
-   else the Swedish day it was recorded, else today. `paymentOverdue` is true from the day after, while unpaid.
+   else the Swedish day it was recorded, else today. `paymentOverdue` is true from the day after, while unpaid
+   ([adr/0011](../adr/0011-payment-deadline-computed-here.md)).
 3. Read the applicant's payments from the first day of the month before the application month to the later of the
    month's last day and a month past today.
 4. With linked payment ids: paid when Lifecare gives each a pay date.
@@ -111,7 +112,8 @@ actualisation, so a retry must never create a second one.
 8. Record, in this order: the service the actualisation is linked to, when it has one; the caseworker's network id (or
    Lifecare id) as the errand's `assignedUserId`, when found; last the `ACTUALISATION` decision with the id, created by
    `drakel`. A 409 on the decision raises an incident. The decision is the last write, so a retry after a failure
-   before it does the other writes again, which are idempotent, and a retry after it stops at step 1.
+   before it does the other writes again, which are idempotent, and a retry after it stops at step 1
+   ([adr/0012](../adr/0012-write-order-in-the-lifecare-steps.md)).
 
 A created actualisation is archived (7) before it is recorded (8), and the decision's description says that it was
 created and how the archive went. An adopted one is recorded (8) before it is archived (7): a 409 on the decision then

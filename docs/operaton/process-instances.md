@@ -42,7 +42,8 @@ An unknown `eventSubType` is no refusal; it answers 202, see the table above. `D
 A start that finds a running instance starts nothing, so the sender may deliver a start again. Two deliveries that
 race can both find none and both start one, so after a start the errand's instances of that process are looked up
 again. With more than one, the instance with the least id is kept and the others are deleted; both deliveries arrive
-at the same one, and a start whose own instance was deleted reports nothing. The start variables are those the models
+at the same one, and a start whose own instance was deleted reports nothing
+([adr/0014](../adr/0014-resolve-duplicate-starts-afterwards.md)). The start variables are those the models
 read, see [processes/](../processes/); an absent `coApplicant` is not set.
 
 After a start, and after a message that reached an instance, `ProcessReportService` reports the instance's state to
