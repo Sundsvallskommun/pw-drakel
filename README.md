@@ -35,7 +35,7 @@ answer.
 
 Unit tests run with `mvn test`. `mvn verify` also runs the integration tests under `src/integration-test`, which start
 an Operaton container through Testcontainers, so Docker must be running. They drive each process from its start event
-to its end through the errand event endpoint, with WireMock in place of care-management and financial-aid.
+to its end through the errand event endpoint, with WireMock in place of care-management, financial-aid and lifecare-integrator.
 
 ## Configuration
 

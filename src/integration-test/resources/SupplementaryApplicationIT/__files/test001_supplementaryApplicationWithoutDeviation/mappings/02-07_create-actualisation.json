@@ -1,0 +1,28 @@
+{
+	"request": {
+		"method": "POST",
+		"urlPath": "/api-lifecare-integrator/2281/actualisations",
+		"headers": {
+			"X-Sent-By": {
+				"equalTo": "pw-drakel; type=processEngine"
+			},
+			"X-Errand-Id": {
+				"equalTo": "3b9d6f12-7ea4-4059-88a3-1d2e4f0c5b78"
+			}
+		},
+		"bodyPatterns": [
+			{
+				"matchesJsonPath": "$[?(@.partyId == 'cbfdcea3-72d9-40ee-ad9c-4472b6b37bd1' && @.date == '2026-11-20' && @.typeId == 1 && @.caseworkerId == '4711')]"
+			}
+		]
+	},
+	"response": {
+		"status": 201,
+		"headers": {
+			"Content-Type": "application/json"
+		},
+		"jsonBody": {
+			"id": 4711
+		}
+	}
+}

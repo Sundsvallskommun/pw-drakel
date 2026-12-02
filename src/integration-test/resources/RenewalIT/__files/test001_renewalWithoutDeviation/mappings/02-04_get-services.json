@@ -1,0 +1,41 @@
+{
+	"request": {
+		"method": "GET",
+		"urlPath": "/api-lifecare-integrator/2281/services",
+		"headers": {
+			"X-Sent-By": {
+				"equalTo": "pw-drakel; type=processEngine"
+			},
+			"X-Errand-Id": {
+				"equalTo": "1e7d4b90-5c82-4f37-a6e1-9b0c2d8a3f56"
+			}
+		},
+		"queryParameters": {
+			"partyId": {
+				"equalTo": "cbfdcea3-72d9-40ee-ad9c-4472b6b37bd1"
+			},
+			"from": {
+				"equalTo": "2023-11-20"
+			},
+			"to": {
+				"equalTo": "2026-11-20"
+			}
+		}
+	},
+	"response": {
+		"status": 200,
+		"headers": {
+			"Content-Type": "application/json"
+		},
+		"jsonBody": {
+			"services": [
+				{
+					"id": 7700,
+					"type": "Ekonomiskt bistånd",
+					"startDate": "2026-01-01",
+					"caseworker": "Anna Andersson"
+				}
+			]
+		}
+	}
+}

@@ -1,0 +1,94 @@
+{
+	"request": {
+		"method": "GET",
+		"urlPath": "/api-lifecare-integrator/2281/actualisations/proposal",
+		"headers": {
+			"X-Sent-By": {
+				"equalTo": "pw-drakel; type=processEngine"
+			},
+			"X-Errand-Id": {
+				"equalTo": "1e7d4b90-5c82-4f37-a6e1-9b0c2d8a3f56"
+			}
+		},
+		"queryParameters": {
+			"partyId": {
+				"equalTo": "cbfdcea3-72d9-40ee-ad9c-4472b6b37bd1"
+			}
+		}
+	},
+	"response": {
+		"status": 200,
+		"headers": {
+			"Content-Type": "application/json"
+		},
+		"jsonBody": {
+			"actualisationTypes": [
+				{
+					"id": 1,
+					"name": "Ek Återansökan Digital Ekonomiskt bistånd",
+					"specifyTypeMandatory": false,
+					"workingStatus": false,
+					"reasons": [
+						{
+							"id": 11,
+							"name": "Ekonomiskt bistånd"
+						}
+					],
+					"fromWho": [
+						{
+							"id": 21,
+							"name": "Den enskilde"
+						}
+					],
+					"investigationTypes": [],
+					"serviceTypes": [
+						{
+							"id": 27,
+							"name": "Ekonomiskt bistånd"
+						}
+					]
+				},
+				{
+					"id": 2,
+					"name": "EK Nyansökan Digital Ekonomiskt bistånd",
+					"specifyTypeMandatory": false,
+					"workingStatus": false,
+					"reasons": [
+						{
+							"id": 11,
+							"name": "Ekonomiskt bistånd"
+						}
+					],
+					"fromWho": [
+						{
+							"id": 21,
+							"name": "Den enskilde"
+						}
+					],
+					"investigationTypes": [
+						{
+							"id": 5,
+							"name": "Ekonomiutredning"
+						}
+					],
+					"serviceTypes": []
+				}
+			],
+			"organizations": [
+				{
+					"id": 52,
+					"unitId": "200",
+					"name": "Ekonomiskt bistånd"
+				}
+			],
+			"services": [
+				{
+					"id": 7700,
+					"type": 27,
+					"name": "Ekonomiskt bistånd"
+				}
+			],
+			"investigations": []
+		}
+	}
+}

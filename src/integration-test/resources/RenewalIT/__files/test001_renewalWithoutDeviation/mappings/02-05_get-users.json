@@ -1,0 +1,33 @@
+{
+	"request": {
+		"method": "GET",
+		"urlPath": "/api-lifecare-integrator/2281/users",
+		"headers": {
+			"X-Sent-By": {
+				"equalTo": "pw-drakel; type=processEngine"
+			},
+			"X-Errand-Id": {
+				"equalTo": "1e7d4b90-5c82-4f37-a6e1-9b0c2d8a3f56"
+			}
+		},
+		"queryParameters": {
+			"limit": {
+				"equalTo": "1000"
+			}
+		}
+	},
+	"response": {
+		"status": 200,
+		"headers": {
+			"Content-Type": "application/json"
+		},
+		"jsonBody": [
+			{
+				"id": "4711",
+				"networkUserId": "annand01",
+				"fullName": "Anna Andersson",
+				"disabled": false
+			}
+		]
+	}
+}

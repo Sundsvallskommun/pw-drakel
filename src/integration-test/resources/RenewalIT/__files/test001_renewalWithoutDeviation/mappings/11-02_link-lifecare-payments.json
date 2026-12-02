@@ -1,0 +1,23 @@
+{
+	"request": {
+		"method": "PUT",
+		"urlPath": "/api-caremanagement/2281/FINANCIAL_ASSISTANCE/errands/financial-assistance/1e7d4b90-5c82-4f37-a6e1-9b0c2d8a3f56/lifecare/payments",
+		"headers": {
+			"X-Sent-By": {
+				"equalTo": "pw-drakel; type=processEngine"
+			}
+		},
+		"bodyPatterns": [
+			{
+				"equalToJson": {
+					"paymentIds": [
+						"90210"
+					]
+				}
+			}
+		]
+	},
+	"response": {
+		"status": 204
+	}
+}
