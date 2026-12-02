@@ -19,6 +19,7 @@ import java.time.OffsetDateTime;
 import java.time.YearMonth;
 import java.time.ZoneOffset;
 import java.util.List;
+import java.util.Optional;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
@@ -44,6 +45,7 @@ import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyInt;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.doThrow;
+import static org.mockito.Mockito.inOrder;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.verify;
@@ -142,6 +144,23 @@ class ActualisationServiceTest {
 		verify(careManagementIntegrationMock).updateErrand(MUNICIPALITY_ID, NAMESPACE, ERRAND_ID, new PatchErrand().assignedUserId("annand01"));
 	}
 
+	/** The decision is the last write, so a retry after a failure before it redoes the others, which are idempotent. */
+	@Test
+	void theDecisionIsRecordedAfterTheArchiveTheServiceAndTheCaseworker() {
+		mockFirstAttempt(errand(RENEWAL));
+		mockCaseworker();
+		mockAttachments();
+		when(lifecareIntegratorIntegrationMock.createActualisation(eq(MUNICIPALITY_ID), eq(ERRAND_ID), any())).thenReturn(12345);
+
+		createActualisation();
+
+		final var inOrder = inOrder(lifecareIntegratorIntegrationMock, careManagementIntegrationMock);
+		inOrder.verify(lifecareIntegratorIntegrationMock, times(2)).addActualisationAttachment(eq(MUNICIPALITY_ID), eq(ERRAND_ID), eq(12345), any());
+		inOrder.verify(careManagementIntegrationMock).linkLifecareService(MUNICIPALITY_ID, NAMESPACE, ERRAND_ID, 7700);
+		inOrder.verify(careManagementIntegrationMock).updateErrand(MUNICIPALITY_ID, NAMESPACE, ERRAND_ID, new PatchErrand().assignedUserId("annand01"));
+		inOrder.verify(careManagementIntegrationMock).createDecision(eq(MUNICIPALITY_ID), eq(NAMESPACE), eq(ERRAND_ID), any());
+	}
+
 	@Test
 	void aNewApplicationTakesItsOwnTypeAndLinksNoExistingCase() {
 		mockFirstAttempt(errand(NEW));
@@ -176,15 +195,56 @@ class ActualisationServiceTest {
 			new Actualisation().id(998).type(RENEWAL_TYPE).date(INTAKE_DATE.minusDays(1)),
 			new Actualisation().type(RENEWAL_TYPE).date(INTAKE_DATE),
 			new Actualisation().id(12345).type(" ek återansökan digital ekonomiskt bistånd").date(INTAKE_DATE).serviceId(7701)));
+		when(careManagementIntegrationMock.findActualisationHolder(MUNICIPALITY_ID, NAMESPACE, ERRAND_ID, 12345)).thenReturn(Optional.empty());
 
 		assertThat(createActualisation()).isEqualTo(12345);
 
 		verify(lifecareIntegratorIntegrationMock, never()).createActualisation(any(), any(), any());
 		verify(careManagementIntegrationMock).createDecision(eq(MUNICIPALITY_ID), eq(NAMESPACE), eq(ERRAND_ID), decisionCaptor.capture());
 		assertThat(decisionCaptor.getValue().getDescription())
-			.isEqualTo("Actualisation found in Lifecare (id 12345) - an earlier attempt had created it, so no second one was made. No application documents to archive.");
+			.isEqualTo("Actualisation found in Lifecare (id 12345) - an earlier attempt had created it, so no second one was made.");
 		verify(careManagementIntegrationMock).linkLifecareService(MUNICIPALITY_ID, NAMESPACE, ERRAND_ID, 7701);
 		verify(careManagementIntegrationMock).updateErrand(MUNICIPALITY_ID, NAMESPACE, ERRAND_ID, new PatchErrand().assignedUserId("annand01"));
+		final var inOrder = inOrder(careManagementIntegrationMock);
+		inOrder.verify(careManagementIntegrationMock).createDecision(eq(MUNICIPALITY_ID), eq(NAMESPACE), eq(ERRAND_ID), any());
+		inOrder.verify(careManagementIntegrationMock).getAttachments(MUNICIPALITY_ID, NAMESPACE, ERRAND_ID);
+	}
+
+	/** An actualisation another errand holds is that errand's, so it is no candidate of this one. */
+	@Test
+	void anActualisationAnotherErrandHoldsIsNotAdopted() {
+		mockEarlierAttempt(errand(RENEWAL));
+		when(lifecareIntegratorIntegrationMock.getServices(any(), any(), any(), any(), any())).thenReturn(List.of());
+		when(careManagementIntegrationMock.getAttachments(MUNICIPALITY_ID, NAMESPACE, ERRAND_ID)).thenReturn(List.of());
+		when(lifecareIntegratorIntegrationMock.getActualisations(MUNICIPALITY_ID, ERRAND_ID, APPLICANT, INTAKE_DATE, INTAKE_DATE)).thenReturn(List.of(
+			new Actualisation().id(1).type(RENEWAL_TYPE).date(INTAKE_DATE),
+			new Actualisation().id(2).type(RENEWAL_TYPE).date(INTAKE_DATE)));
+		when(careManagementIntegrationMock.findActualisationHolder(MUNICIPALITY_ID, NAMESPACE, ERRAND_ID, 1)).thenReturn(Optional.of("other-errand"));
+		when(careManagementIntegrationMock.findActualisationHolder(MUNICIPALITY_ID, NAMESPACE, ERRAND_ID, 2)).thenReturn(Optional.of(ERRAND_ID));
+
+		assertThat(createActualisation()).isEqualTo(2);
+
+		verify(lifecareIntegratorIntegrationMock, never()).createActualisation(any(), any(), any());
+		verify(careManagementIntegrationMock).createDecision(eq(MUNICIPALITY_ID), eq(NAMESPACE), eq(ERRAND_ID), decisionCaptor.capture());
+		assertThat(decisionCaptor.getValue().getValue()).isEqualTo("2");
+	}
+
+	/**
+	 * The decision comes before the archive on adoption, so a conflict uploads nothing onto another errand's actualisation.
+	 */
+	@Test
+	void aConflictOnAnAdoptionStopsBeforeTheArchive() {
+		mockEarlierAttempt(errand(RENEWAL));
+		when(lifecareIntegratorIntegrationMock.getServices(any(), any(), any(), any(), any())).thenReturn(List.of());
+		when(lifecareIntegratorIntegrationMock.getActualisations(MUNICIPALITY_ID, ERRAND_ID, APPLICANT, INTAKE_DATE, INTAKE_DATE)).thenReturn(List.of(
+			new Actualisation().id(12345).type(RENEWAL_TYPE).date(INTAKE_DATE)));
+		when(careManagementIntegrationMock.findActualisationHolder(MUNICIPALITY_ID, NAMESPACE, ERRAND_ID, 12345)).thenReturn(Optional.empty());
+		final var conflict = new NonRetryableException("another errand holds 12345");
+		doThrow(conflict).when(careManagementIntegrationMock).createDecision(eq(MUNICIPALITY_ID), eq(NAMESPACE), eq(ERRAND_ID), any());
+
+		assertThatThrownBy(this::createActualisation).isSameAs(conflict);
+		verify(careManagementIntegrationMock, never()).getAttachments(any(), any(), any());
+		verify(lifecareIntegratorIntegrationMock, never()).addActualisationAttachment(any(), any(), any(), any());
 	}
 
 	@Test
@@ -205,6 +265,7 @@ class ActualisationServiceTest {
 		when(lifecareIntegratorIntegrationMock.getActualisations(MUNICIPALITY_ID, ERRAND_ID, APPLICANT, INTAKE_DATE, INTAKE_DATE)).thenReturn(List.of(
 			new Actualisation().id(1).type(RENEWAL_TYPE).date(INTAKE_DATE),
 			new Actualisation().id(2).type(RENEWAL_TYPE).date(INTAKE_DATE)));
+		when(careManagementIntegrationMock.findActualisationHolder(eq(MUNICIPALITY_ID), eq(NAMESPACE), eq(ERRAND_ID), any())).thenReturn(Optional.empty());
 
 		assertThatThrownBy(this::createActualisation)
 			.isInstanceOf(NonRetryableException.class)
@@ -285,7 +346,7 @@ class ActualisationServiceTest {
 		doThrow(conflict).when(careManagementIntegrationMock).createDecision(eq(MUNICIPALITY_ID), eq(NAMESPACE), eq(ERRAND_ID), any());
 
 		assertThatThrownBy(this::createActualisation).isSameAs(conflict);
-		verify(careManagementIntegrationMock, never()).linkLifecareService(any(), any(), any(), any());
+		verify(careManagementIntegrationMock).linkLifecareService(MUNICIPALITY_ID, NAMESPACE, ERRAND_ID, 7700);
 	}
 
 	private Integer createActualisation() {

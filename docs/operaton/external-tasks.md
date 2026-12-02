@@ -30,8 +30,10 @@ The tasks of one fetch run in sequence, so a task waits for the ones before it. 
 out before it starts, and another instance of the service can fetch and run it as well. A run can also outlive the
 default lock by itself: besides the step's own calls, it reports the process's state to care-management before and
 after the step. Every worker therefore subscribes with the lock duration
-`AbstractTaskWorker.LOCK_DURATION_COVERING_TIMEOUTS_IN_MILLISECONDS`, 15 minutes. That covers every call and report of
-the run timing out, so a step that writes outside the process does not run twice.
+`AbstractTaskWorker.LOCK_DURATION_COVERING_TIMEOUTS_IN_MILLISECONDS`, 20 minutes. That covers every call and report of
+the run timing out, so a step that writes outside the process does not run twice. The worst case is the actualisation:
+seven calls to lifecare-integrator of up to 95 seconds each (5 to connect, 90 to read), about eleven minutes, then its
+calls to care-management and the reports before and after the step.
 
 ## Backoff
 

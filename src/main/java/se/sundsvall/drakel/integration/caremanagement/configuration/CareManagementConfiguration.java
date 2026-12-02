@@ -11,6 +11,7 @@ import se.sundsvall.dept44.configuration.feign.decoder.ProblemErrorDecoder;
 import se.sundsvall.dept44.support.Identifier;
 
 import static org.springframework.http.HttpStatus.CONFLICT;
+import static org.springframework.http.HttpStatus.NOT_FOUND;
 import static se.sundsvall.drakel.Constants.SENT_BY;
 
 @Import(FeignConfiguration.class)
@@ -21,7 +22,7 @@ public class CareManagementConfiguration {
 	@Bean
 	FeignBuilderCustomizer feignBuilderCustomizer(ClientRegistrationRepository clientRegistrationRepository, CareManagementProperties properties) {
 		return FeignMultiCustomizer.create()
-			.withErrorDecoder(new ProblemErrorDecoder(CLIENT_ID, List.of(CONFLICT.value())))
+			.withErrorDecoder(new ProblemErrorDecoder(CLIENT_ID, List.of(CONFLICT.value(), NOT_FOUND.value())))
 			.withRequestTimeoutsInSeconds(properties.connectTimeout(), properties.readTimeout())
 			.withRetryableOAuth2InterceptorForClientRegistration(clientRegistrationRepository.findByRegistrationId(CLIENT_ID))
 			.withRequestInterceptor(template -> template.header(Identifier.HEADER_NAME, SENT_BY))

@@ -8,13 +8,13 @@ care-management's calculation prepare.
 
 ## Used by
 
-|              Worker              |             Topic              |                                                              What it does                                                               |                            Writes                             |
-|----------------------------------|--------------------------------|-----------------------------------------------------------------------------------------------------------------------------------------|---------------------------------------------------------------|
-| `UpdateErrandWorker`             | `UpdateErrandTask`             | Patches the errand with the fields the step sets                                                                                        | –                                                             |
-| `CreateActualisationWorker`      | `CreateActualisationTask`      | Reads the errand, its decisions and attachments, marks the actualisation request, and records the actualisation, service and caseworker | `actualisationId`                                             |
-| `CheckPaymentStatusWorker`       | `CheckPaymentStatusTask`       | Reads the errand's Lifecare service, payment ids and payment decision, and writes back the service and the payments it found paid       | `paymentEffectuated`, `paymentStatusDetail`, `paymentOverdue` |
-| `CreateErrandNotificationWorker` | `CreateErrandNotificationTask` | Notifies the errand's caseworker                                                                                                        | –                                                             |
-| `PrepareIncomeBasisWorker`       | `PrepareIncomeBasisTask`       | Reads the household, and posts the income basis to the calculation prepare                                                              | `ssbtekError`                                                 |
+|              Worker              |             Topic              |                                                                   What it does                                                                    |                            Writes                             |
+|----------------------------------|--------------------------------|---------------------------------------------------------------------------------------------------------------------------------------------------|---------------------------------------------------------------|
+| `UpdateErrandWorker`             | `UpdateErrandTask`             | Patches the errand with the fields the step sets                                                                                                  | –                                                             |
+| `CreateActualisationWorker`      | `CreateActualisationTask`      | Reads the errand, its decisions and attachments, marks the actualisation request, and records the actualisation, service and caseworker           | `actualisationId`                                             |
+| `CheckPaymentStatusWorker`       | `CheckPaymentStatusTask`       | Reads the errand's Lifecare service, payment ids, payment decision and payment claims, and writes back the service and the payments it found paid | `paymentEffectuated`, `paymentStatusDetail`, `paymentOverdue` |
+| `CreateErrandNotificationWorker` | `CreateErrandNotificationTask` | Notifies the errand's caseworker                                                                                                                  | –                                                             |
+| `PrepareIncomeBasisWorker`       | `PrepareIncomeBasisTask`       | Reads the household, and posts the income basis to the calculation prepare                                                                        | `ssbtekError`                                                 |
 
 The steps that run them are listed per process in [processes/](../processes/).
 
@@ -26,38 +26,45 @@ which go through `CareManagementIntegration`.
 
 ## Calls
 
-|                                                Call                                                |                                           Purpose                                           |
-|----------------------------------------------------------------------------------------------------|---------------------------------------------------------------------------------------------|
-| `GET /{municipalityId}/{namespace}/errands/{errandId}`                                             | Read the errand's caseworker before notifying                                               |
-| `PATCH /{municipalityId}/{namespace}/errands/{errandId}`                                           | Update an errand                                                                            |
-| `POST /{municipalityId}/{namespace}/errands/{errandId}/notifications`                              | Notify a caseworker                                                                         |
-| `GET /{municipalityId}/{namespace}/errands/financial-assistance/{errandId}/household-identifiers`  | Read the personal numbers of the household before reading SSBTEK                            |
-| `POST /{municipalityId}/{namespace}/errands/financial-assistance/calculation/prepare`              | Post the classified incomes, warnings and day-check facts                                   |
-| `PUT /{municipalityId}/{namespace}/errands/{errandId}/processes/{processInstanceId}`               | Report the state of a process instance                                                      |
-| `GET /{municipalityId}/{namespace}/errands/financial-assistance/{errandId}`                        | Read the errand's Lifecare service, payment ids, application type, number and creation time |
-| `GET /{municipalityId}/{namespace}/errands/{errandId}/decisions`                                   | Read the errand's decisions                                                                 |
-| `POST /{municipalityId}/{namespace}/errands/{errandId}/decisions`                                  | Record a decision on the errand                                                             |
-| `GET /{municipalityId}/{namespace}/errands/{errandId}/attachments`                                 | List the errand's attachments                                                               |
-| `GET /{municipalityId}/{namespace}/errands/{errandId}/attachments/{attachmentId}/file`             | Read an attachment's content                                                                |
-| `PUT /{municipalityId}/{namespace}/errands/financial-assistance/{errandId}/lifecare/service`       | Draft: set the errand's Lifecare service id                                                 |
-| `PUT /{municipalityId}/{namespace}/errands/financial-assistance/{errandId}/lifecare/payments`      | Draft: link Lifecare payments to the errand                                                 |
-| `POST /{municipalityId}/{namespace}/errands/financial-assistance/{errandId}/actualisation-request` | Draft: mark that an actualisation is about to be created                                    |
+|                                                   Call                                                   |                                           Purpose                                           |
+|----------------------------------------------------------------------------------------------------------|---------------------------------------------------------------------------------------------|
+| `GET /{municipalityId}/{namespace}/errands/{errandId}`                                                   | Read the errand's caseworker before notifying                                               |
+| `PATCH /{municipalityId}/{namespace}/errands/{errandId}`                                                 | Update an errand                                                                            |
+| `POST /{municipalityId}/{namespace}/errands/{errandId}/notifications`                                    | Notify a caseworker                                                                         |
+| `GET /{municipalityId}/{namespace}/errands/financial-assistance/{errandId}/household-identifiers`        | Read the personal numbers of the household before reading SSBTEK                            |
+| `POST /{municipalityId}/{namespace}/errands/financial-assistance/calculation/prepare`                    | Post the classified incomes, warnings and day-check facts                                   |
+| `PUT /{municipalityId}/{namespace}/errands/{errandId}/processes/{processInstanceId}`                     | Report the state of a process instance                                                      |
+| `GET /{municipalityId}/{namespace}/errands/financial-assistance/{errandId}`                              | Read the errand's Lifecare service, payment ids, application type, number and creation time |
+| `GET /{municipalityId}/{namespace}/errands/{errandId}/decisions`                                         | Read the errand's decisions                                                                 |
+| `POST /{municipalityId}/{namespace}/errands/{errandId}/decisions`                                        | Record a decision on the errand                                                             |
+| `GET /{municipalityId}/{namespace}/errands/{errandId}/attachments`                                       | List the errand's attachments                                                               |
+| `GET /{municipalityId}/{namespace}/errands/{errandId}/attachments/{attachmentId}/file`                   | Read an attachment's content                                                                |
+| `PUT /{municipalityId}/{namespace}/errands/financial-assistance/{errandId}/lifecare/service`             | Draft: set the errand's Lifecare service id                                                 |
+| `POST /{municipalityId}/{namespace}/errands/financial-assistance/{errandId}/lifecare/payments/claims`    | Draft: ask which of the given Lifecare payments another errand holds                        |
+| `PUT /{municipalityId}/{namespace}/errands/financial-assistance/{errandId}/lifecare/payments`            | Draft: link Lifecare payments to the errand, the whole list at once                         |
+| `GET /{municipalityId}/{namespace}/errands/financial-assistance/actualisations/{actualisationId}/errand` | Draft: ask which errand holds a Lifecare actualisation                                      |
+| `POST /{municipalityId}/{namespace}/errands/financial-assistance/{errandId}/actualisation-request`       | Draft: mark that an actualisation is about to be created                                    |
 
 ### Draft contract
 
 care-management's contract has none of the calls marked Draft yet, and its `POST …/decisions` does not yet answer 409
 for an actualisation another errand holds. This service calls them as care-management is expected to build them, with
-hand-written request records in `integration/caremanagement/model/`
+hand-written request and answer records in `integration/caremanagement/model/`
 ([todo/care-management.md](../todo/care-management.md)):
 
-|                   Call                   |          Body           |                                            Answers                                            |
-|------------------------------------------|-------------------------|-----------------------------------------------------------------------------------------------|
-| `PUT …/lifecare/service`                 | `{"serviceId": 7700}`   | 204, `lifecareServiceId` set                                                                  |
-| `PUT …/lifecare/payments`                | `{"paymentIds": ["1"]}` | 204 once linked, also when already linked to this errand; 409 when another errand holds an id |
-| `POST …/actualisation-request`           | none                    | 201 the first time; 409 when an earlier attempt marked the errand                             |
-| `POST …/decisions`, type `ACTUALISATION` | the decision            | 409 when another errand already holds the actualisation id                                    |
+|                      Call                       |             Body             |                                                              Answers                                                               |
+|-------------------------------------------------|------------------------------|------------------------------------------------------------------------------------------------------------------------------------|
+| `PUT …/lifecare/service`                        | `{"serviceId": 7700}`        | 204, `lifecareServiceId` set                                                                                                       |
+| `POST …/lifecare/payments/claims`               | `{"paymentIds": ["1", "2"]}` | 200 `{"claimedElsewhere": ["2"]}`, the ids of the list another errand holds. Links nothing                                         |
+| `PUT …/lifecare/payments`                       | `{"paymentIds": ["1"]}`      | 204 once the whole list is linked, also when already linked to this errand; 409 and nothing linked when another errand holds an id |
+| `GET …/actualisations/{actualisationId}/errand` | none                         | 200 `{"errandId": "…"}`, the errand whose `ACTUALISATION` decision holds the id; 404 when none does                                |
+| `POST …/actualisation-request`                  | none                         | 201 the first time; 409 when an earlier attempt marked the errand                                                                  |
+| `POST …/decisions`, type `ACTUALISATION`        | the decision                 | 409 when another errand already holds the actualisation id                                                                         |
 
-This service links payments one id per call, so a 409 names the one id.
+The payment status step asks for the claims before it counts the unpaid payments, and links all its payments in one
+call once they are paid. A 409 on that call means another errand linked one of them in between; it is let through
+and the step retried, and the retry asks for the claims again. The actualisation step asks who holds each
+actualisation it might adopt, see [lifecare-integrator.md](lifecare-integrator.md#actualisation).
 
 ## Authentication
 
@@ -106,8 +113,8 @@ type=processEngine`, which care-management records as the actor in the errand's 
   including care-management's 502 when Lifecare fails, or a timeout is retried, see
   [operaton/external-tasks.md](../operaton/external-tasks.md#when-a-worker-fails).
 - A client error does not count against the `care-management` circuit breaker.
-- A 409 keeps its status through the error decoder, so the calls that expect one can tell it from another refusal.
-  Anywhere else it raises an incident like any client error.
+- A 409 and a 404 keep their status through the error decoder, so the calls that expect one can tell it from another
+  refusal. Anywhere else they raise an incident like any client error.
 
 ### Process reports
 

@@ -81,7 +81,7 @@ class CareManagementConfigurationTest {
 		assertThat(errorDecoderCaptor.getValue())
 			.isInstanceOf(ProblemErrorDecoder.class)
 			.hasFieldOrPropertyWithValue("integrationName", CLIENT_ID)
-			.hasFieldOrPropertyWithValue("bypassResponseCodes", List.of(409));
+			.hasFieldOrPropertyWithValue("bypassResponseCodes", List.of(409, 404));
 
 		// Assert RequestInterceptor
 		final var requestTemplate = new RequestTemplate();

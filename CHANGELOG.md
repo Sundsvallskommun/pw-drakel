@@ -4,6 +4,11 @@ Every change to the service, newest date first. One short line per change.
 
 ## 2026-12-02
 
+- Leave out an actualisation another errand holds before adopting one from an earlier attempt, and record the adoption before archiving.
+- Record the actualisation decision after the service and the caseworker, as the step's last write.
+- Raise an incident when api-service-caremanagement refuses the Lifecare service the payment status step found.
+- Leave out the payments another errand holds before counting the unpaid ones, and link the paid ones in one call.
+- Lock every step for 20 minutes instead of 15.
 - Read SSBTEK only for the co-applicant the process names, and list one without a personal number as unhandled.
 - Fill in a benefit from the comparison period per household member, not across the household.
 - Read SSBTEK once in October, from June, for both the income rules and the studiehjälp September rule.

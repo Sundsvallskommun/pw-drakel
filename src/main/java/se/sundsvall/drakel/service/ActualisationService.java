@@ -46,7 +46,7 @@ public class ActualisationService {
 	static final String DECISION_TYPE_ACTUALISATION = "ACTUALISATION";
 	static final String DECISION_CREATED_BY = "drakel";
 	static final String CREATED_MESSAGE = "Actualisation created in Lifecare (id %d). %s";
-	static final String ADOPTED_MESSAGE = "Actualisation found in Lifecare (id %d) - an earlier attempt had created it, so no second one was made. %s";
+	static final String ADOPTED_MESSAGE = "Actualisation found in Lifecare (id %d) - an earlier attempt had created it, so no second one was made.";
 	static final String AMBIGUOUS_EARLIER_ATTEMPT = "Lifecare holds %d actualisations that an earlier attempt of this step may have created (ids %s), "
 		+ "and which of them is the errand's cannot be told - none was created. Record the right one on the errand as a Decision(ACTUALISATION) and run the step again.";
 	static final String ARCHIVED_MESSAGE = "Application archived to Lifecare as %s.";
@@ -101,20 +101,33 @@ public class ActualisationService {
 		}
 		final var assignedUserId = caseworker.map(ActualisationService::toAssignedUserId).orElse(null);
 
-		final var earlier = findEarlierAttempt(requestedBefore, municipalityId, errandId, applicant, intakeDate, toTypeName(proposal, request.getTypeId()));
+		final var earlier = findEarlierAttempt(requestedBefore, municipalityId, namespace, errandId, applicant, intakeDate, toTypeName(proposal, request.getTypeId()));
 		if (earlier.isPresent()) {
-			final var actualisation = earlier.get();
-			LOG.warn("Lifecare actualisation {} was created by an earlier attempt of this step - using it instead of creating a second one", actualisation.getId());
-			recordActualisation(municipalityId, namespace, errandId, errand, actualisation.getId(), ADOPTED_MESSAGE, actualisation.getServiceId(), assignedUserId);
-			return actualisation.getId();
+			adoptActualisation(municipalityId, namespace, errandId, errand, earlier.get(), assignedUserId);
+			return earlier.get().getId();
 		}
 
 		if (request.getTypeId() == null) {
 			throw new NonRetryableException("Lifecare's actualisation proposal for errand '%s' offers no actualisation type".formatted(errandId));
 		}
 		final var actualisationId = lifecareIntegratorIntegration.createActualisation(municipalityId, errandId, request);
-		recordActualisation(municipalityId, namespace, errandId, errand, actualisationId, CREATED_MESSAGE, request.getServiceId(), assignedUserId);
+		final var archiveOutcome = archiveApplication(municipalityId, namespace, errandId, errand.getErrandNumber(), actualisationId);
+		recordActualisation(municipalityId, namespace, errandId, actualisationId, CREATED_MESSAGE.formatted(actualisationId, archiveOutcome), request.getServiceId(),
+			assignedUserId);
 		return actualisationId;
+	}
+
+	/**
+	 * The decision is written before the archive, so a conflict over an actualisation another errand holds stops the step
+	 * before anything is uploaded onto it. The archive's outcome is therefore only logged.
+	 */
+	private void adoptActualisation(final String municipalityId, final String namespace, final String errandId, final FinancialAssistanceView errand,
+		final Actualisation actualisation, final String assignedUserId) {
+		LOG.warn("Lifecare actualisation {} was created by an earlier attempt of this step - using it instead of creating a second one", actualisation.getId());
+		recordActualisation(municipalityId, namespace, errandId, actualisation.getId(), ADOPTED_MESSAGE.formatted(actualisation.getId()), actualisation.getServiceId(),
+			assignedUserId);
+		final var archiveOutcome = archiveApplication(municipalityId, namespace, errandId, errand.getErrandNumber(), actualisation.getId());
+		LOG.info("Adopted Lifecare actualisation {} of errand {}: {}", actualisation.getId(), sanitizeForLogging(errandId), archiveOutcome);
 	}
 
 	/** The most recent ACTUALISATION decision whose value is an id, also one a caseworker recorded. */
@@ -131,10 +144,10 @@ public class ActualisationService {
 	/**
 	 * The person's actualisation an earlier attempt created: on the intake date and of the type the write would use.
 	 * Lifecare gives no creation time and the write carries no errand number, so nothing else identifies it. Several
-	 * cannot be told apart, which a person has to resolve.
+	 * cannot be told apart, which a person has to resolve. One another errand holds is that errand's, not a candidate.
 	 */
-	private Optional<Actualisation> findEarlierAttempt(final boolean requestedBefore, final String municipalityId, final String errandId, final String applicant,
-		final LocalDate intakeDate, final String typeName) {
+	private Optional<Actualisation> findEarlierAttempt(final boolean requestedBefore, final String municipalityId, final String namespace, final String errandId,
+		final String applicant, final LocalDate intakeDate, final String typeName) {
 		if (!requestedBefore || toComparableName(typeName).isEmpty()) {
 			return Optional.empty();
 		}
@@ -143,6 +156,7 @@ public class ActualisationService {
 			.filter(actualisation -> actualisation.getId() != null)
 			.filter(actualisation -> toComparableName(actualisation.getType()).equals(toComparableName(typeName)))
 			.filter(actualisation -> intakeDate.equals(actualisation.getDate()))
+			.filter(actualisation -> !isHeldByAnotherErrand(municipalityId, namespace, errandId, actualisation.getId()))
 			.toList();
 		final var ids = candidates.stream()
 			.map(Actualisation::getId)
@@ -154,24 +168,32 @@ public class ActualisationService {
 		return candidates.stream().findFirst();
 	}
 
-	/** The application is archived first, so its outcome goes into the decision's description. */
-	private void recordActualisation(final String municipalityId, final String namespace, final String errandId, final FinancialAssistanceView errand, final Integer actualisationId,
-		final String message, final Integer serviceId, final String assignedUserId) {
-		final var archiveOutcome = archiveApplication(municipalityId, namespace, errandId, errand.getErrandNumber(), actualisationId);
-		careManagementIntegration.createDecision(municipalityId, namespace, errandId, new Decision()
-			.decisionType(DECISION_TYPE_ACTUALISATION)
-			.value(String.valueOf(actualisationId))
-			.description(message.formatted(actualisationId, archiveOutcome))
-			.createdBy(DECISION_CREATED_BY));
+	private boolean isHeldByAnotherErrand(final String municipalityId, final String namespace, final String errandId, final Integer actualisationId) {
+		return careManagementIntegration.findActualisationHolder(municipalityId, namespace, errandId, actualisationId)
+			.filter(holder -> !errandId.equals(holder))
+			.isPresent();
+	}
+
+	/**
+	 * The decision is the last write: a retry after a failure before it does the others again, which are idempotent, and
+	 * a retry after it finds the decision and stops.
+	 */
+	private void recordActualisation(final String municipalityId, final String namespace, final String errandId, final Integer actualisationId, final String description,
+		final Integer serviceId, final String assignedUserId) {
 		Optional.ofNullable(serviceId).ifPresent(id -> careManagementIntegration.linkLifecareService(municipalityId, namespace, errandId, id));
 		Optional.ofNullable(assignedUserId).filter(StringUtils::hasText)
 			.ifPresent(userId -> careManagementIntegration.updateErrand(municipalityId, namespace, errandId, new PatchErrand().assignedUserId(userId)));
+		careManagementIntegration.createDecision(municipalityId, namespace, errandId, new Decision()
+			.decisionType(DECISION_TYPE_ACTUALISATION)
+			.value(String.valueOf(actualisationId))
+			.description(description)
+			.createdBy(DECISION_CREATED_BY));
 	}
 
 	/**
 	 * Uploads the errand's first case data document and the merge of the applicant's uploads onto the actualisation.
 	 * Best effort: the actualisation exists by now, and a failure that retried the step would only find it again, so the
-	 * outcome goes into the decision instead. The exception type only: the answers may carry the applicant's details.
+	 * outcome is answered instead. The exception type only: the answers may carry the applicant's details.
 	 */
 	private String archiveApplication(final String municipalityId, final String namespace, final String errandId, final String errandNumber, final Integer actualisationId) {
 		try {

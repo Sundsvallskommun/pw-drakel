@@ -21,12 +21,15 @@ import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 import se.sundsvall.dept44.exception.ServerProblem;
+import se.sundsvall.drakel.exception.NonRetryableException;
 import se.sundsvall.drakel.integration.caremanagement.CareManagementIntegration;
 import se.sundsvall.drakel.integration.lifecareintegrator.LifecareIntegratorIntegration;
 import se.sundsvall.drakel.service.model.PaymentStatus;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.Mockito.doThrow;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.verifyNoMoreInteractions;
@@ -100,31 +103,35 @@ class PaymentStatusServiceTest {
 		mockErrand(errandWithService());
 		mockDecisions(List.of());
 		mockPayments(List.of(paid(1, SERVICE_ID, "2026-11"), unpaid(2, SERVICE_ID, "Nov 2026-11")));
+		mockClaims(List.of("1", "2"), List.of());
 
 		assertThat(checkPaymentStatus()).isEqualTo(new PaymentStatus(false, "1 av 2 utbetalningar på ärendets insats är inte utbetalda i Lifecare ännu", false));
 		verify(careManagementIntegrationMock, never()).linkLifecarePayments(any(), any(), any(), any());
 	}
 
 	@Test
-	void paymentsOnTheServiceThatAreAllPaidAreLinkedAndEffectuated() {
+	void paymentsOnTheServiceThatAreAllPaidAreLinkedInOneCallAndEffectuated() {
 		when(careManagementIntegrationMock.getFinancialAssistance(MUNICIPALITY_ID, NAMESPACE, ERRAND_ID))
 			.thenReturn(errandWithService(), errandWithLinkedPayments(List.of("1", "2")));
 		mockDecisions(List.of(OVERDUE_DECISION));
 		mockPayments(List.of(paid(1, SERVICE_ID, "2026-11"), paid(2, SERVICE_ID, "2026-11"), paid(2, SERVICE_ID, "2026-11")));
-		when(careManagementIntegrationMock.linkLifecarePayments(MUNICIPALITY_ID, NAMESPACE, ERRAND_ID, List.of("1", "2"))).thenReturn(List.of());
+		mockClaims(List.of("1", "2"), List.of());
 
 		assertThat(checkPaymentStatus()).isEqualTo(new PaymentStatus(true, "", false));
+		verify(careManagementIntegrationMock).linkLifecarePayments(MUNICIPALITY_ID, NAMESPACE, ERRAND_ID, List.of("1", "2"));
 	}
 
+	/** An unpaid payment another errand holds is left out before counting, so it does not hold this errand back. */
 	@Test
-	void paymentsAnotherErrandHoldsAreLeftOut() {
+	void paymentsAnotherErrandHoldsAreLeftOutBeforeTheUnpaidAreCounted() {
 		when(careManagementIntegrationMock.getFinancialAssistance(MUNICIPALITY_ID, NAMESPACE, ERRAND_ID))
 			.thenReturn(errandWithService(), errandWithLinkedPayments(List.of("1")));
 		mockDecisions(List.of(OVERDUE_DECISION));
-		mockPayments(List.of(paid(1, SERVICE_ID, "2026-11"), paid(2, SERVICE_ID, "2026-11")));
-		when(careManagementIntegrationMock.linkLifecarePayments(MUNICIPALITY_ID, NAMESPACE, ERRAND_ID, List.of("1", "2"))).thenReturn(List.of("2"));
+		mockPayments(List.of(paid(1, SERVICE_ID, "2026-11"), unpaid(2, SERVICE_ID, "2026-11")));
+		mockClaims(List.of("1", "2"), List.of("2"));
 
 		assertThat(checkPaymentStatus()).isEqualTo(new PaymentStatus(true, "", false));
+		verify(careManagementIntegrationMock).linkLifecarePayments(MUNICIPALITY_ID, NAMESPACE, ERRAND_ID, List.of("1"));
 	}
 
 	@Test
@@ -132,9 +139,10 @@ class PaymentStatusServiceTest {
 		mockErrand(errandWithService());
 		mockDecisions(List.of(OVERDUE_DECISION));
 		mockPayments(List.of(paid(1, SERVICE_ID, "2026-11")));
-		when(careManagementIntegrationMock.linkLifecarePayments(MUNICIPALITY_ID, NAMESPACE, ERRAND_ID, List.of("1"))).thenReturn(List.of("1"));
+		mockClaims(List.of("1"), List.of("1"));
 
 		assertThat(checkPaymentStatus()).isEqualTo(new PaymentStatus(false, "Ingen utbetalning för 2026-11 hittas på ärendets insats i Lifecare ännu", true));
+		verify(careManagementIntegrationMock, never()).linkLifecarePayments(any(), any(), any(), any());
 	}
 
 	/** A caseworker linked an unpaid payment while the step ran, and the errand is paid only when that one is too. */
@@ -144,7 +152,7 @@ class PaymentStatusServiceTest {
 			.thenReturn(errandWithService(), errandWithLinkedPayments(List.of("1", "3")));
 		mockDecisions(List.of(OVERDUE_DECISION));
 		mockPayments(List.of(paid(1, SERVICE_ID, "2026-11"), unpaid(3, SERVICE_ID, "2026-12")));
-		when(careManagementIntegrationMock.linkLifecarePayments(MUNICIPALITY_ID, NAMESPACE, ERRAND_ID, List.of("1"))).thenReturn(List.of());
+		mockClaims(List.of("1"), List.of());
 
 		assertThat(checkPaymentStatus()).isEqualTo(new PaymentStatus(false, "1 av 2 kopplade utbetalningar är inte utbetalda i Lifecare ännu", true));
 	}
@@ -169,6 +177,18 @@ class PaymentStatusServiceTest {
 		assertThat(checkPaymentStatus()).isEqualTo(new PaymentStatus(false, "Ärendets insats i Lifecare är okänd – utbetalningen kan inte kontrolleras", true));
 		verify(careManagementIntegrationMock, never()).linkLifecareService(any(), any(), any(), any());
 		verifyNoMoreInteractions(lifecareIntegratorIntegrationMock);
+	}
+
+	/** Setting the service on the errand is no lookup: care-management refusing it raises the incident. */
+	@Test
+	void aRefusedServiceLinkIsNotSwallowed() {
+		mockErrand(new FinancialAssistanceView());
+		mockDecisions(List.of(OVERDUE_DECISION));
+		when(lifecareIntegratorIntegrationMock.getActualisationProposal(MUNICIPALITY_ID, ERRAND_ID, APPLICANT)).thenReturn(proposalWithService());
+		final var refusal = new NonRetryableException("Care management refused the Lifecare service");
+		doThrow(refusal).when(careManagementIntegrationMock).linkLifecareService(MUNICIPALITY_ID, NAMESPACE, ERRAND_ID, SERVICE_ID);
+
+		assertThatThrownBy(this::checkPaymentStatus).isSameAs(refusal);
 	}
 
 	/** The lookup is best effort: the next run tries again. */
@@ -216,6 +236,10 @@ class PaymentStatusServiceTest {
 
 	private void mockDecisions(final List<Decision> decisions) {
 		when(careManagementIntegrationMock.getDecisions(MUNICIPALITY_ID, NAMESPACE, ERRAND_ID)).thenReturn(decisions);
+	}
+
+	private void mockClaims(final List<String> paymentIds, final List<String> claimedElsewhere) {
+		when(careManagementIntegrationMock.getLifecarePaymentsClaimedElsewhere(MUNICIPALITY_ID, NAMESPACE, ERRAND_ID, paymentIds)).thenReturn(claimedElsewhere);
 	}
 
 	private void mockPayments(final List<Payment> payments) {

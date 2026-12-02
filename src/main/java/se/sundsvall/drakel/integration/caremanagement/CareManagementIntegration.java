@@ -9,18 +9,19 @@ import generated.se.sundsvall.caremanagement.FinancialAssistanceView;
 import generated.se.sundsvall.caremanagement.HouseholdIdentifiers;
 import generated.se.sundsvall.caremanagement.Notification;
 import generated.se.sundsvall.caremanagement.PatchErrand;
-import java.util.ArrayList;
 import java.util.List;
 import java.util.Optional;
 import org.springframework.stereotype.Component;
 import se.sundsvall.dept44.exception.ClientProblem;
 import se.sundsvall.dept44.problem.Problem;
 import se.sundsvall.drakel.exception.NonRetryableException;
-import se.sundsvall.drakel.integration.caremanagement.model.LifecarePaymentsLink;
+import se.sundsvall.drakel.integration.caremanagement.model.ActualisationHolder;
+import se.sundsvall.drakel.integration.caremanagement.model.LifecarePaymentIds;
 import se.sundsvall.drakel.integration.caremanagement.model.LifecareServiceLink;
 
 import static org.springframework.http.HttpStatus.BAD_GATEWAY;
 import static org.springframework.http.HttpStatus.CONFLICT;
+import static org.springframework.http.HttpStatus.NOT_FOUND;
 import static se.sundsvall.drakel.util.FailureDescription.toIncidentText;
 
 /**
@@ -135,23 +136,44 @@ public class CareManagementIntegration {
 		}
 	}
 
-	/**
-	 * Links each payment to the errand on its own, so a conflict names the one payment another errand already holds.
-	 * Answers those payments; every other one is linked.
-	 */
-	public List<String> linkLifecarePayments(final String municipalityId, final String namespace, final String errandId, final List<String> paymentIds) {
-		final var linkedElsewhere = new ArrayList<String>();
-		for (final var paymentId : paymentIds) {
-			try {
-				careManagementClient.linkLifecarePayments(municipalityId, namespace, errandId, new LifecarePaymentsLink(List.of(paymentId)));
-			} catch (final ClientProblem e) {
-				if (!isConflict(e)) {
-					throw new NonRetryableException("Care management refused the Lifecare payments of errand '%s': %s".formatted(errandId, toIncidentText(e)), e);
-				}
-				linkedElsewhere.add(paymentId);
-			}
+	/** The payments of the list another errand already holds. Links nothing. */
+	public List<String> getLifecarePaymentsClaimedElsewhere(final String municipalityId, final String namespace, final String errandId, final List<String> paymentIds) {
+		try {
+			return Optional.ofNullable(careManagementClient.getLifecarePaymentClaims(municipalityId, namespace, errandId, new LifecarePaymentIds(paymentIds)).getBody())
+				.map(claims -> Optional.ofNullable(claims.claimedElsewhere()).orElseGet(List::of))
+				.orElseThrow(() -> Problem.valueOf(BAD_GATEWAY, "Lifecare payment claims of errand '%s' came back without content".formatted(errandId)));
+		} catch (final ClientProblem e) {
+			throw new NonRetryableException("Care management refused the Lifecare payment claims of errand '%s': %s".formatted(errandId, toIncidentText(e)), e);
 		}
-		return List.copyOf(linkedElsewhere);
+	}
+
+	/**
+	 * Links the whole list to the errand, or nothing. A conflict, another errand having linked one of them since the
+	 * claims were read, is let through to be retried: the retry reads the claims again.
+	 */
+	public void linkLifecarePayments(final String municipalityId, final String namespace, final String errandId, final List<String> paymentIds) {
+		try {
+			careManagementClient.linkLifecarePayments(municipalityId, namespace, errandId, new LifecarePaymentIds(paymentIds));
+		} catch (final ClientProblem e) {
+			if (isConflict(e)) {
+				throw e;
+			}
+			throw new NonRetryableException("Care management refused the Lifecare payments of errand '%s': %s".formatted(errandId, toIncidentText(e)), e);
+		}
+	}
+
+	/** The errand that holds the actualisation, empty when none does. */
+	public Optional<String> findActualisationHolder(final String municipalityId, final String namespace, final String errandId, final Integer actualisationId) {
+		try {
+			return Optional.of(Optional.ofNullable(careManagementClient.getActualisationHolder(municipalityId, namespace, actualisationId).getBody())
+				.map(ActualisationHolder::errandId)
+				.orElseThrow(() -> Problem.valueOf(BAD_GATEWAY, "The holder of actualisation %d came back without content".formatted(actualisationId))));
+		} catch (final ClientProblem e) {
+			if (NOT_FOUND.equals(e.getStatus())) {
+				return Optional.empty();
+			}
+			throw new NonRetryableException("Care management refused the holder of actualisation %d for errand '%s': %s".formatted(actualisationId, errandId, toIncidentText(e)), e);
+		}
 	}
 
 	/**

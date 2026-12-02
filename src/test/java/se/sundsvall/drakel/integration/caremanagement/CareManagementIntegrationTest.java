@@ -21,18 +21,20 @@ import se.sundsvall.dept44.exception.ClientProblem;
 import se.sundsvall.dept44.exception.ServerProblem;
 import se.sundsvall.dept44.problem.ThrowableProblem;
 import se.sundsvall.drakel.exception.NonRetryableException;
-import se.sundsvall.drakel.integration.caremanagement.model.LifecarePaymentsLink;
+import se.sundsvall.drakel.integration.caremanagement.model.ActualisationHolder;
+import se.sundsvall.drakel.integration.caremanagement.model.LifecarePaymentClaims;
+import se.sundsvall.drakel.integration.caremanagement.model.LifecarePaymentIds;
 import se.sundsvall.drakel.integration.caremanagement.model.LifecareServiceLink;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.Mockito.doThrow;
-import static org.mockito.Mockito.lenient;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.verifyNoMoreInteractions;
 import static org.mockito.Mockito.when;
 import static org.springframework.http.HttpStatus.BAD_GATEWAY;
 import static org.springframework.http.HttpStatus.CONFLICT;
+import static org.springframework.http.HttpStatus.NOT_FOUND;
 
 @ExtendWith(MockitoExtension.class)
 class CareManagementIntegrationTest {
@@ -327,22 +329,92 @@ class CareManagementIntegrationTest {
 	}
 
 	@Test
-	void linkLifecarePaymentsLinksEachPaymentAndAnswersThoseLinkedElsewhere() {
-		lenient().when(careManagementClientMock.linkLifecarePayments(MUNICIPALITY_ID, NAMESPACE, ERRAND_ID, new LifecarePaymentsLink(List.of("2")))).thenThrow(CONFLICT_ANSWER);
+	void getLifecarePaymentsClaimedElsewhereAnswersThePaymentsAnotherErrandHolds() {
+		when(careManagementClientMock.getLifecarePaymentClaims(MUNICIPALITY_ID, NAMESPACE, ERRAND_ID, new LifecarePaymentIds(List.of("1", "2"))))
+			.thenReturn(ResponseEntity.ok(new LifecarePaymentClaims(List.of("2"))));
 
-		assertThat(careManagementIntegration.linkLifecarePayments(MUNICIPALITY_ID, NAMESPACE, ERRAND_ID, List.of("1", "2", "3"))).containsExactly("2");
+		assertThat(careManagementIntegration.getLifecarePaymentsClaimedElsewhere(MUNICIPALITY_ID, NAMESPACE, ERRAND_ID, List.of("1", "2"))).containsExactly("2");
+	}
 
-		verify(careManagementClientMock).linkLifecarePayments(MUNICIPALITY_ID, NAMESPACE, ERRAND_ID, new LifecarePaymentsLink(List.of("1")));
-		verify(careManagementClientMock).linkLifecarePayments(MUNICIPALITY_ID, NAMESPACE, ERRAND_ID, new LifecarePaymentsLink(List.of("3")));
+	@Test
+	void getLifecarePaymentsClaimedElsewhereReadsNoListAsNone() {
+		when(careManagementClientMock.getLifecarePaymentClaims(MUNICIPALITY_ID, NAMESPACE, ERRAND_ID, new LifecarePaymentIds(List.of("1"))))
+			.thenReturn(ResponseEntity.ok(new LifecarePaymentClaims(null)));
+
+		assertThat(careManagementIntegration.getLifecarePaymentsClaimedElsewhere(MUNICIPALITY_ID, NAMESPACE, ERRAND_ID, List.of("1"))).isEmpty();
+	}
+
+	@Test
+	void getLifecarePaymentsClaimedElsewhereWithoutContentIsAGatewayFault() {
+		when(careManagementClientMock.getLifecarePaymentClaims(MUNICIPALITY_ID, NAMESPACE, ERRAND_ID, new LifecarePaymentIds(List.of("1")))).thenReturn(ResponseEntity.ok().build());
+
+		assertThatThrownBy(() -> careManagementIntegration.getLifecarePaymentsClaimedElsewhere(MUNICIPALITY_ID, NAMESPACE, ERRAND_ID, List.of("1")))
+			.isInstanceOfSatisfying(ThrowableProblem.class, problem -> assertThat(problem.getStatus()).isEqualTo(BAD_GATEWAY));
+	}
+
+	@Test
+	void getLifecarePaymentsClaimedElsewhereRaisesAnIncidentWhenCareManagementRefusesIt() {
+		when(careManagementClientMock.getLifecarePaymentClaims(MUNICIPALITY_ID, NAMESPACE, ERRAND_ID, new LifecarePaymentIds(List.of("1")))).thenThrow(REFUSAL_NAMING_A_PERSON);
+
+		assertThatThrownBy(() -> careManagementIntegration.getLifecarePaymentsClaimedElsewhere(MUNICIPALITY_ID, NAMESPACE, ERRAND_ID, List.of("1")))
+			.isInstanceOf(NonRetryableException.class)
+			.hasMessageStartingWith("Care management refused the Lifecare payment claims of errand '%s'".formatted(ERRAND_ID));
+	}
+
+	@Test
+	void linkLifecarePaymentsLinksTheWholeListInOneCall() {
+		careManagementIntegration.linkLifecarePayments(MUNICIPALITY_ID, NAMESPACE, ERRAND_ID, List.of("1", "2"));
+
+		verify(careManagementClientMock).linkLifecarePayments(MUNICIPALITY_ID, NAMESPACE, ERRAND_ID, new LifecarePaymentIds(List.of("1", "2")));
+		verifyNoMoreInteractions(careManagementClientMock);
+	}
+
+	/** Another errand linked one since the claims were read; the retry reads them again. */
+	@Test
+	void linkLifecarePaymentsLetsAConflictThroughToBeRetried() {
+		when(careManagementClientMock.linkLifecarePayments(MUNICIPALITY_ID, NAMESPACE, ERRAND_ID, new LifecarePaymentIds(List.of("1")))).thenThrow(CONFLICT_ANSWER);
+
+		assertThatThrownBy(() -> careManagementIntegration.linkLifecarePayments(MUNICIPALITY_ID, NAMESPACE, ERRAND_ID, List.of("1"))).isSameAs(CONFLICT_ANSWER);
 	}
 
 	@Test
 	void linkLifecarePaymentsRaisesAnIncidentWhenCareManagementRefusesThem() {
-		when(careManagementClientMock.linkLifecarePayments(MUNICIPALITY_ID, NAMESPACE, ERRAND_ID, new LifecarePaymentsLink(List.of("1")))).thenThrow(REFUSAL_NAMING_A_PERSON);
+		when(careManagementClientMock.linkLifecarePayments(MUNICIPALITY_ID, NAMESPACE, ERRAND_ID, new LifecarePaymentIds(List.of("1")))).thenThrow(REFUSAL_NAMING_A_PERSON);
 
 		assertThatThrownBy(() -> careManagementIntegration.linkLifecarePayments(MUNICIPALITY_ID, NAMESPACE, ERRAND_ID, List.of("1")))
 			.isInstanceOf(NonRetryableException.class)
 			.hasMessageStartingWith("Care management refused the Lifecare payments of errand '%s'".formatted(ERRAND_ID));
+	}
+
+	@Test
+	void findActualisationHolderAnswersTheErrandThatHoldsIt() {
+		when(careManagementClientMock.getActualisationHolder(MUNICIPALITY_ID, NAMESPACE, 12345)).thenReturn(ResponseEntity.ok(new ActualisationHolder("other-errand")));
+
+		assertThat(careManagementIntegration.findActualisationHolder(MUNICIPALITY_ID, NAMESPACE, ERRAND_ID, 12345)).contains("other-errand");
+	}
+
+	@Test
+	void findActualisationHolderAnswersNothingWhenNoErrandHoldsIt() {
+		when(careManagementClientMock.getActualisationHolder(MUNICIPALITY_ID, NAMESPACE, 12345)).thenThrow(new ClientProblem(NOT_FOUND, "care-management error"));
+
+		assertThat(careManagementIntegration.findActualisationHolder(MUNICIPALITY_ID, NAMESPACE, ERRAND_ID, 12345)).isEmpty();
+	}
+
+	@Test
+	void findActualisationHolderWithoutContentIsAGatewayFault() {
+		when(careManagementClientMock.getActualisationHolder(MUNICIPALITY_ID, NAMESPACE, 12345)).thenReturn(ResponseEntity.ok().build());
+
+		assertThatThrownBy(() -> careManagementIntegration.findActualisationHolder(MUNICIPALITY_ID, NAMESPACE, ERRAND_ID, 12345))
+			.isInstanceOfSatisfying(ThrowableProblem.class, problem -> assertThat(problem.getStatus()).isEqualTo(BAD_GATEWAY));
+	}
+
+	@Test
+	void findActualisationHolderRaisesAnIncidentWhenCareManagementRefusesIt() {
+		when(careManagementClientMock.getActualisationHolder(MUNICIPALITY_ID, NAMESPACE, 12345)).thenThrow(REFUSAL_NAMING_A_PERSON);
+
+		assertThatThrownBy(() -> careManagementIntegration.findActualisationHolder(MUNICIPALITY_ID, NAMESPACE, ERRAND_ID, 12345))
+			.isInstanceOf(NonRetryableException.class)
+			.hasMessageStartingWith("Care management refused the holder of actualisation 12345 for errand '%s'".formatted(ERRAND_ID));
 	}
 
 	@Test
