@@ -1,0 +1,23 @@
+{
+	"request": {
+		"method": "PUT",
+		"urlPathPattern": "/api-caremanagement/2281/FINANCIAL_ASSISTANCE/errands/2a8c5e01-6d93-4f48-b7f2-0c1d3e9b4a67/processes/[^/]+",
+		"bodyPatterns": [
+			{
+				"matchesJsonPath": {
+					"expression": "$.processStatus",
+					"equalTo": "FAILED"
+				}
+			},
+			{
+				"matchesJsonPath": {
+					"expression": "$.currentActivityId",
+					"equalTo": "set_status_under_beredning"
+				}
+			}
+		]
+	},
+	"response": {
+		"status": 200
+	}
+}

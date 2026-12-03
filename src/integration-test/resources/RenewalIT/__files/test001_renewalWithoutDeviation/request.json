@@ -1,0 +1,14 @@
+{
+	"eventId": "3f2b91c4-7d5e-4a10-9c33-8e6b2f0a1d77",
+	"eventType": "CREATE",
+	"eventSubType": "ERRAND",
+	"errandId": "1e7d4b90-5c82-4f37-a6e1-9b0c2d8a3f56",
+	"processKey": "rakel-ekonomiskt-bistand",
+	"startAllowed": true,
+	"startVariables": {
+		"applicant": "cbfdcea3-72d9-40ee-ad9c-4472b6b37bd1",
+		"applicationMonth": "2026-12",
+		"fromDate": "2026-10-01",
+		"toDate": "2026-12-31"
+	}
+}

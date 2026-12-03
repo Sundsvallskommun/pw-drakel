@@ -1,0 +1,29 @@
+{
+	"request": {
+		"method": "GET",
+		"urlPath": "/api-caremanagement/2281/FINANCIAL_ASSISTANCE/errands/2a8c5e01-6d93-4f48-b7f2-0c1d3e9b4a67/attachments",
+		"headers": {
+			"X-Sent-By": {
+				"equalTo": "pw-drakel; type=processEngine"
+			}
+		}
+	},
+	"response": {
+		"status": 200,
+		"headers": {
+			"Content-Type": "application/json"
+		},
+		"jsonBody": [
+			{
+				"id": "case-data",
+				"fileName": "EB-26110001.pdf",
+				"documentType": "CASE_DATA"
+			},
+			{
+				"id": "merged",
+				"fileName": "sammanstallning.pdf",
+				"documentType": "GENERATED"
+			}
+		]
+	}
+}

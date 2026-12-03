@@ -1,0 +1,113 @@
+package se.sundsvall.drakel.integration.operaton.deployment;
+
+import feign.form.FormData;
+import jakarta.annotation.PostConstruct;
+import java.io.IOException;
+import java.util.Arrays;
+import java.util.List;
+import org.springframework.context.annotation.Configuration;
+import org.springframework.core.io.Resource;
+import org.springframework.core.io.support.ResourcePatternResolver;
+import se.sundsvall.drakel.integration.operaton.OperatonClient;
+import se.sundsvall.drakel.integration.operaton.deployment.DeploymentProperties.ProcessArchive;
+
+import static java.util.Collections.emptyList;
+import static java.util.Objects.isNull;
+import static java.util.Optional.ofNullable;
+import static org.springframework.util.DigestUtils.md5DigestAsHex;
+import static se.sundsvall.dept44.util.ResourceUtils.requireNotBlank;
+
+/**
+ * Deploys every process resource matched by the configured patterns to the tenant that owns it, at startup. Each folder
+ * under {@code processmodels/} has a pattern of its own, so adding a model to one of them is enough to have it
+ * deployed.
+ */
+@Configuration
+public class TenantAwareAutoDeployment {
+
+	private static final String DEFAULT_PATTERN_PREFIX = "classpath*:**/*.";
+	private static final String FILETYPE_BPMN = "bpmn";
+	private static final String FILETYPE_DMN = "dmn";
+	private static final String FILETYPE_FORM = "form";
+	private static final Resource[] NO_RESOURCES = {};
+	private static final String DEPLOYMENT_CONTENT_TYPE = "application/octet-stream";
+
+	private final OperatonClient operatonClient;
+	private final DeploymentProperties deploymentProperties;
+	private final ResourcePatternResolver patternResolver;
+
+	TenantAwareAutoDeployment(final OperatonClient operatonClient, final DeploymentProperties deploymentProperties, final ResourcePatternResolver patternResolver) {
+		this.operatonClient = operatonClient;
+		this.deploymentProperties = deploymentProperties;
+		this.patternResolver = patternResolver;
+	}
+
+	@PostConstruct
+	public void deployProcessResources() {
+		if (isNull(deploymentProperties) || !deploymentProperties.isAutoDeployEnabled()) {
+			return;
+		}
+
+		ofNullable(deploymentProperties.getProcesses()).orElse(emptyList()).forEach(processArchive -> {
+			deployResources(processArchive, getResources(toResourcePattern(processArchive.bpmnResourcePattern(), FILETYPE_BPMN)), FILETYPE_BPMN);
+			deployResources(processArchive, getResources(toResourcePattern(processArchive.dmnResourcePattern(), FILETYPE_DMN)), FILETYPE_DMN);
+			deployResources(processArchive, getResources(toResourcePattern(processArchive.formResourcePattern(), FILETYPE_FORM)), FILETYPE_FORM);
+		});
+	}
+
+	/** An entry without a pattern for a file type deploys every file of that type on the classpath. */
+	private static String toResourcePattern(final String pattern, final String fileType) {
+		return ofNullable(pattern).orElse(DEFAULT_PATTERN_PREFIX + fileType);
+	}
+
+	private void deployResources(final ProcessArchive processArchive, final List<Resource> resourcesToDeploy, final String fileType) {
+		requireNotBlank(processArchive.name(), "Processname must be set");
+
+		for (final var processResource : resourcesToDeploy) {
+			try {
+				/*
+				 * The resource is read through an InputStream so that deployment also works from a jar-packed environment, and
+				 * is handed to the client as in memory form data. The file name has to carry the correct extension, since that
+				 * is what the deployer uses to recognize the resource as e.g. a BPMN file.
+				 */
+				final var content = readContent(processResource);
+
+				operatonClient.deploy(
+					processArchive.tenant(),
+					processResource.getFilename(),
+					true, // changedOnly
+					true, // duplicateFiltering
+					processArchive.name() + " (" + processArchive.tenant() + ") - " + processResource.getFilename(), // deploymentName
+					null,
+					new FormData(DEPLOYMENT_CONTENT_TYPE, getResourceFilename(processResource, fileType), content));
+			} catch (final Exception e) {
+				throw new DeploymentException(e);
+			}
+		}
+	}
+
+	private byte[] readContent(Resource processResource) throws IOException {
+		try (var inputStream = processResource.getInputStream()) {
+			return inputStream.readAllBytes();
+		}
+	}
+
+	private List<Resource> getResources(final String pattern) {
+		try {
+			return Arrays.asList(ofNullable(patternResolver.getResources(pattern)).orElse(NO_RESOURCES));
+		} catch (final IOException e) {
+			throw new DeploymentException(e);
+		}
+	}
+
+	private String getResourceFilename(final Resource processResource, final String fileType) throws IOException {
+		if (processResource.getFilename() != null) {
+			return processResource.getFilename();
+		}
+
+		// DigestUtils does not close the stream it reads, so it has to be closed here
+		try (var inputStream = processResource.getInputStream()) {
+			return md5DigestAsHex(inputStream) + '.' + fileType;
+		}
+	}
+}

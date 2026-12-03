@@ -2,7 +2,47 @@ server:
   port: 8081
 spring:
   application:
-    name: template-camunda
+    name: pw-drakel
+  security:
+    oauth2:
+      client:
+        provider:
+          operaton:
+            token-uri: ${config.operaton.token-uri}
+          care-management:
+            token-uri: ${config.care-management.token-uri}
+          financial-aid:
+            token-uri: ${config.financial-aid.token-uri}
+          lifecare-integrator:
+            token-uri: ${config.lifecare-integrator.token-uri}
+          messaging:
+            token-uri: ${config.messaging.token-uri}
+        registration:
+          operaton:
+            authorization-grant-type: client_credentials
+            provider: operaton
+            client-id: ${config.operaton.client-id}
+            client-secret: ${config.operaton.client-secret}
+          care-management:
+            authorization-grant-type: client_credentials
+            provider: care-management
+            client-id: ${config.care-management.client-id}
+            client-secret: ${config.care-management.client-secret}
+          financial-aid:
+            authorization-grant-type: client_credentials
+            provider: financial-aid
+            client-id: ${config.financial-aid.client-id}
+            client-secret: ${config.financial-aid.client-secret}
+          lifecare-integrator:
+            authorization-grant-type: client_credentials
+            provider: lifecare-integrator
+            client-id: ${config.lifecare-integrator.client-id}
+            client-secret: ${config.lifecare-integrator.client-secret}
+          messaging:
+            authorization-grant-type: client_credentials
+            provider: messaging
+            client-id: ${config.messaging.client-id}
+            client-secret: ${config.messaging.client-secret}
 #----------------------------------------
 # Open API
 #----------------------------------------
@@ -17,38 +57,71 @@ openapi:
 camunda:
   bpm:
     client:
-      base-url: http://localhost:8080/engine-rest
+      base-url: ${config.operaton.base-url}
+      async-response-timeout: 5000
       backoff:
         initTime: 500
         factor: 2
         maxTime: 15000
-    deployment:
-      processes:
-        - name: Template process
-          tenant: TEMPLATE_NAMESPACE
-          bpmnResourcePattern: classpath*:processmodels/*.bpmn
-          dmnResourcePattern: classpath*:processmodels/*.dmn
-          formResourcePattern: classpath*:processmodels/*.form
   worker:
     max:
       retries: 3
     retry:
-      timeout: 10
+      timeout: 10000
 
-#----------------------------------------
-# Camunda integration settings
-#----------------------------------------
-# Rest client
+process-engine:
+  deployment:
+    processes:
+      - name: Drakel processes
+        tenant: DRAKEL
+        bpmnResourcePattern: classpath*:processmodels/*.bpmn
+        dmnResourcePattern: classpath*:processmodels/*.dmn
+        formResourcePattern: classpath*:processmodels/*.form
+
 integration:
-  camunda:
+  care-management:
+    url: ${config.care-management.base-url}
     connectTimeout: 5
     readTimeout: 20
-    url: http://localhost:8080/engine-rest
+  financial-aid:
+    url: ${config.financial-aid.base-url}
+    connectTimeout: 5
+    readTimeout: 30
+  lifecare-integrator:
+    url: ${config.lifecare-integrator.base-url}
+    connectTimeout: 5
+    readTimeout: 90
+  messaging:
+    url: ${config.messaging.base-url}
+    connectTimeout: 5
+    readTimeout: 30
+    slack:
+      token: ${config.messaging.slack.token}
+      channel: ${config.messaging.slack.channel}
+  operaton:
+    url: ${config.operaton.base-url}
+    connectTimeout: 5
+    readTimeout: 20
 
-#----------------------------------------
-# Circuit breakers
-#----------------------------------------
+lifecare:
+  actualisation:
+    type: Ek Återansökan Digital Ekonomiskt bistånd
+    newApplicationType: EK Nyansökan Digital Ekonomiskt bistånd
+    fromWho: Den enskilde
+    reason: Ekonomiskt bistånd
+    organisation: Ekonomiskt bistånd
+    caseworkerLookbackMonths: 36
+    usersLimit: 1000
+
 resilience4j.circuitbreaker:
   instances:
-    camunda:
-      ignoreExceptions: feign.FeignException
+    care-management:
+      ignoreExceptions: se.sundsvall.dept44.exception.ClientProblem
+    financial-aid:
+      ignoreExceptions: se.sundsvall.dept44.exception.ClientProblem
+    lifecare-integrator:
+      ignoreExceptions: se.sundsvall.dept44.exception.ClientProblem
+    messaging:
+      ignoreExceptions: se.sundsvall.dept44.exception.ClientProblem
+    operaton:
+      ignoreExceptions: se.sundsvall.dept44.exception.ClientProblem

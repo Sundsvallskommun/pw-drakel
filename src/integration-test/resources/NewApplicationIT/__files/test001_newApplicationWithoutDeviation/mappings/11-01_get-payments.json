@@ -1,0 +1,41 @@
+{
+	"metadata": {
+		"comment": "The window ends a month past today at the latest, so its end is not matched."
+	},
+	"request": {
+		"method": "GET",
+		"urlPath": "/api-lifecare-integrator/2281/payments",
+		"headers": {
+			"X-Sent-By": {
+				"equalTo": "pw-drakel; type=processEngine"
+			},
+			"X-Reference": {
+				"equalTo": "2a8c5e01-6d93-4f48-b7f2-0c1d3e9b4a67"
+			}
+		},
+		"queryParameters": {
+			"partyId": {
+				"equalTo": "cbfdcea3-72d9-40ee-ad9c-4472b6b37bd1"
+			},
+			"from": {
+				"equalTo": "2026-11-01"
+			}
+		}
+	},
+	"response": {
+		"status": 200,
+		"headers": {
+			"Content-Type": "application/json"
+		},
+		"jsonBody": {
+			"payments": [
+				{
+					"id": 90210,
+					"serviceId": 7700,
+					"concernedMonth": "2026-12",
+					"payDate": "2026-11-25"
+				}
+			]
+		}
+	}
+}

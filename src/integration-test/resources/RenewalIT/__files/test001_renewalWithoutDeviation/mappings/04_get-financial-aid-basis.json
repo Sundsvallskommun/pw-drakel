@@ -1,0 +1,24 @@
+{
+	"request": {
+		"method": "GET",
+		"urlPath": "/api-financialaid/2281/financial-aid",
+		"queryParameters": {
+			"personalNumber": {
+				"equalTo": "199001011234"
+			},
+			"fromDate": {
+				"equalTo": "2026-10-01"
+			},
+			"toDate": {
+				"equalTo": "2026-12-31"
+			}
+		}
+	},
+	"response": {
+		"status": 200,
+		"headers": {
+			"Content-Type": "application/json"
+		},
+		"jsonBody": {}
+	}
+}

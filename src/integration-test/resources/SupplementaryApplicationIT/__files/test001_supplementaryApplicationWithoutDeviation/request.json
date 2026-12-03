@@ -1,0 +1,12 @@
+{
+	"eventId": "3f2b91c4-7d5e-4a10-9c33-8e6b2f0a1d77",
+	"eventType": "CREATE",
+	"eventSubType": "ERRAND",
+	"errandId": "3b9d6f12-7ea4-4059-88a3-1d2e4f0c5b78",
+	"processKey": "rakel-ekonomiskt-bistand-tillaggsansokan",
+	"startAllowed": true,
+	"startVariables": {
+		"applicant": "cbfdcea3-72d9-40ee-ad9c-4472b6b37bd1",
+		"applicationMonth": "2026-12"
+	}
+}

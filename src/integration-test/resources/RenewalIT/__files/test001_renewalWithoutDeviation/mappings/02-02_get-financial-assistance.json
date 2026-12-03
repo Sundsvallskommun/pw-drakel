@@ -1,0 +1,30 @@
+{
+	"metadata": {
+		"comment": "Read by the actualisation and by the payment status, which reads it again after linking the payments."
+	},
+	"request": {
+		"method": "GET",
+		"urlPath": "/api-caremanagement/2281/FINANCIAL_ASSISTANCE/errands/financial-assistance/1e7d4b90-5c82-4f37-a6e1-9b0c2d8a3f56",
+		"headers": {
+			"X-Sent-By": {
+				"equalTo": "pw-drakel; type=processEngine"
+			}
+		}
+	},
+	"response": {
+		"status": 200,
+		"headers": {
+			"Content-Type": "application/json"
+		},
+		"jsonBody": {
+			"id": "1e7d4b90-5c82-4f37-a6e1-9b0c2d8a3f56",
+			"errandNumber": "EB-26110001",
+			"created": "2026-11-20T10:00:00+01:00",
+			"lifecareServiceId": 7700,
+			"data": {
+				"applicationType": "RENEWAL",
+				"lifecarePaymentIds": []
+			}
+		}
+	}
+}

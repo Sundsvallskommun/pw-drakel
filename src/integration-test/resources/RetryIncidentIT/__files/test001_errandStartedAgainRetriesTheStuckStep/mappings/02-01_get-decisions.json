@@ -1,0 +1,21 @@
+{
+	"metadata": {
+		"comment": "Read by the actualisation, which finds none recorded, and by the payment status, which finds no payment decision."
+	},
+	"request": {
+		"method": "GET",
+		"urlPath": "/api-caremanagement/2281/FINANCIAL_ASSISTANCE/errands/2a8c5e01-6d93-4f48-b7f2-0c1d3e9b4a67/decisions",
+		"headers": {
+			"X-Sent-By": {
+				"equalTo": "pw-drakel; type=processEngine"
+			}
+		}
+	},
+	"response": {
+		"status": 200,
+		"headers": {
+			"Content-Type": "application/json"
+		},
+		"jsonBody": []
+	}
+}

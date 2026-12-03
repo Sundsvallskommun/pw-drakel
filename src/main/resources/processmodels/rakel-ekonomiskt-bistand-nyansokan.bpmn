@@ -1,0 +1,445 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<bpmn:definitions xmlns:bpmn="http://www.omg.org/spec/BPMN/20100524/MODEL"
+                  xmlns:bpmndi="http://www.omg.org/spec/BPMN/20100524/DI"
+                  xmlns:dc="http://www.omg.org/spec/DD/20100524/DC"
+                  xmlns:di="http://www.omg.org/spec/DD/20100524/DI"
+                  xmlns:camunda="http://camunda.org/schema/1.0/bpmn"
+                  xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+                  id="Definitions_RakelEkonomisktBistandNyansokan"
+                  targetNamespace="https://sundsvall.se/operaton/rakel/ekonomiskt-bistand-nyansokan-bpmn">
+
+  <bpmn:message id="Message_PaymentDecision" name="PaymentDecisionReceived" />
+  <bpmn:message id="Message_ErrandWithdrawn" name="ErrandWithdrawn" />
+
+  <bpmn:process id="rakel-ekonomiskt-bistand-nyansokan" name="rakel-ekonomiskt-bistand-nyansokan" isExecutable="true" camunda:historyTimeToLive="P180D">
+    <bpmn:documentation>Rakel 2.0 – ärendeberedning för ekonomiskt bistånd (VOF/IFO), NYANSÖKAN.
+
+Flöde: status UNDER_REVIEW → aktualisera/arkivera ansökan i Lifecare → status AWAITING_DECISION → vänta på
+handläggarens beslut → samma effektuering som återansökansprocessen (rakel-ekonomiskt-bistand).
+
+Sedan 2026-09-30 väntar processen på beslutet (kvarlistan A1). Tidigare slutade den efter aktualiseringen och ärendet blev
+kvar i UNDER_REVIEW för alltid: careM:s finalize kräver AWAITING_DECISION, beslutet korreleras som PaymentDecisionReceived
+med businessKey = errandId, och ingen nyansökansinstans väntade på det meddelandet - en nyansökan gick inte att besluta
+i Rakel.
+
+Den automatiserade inkomstberedningen (SSBTEK, regelverk, normberäkningsförslag, dygnstimer) som återansökansprocessen
+gör finns ännu INTE här. Därför saknas wait_loop och daily_retry: efter aktualiseringen väntar processen direkt på
+beslutet (handlaggare_decision), och underlaget bedömer handläggaren manuellt i Draken.
+
+Normberäkningen i Lifecare ägs inte av processen: handläggaren sparar den från Draken (via careM) FÖRE beslutet,
+eftersom bifall tar sitt belopp ur beräkningen, och careM sätter lifecareCalculationId på ärendet. Processen skapade
+den själv t.o.m. v5 (steget create_application_normberakning); borttaget 2026-09-24.
+
+Beslut: handläggaren beslutar i Draken; careM:s finalize (Besluta och utbetala) kräver att beslutet - och vid
+bifall normberäkningen - redan är sparat i Lifecare och länkat till ärendet, och skickar sedan en DECISION-händelse,
+som pw-drakel korrelerar som PaymentDecisionReceived. GRANTED → läs av Lifecare-utbetalning tills effektuerad → PAID → CLOSED.
+REJECTED → CLOSED. Processen verkställer ALDRIG själv någon utbetalning.
+
+Workern för CheckPaymentStatusTask i pw-drakel läser ärendets utbetalningar i Lifecare via lifecare-integrator. Ett
+negativt svar loopar efter fem minuter, och skälet står i paymentStatusDetail. När deadlinen passerat (3
+arbetsdagar efter ärendets tidigaste PAYMENT-beslut, räknat i pw-drakel; utan sådant beslut räknas från i dag) får
+handläggaren EN notis via notify_payment_overdue; loopen fortsätter men glesare, en timme mellan avläsningarna i stället för fem minuter.
+Ärendet stängs aldrig på en deadline. Efterledet är detsamma som i återansökansprocessen: samma steg, samma
+id:n, samma uttryck.
+
+Startas av pw-drakel (tenant DRAKEL) på api-service-caremanagements ärendehändelse när ett EB-nyansökansärende
+skapas (Mina sidor-intaget). businessKey = errandId. Portalens ingång ligger UTANFÖR processen.
+
+Processvariabler vid start (pw-drakel sätter skalärer ur händelsens startVariables):
+municipalityId, namespace, applicant (partyId), coApplicant (valfri partyId), applicationMonth (yyyy-MM), fromDate,
+toDate. Efterledet läser municipalityId, namespace och businessKey i varje steg samt applicant och applicationMonth i
+CheckPaymentStatusTask; paymentDecision kommer med PaymentDecisionReceived,
+paymentEffectuated/paymentStatusDetail/paymentOverdue från CheckPaymentStatusTask och paymentEscalated från
+notify_payment_overdue. coApplicant, fromDate och toDate används inte här (SSBTEK-fönstret hör till beredningen).
+
+Använder pw-drakels workers för UpdateErrandTask, CreateActualisationTask, CheckPaymentStatusTask och
+CreateErrandNotificationTask - samma som återansökansprocessen, så ingen ny worker behövs.
+
+Återtagen ansökan (v8, kvarlistan A2): händelseundersprocessen subprocess_aterkallad avslutar instansen när pw-drakel korrelerar
+meddelandet ErrandWithdrawn på careM:s WITHDRAWN-händelse (instansen hittas på businessKey = errandId), oavsett om den väntar på beslutet eller i betalningsloopen. careM sätter
+status WITHDRAWN själv före meddelandet; processen sätter ingen status och skriver ingenting till Lifecare på vägen ut.</bpmn:documentation>
+
+    <bpmn:startEvent id="start" name="Application received">
+      <bpmn:outgoing>f_start_t1</bpmn:outgoing>
+    </bpmn:startEvent>
+
+    <bpmn:serviceTask id="set_status_under_beredning" name="Status: Under review"
+                      camunda:type="external" camunda:topic="UpdateErrandTask">
+      <bpmn:extensionElements>
+        <camunda:inputOutput>
+          <camunda:inputParameter name="municipalityId">${municipalityId}</camunda:inputParameter>
+          <camunda:inputParameter name="namespace">${namespace}</camunda:inputParameter>
+          <camunda:inputParameter name="errandId">${execution.businessKey}</camunda:inputParameter>
+          <camunda:inputParameter name="status">UNDER_REVIEW</camunda:inputParameter>
+        </camunda:inputOutput>
+      </bpmn:extensionElements>
+      <bpmn:incoming>f_start_t1</bpmn:incoming>
+      <bpmn:outgoing>f_t1_t2</bpmn:outgoing>
+    </bpmn:serviceTask>
+
+    <bpmn:serviceTask id="create_actualisation" name="Create actualisation and archive application"
+                      camunda:type="external" camunda:topic="CreateActualisationTask">
+      <bpmn:documentation>Skapar aktualisering/händelse i Lifecare och arkiverar ansökan (inkl. bilagor) via lifecare-integrator. Samma worker som återansökansprocessen använder.</bpmn:documentation>
+      <bpmn:extensionElements>
+        <camunda:inputOutput>
+          <camunda:inputParameter name="municipalityId">${municipalityId}</camunda:inputParameter>
+          <camunda:inputParameter name="namespace">${namespace}</camunda:inputParameter>
+          <camunda:inputParameter name="errandId">${execution.businessKey}</camunda:inputParameter>
+          <camunda:inputParameter name="applicant">${applicant}</camunda:inputParameter>
+          <camunda:inputParameter name="applicationMonth">${applicationMonth}</camunda:inputParameter>
+        </camunda:inputOutput>
+      </bpmn:extensionElements>
+      <bpmn:incoming>f_t1_t2</bpmn:incoming>
+      <bpmn:outgoing>f_t2_vantar</bpmn:outgoing>
+    </bpmn:serviceTask>
+
+    <bpmn:serviceTask id="set_status_vantar_beslut" name="Status: Awaiting decision"
+                      camunda:type="external" camunda:topic="UpdateErrandTask">
+      <bpmn:documentation>Ärendet väntar nu på handläggarens beslut (kvarlistan A1). careM:s finalize kräver status AWAITING_DECISION (eller SUPPLEMENT_REQUESTED) och avvisar annars med 409; ett ärende som stod kvar i UNDER_REVIEW efter aktualiseringen gick därför inte att besluta.
+
+Statusen sätts här, direkt före väntan, i stället för av en beredning som i återansökansprocessen (där sätter careM:s calculation prepare den) - dessa ärendetyper har ingen beredning. Övergången UNDER_REVIEW → AWAITING_DECISION finns i careM:s statusmodell för alla tre typerna.</bpmn:documentation>
+      <bpmn:extensionElements>
+        <camunda:inputOutput>
+          <camunda:inputParameter name="municipalityId">${municipalityId}</camunda:inputParameter>
+          <camunda:inputParameter name="namespace">${namespace}</camunda:inputParameter>
+          <camunda:inputParameter name="errandId">${execution.businessKey}</camunda:inputParameter>
+          <camunda:inputParameter name="status">AWAITING_DECISION</camunda:inputParameter>
+        </camunda:inputOutput>
+      </bpmn:extensionElements>
+      <bpmn:incoming>f_t2_vantar</bpmn:incoming>
+      <bpmn:outgoing>f_vantar_msg</bpmn:outgoing>
+    </bpmn:serviceTask>
+
+    <bpmn:intermediateCatchEvent id="handlaggare_decision" name="Caseworker decision">
+      <bpmn:documentation>Korreleras när handläggaren i Draken fattar beslut: careM skickar en DECISION-händelse till pw-drakel, som korrelerar PaymentDecisionReceived med paymentDecision=APPROVED|REJECTED till ärendets instans (hittad på businessKey = errandId). Beslutet är det enda som väntas: det finns ingen daglig loop och ingen event-based gateway (wait_loop) här, eftersom dessa processer inte hämtar något på nytt.
+
+Statusen AWAITING_DECISION sätts av föregående steg strax innan instansen når hit. Hinner ett beslut komma däremellan hittar meddelandet ingen mottagare; pw-drakel svarar då 409 och careM levererar händelsen igen.</bpmn:documentation>
+      <bpmn:incoming>f_vantar_msg</bpmn:incoming>
+      <bpmn:outgoing>f_msg_g2</bpmn:outgoing>
+      <bpmn:messageEventDefinition id="msgdef_decision" messageRef="Message_PaymentDecision" />
+    </bpmn:intermediateCatchEvent>
+
+    <bpmn:exclusiveGateway id="gateway_beslut" name="Decision?" default="f_g2_avslag">
+      <bpmn:incoming>f_msg_g2</bpmn:incoming>
+      <bpmn:outgoing>f_g2_t7</bpmn:outgoing>
+      <bpmn:outgoing>f_g2_avslag</bpmn:outgoing>
+    </bpmn:exclusiveGateway>
+
+    <bpmn:serviceTask id="set_status_avslagen" name="Status: Rejected"
+                      camunda:type="external" camunda:topic="UpdateErrandTask">
+      <bpmn:extensionElements>
+        <camunda:inputOutput>
+          <camunda:inputParameter name="municipalityId">${municipalityId}</camunda:inputParameter>
+          <camunda:inputParameter name="namespace">${namespace}</camunda:inputParameter>
+          <camunda:inputParameter name="errandId">${execution.businessKey}</camunda:inputParameter>
+          <camunda:inputParameter name="status">REJECTED</camunda:inputParameter>
+        </camunda:inputOutput>
+      </bpmn:extensionElements>
+      <bpmn:incoming>f_g2_avslag</bpmn:incoming>
+      <bpmn:outgoing>f_avslag_close</bpmn:outgoing>
+    </bpmn:serviceTask>
+
+    <bpmn:serviceTask id="close_errand_avslag" name="Close errand"
+                      camunda:type="external" camunda:topic="UpdateErrandTask">
+      <bpmn:documentation>Avslutar ett avslaget ärende. Utan det här steget stannar ett avslag på REJECTED och blir aldrig CLOSED, så careM:s arkivering av meddelanden - som bara tar CLOSED-ärenden - och avslutet i Mina sidor når det aldrig (samma steg som i återansökansprocessen). Beslutet ligger kvar som Decision-rad på ärendet, så statusen bär ingen information som går förlorad: att ärendet avslogs går att läsa av beslutet, inte av att statusen står kvar på REJECTED. Samma konfiguration som close_errand.</bpmn:documentation>
+      <bpmn:extensionElements>
+        <camunda:inputOutput>
+          <camunda:inputParameter name="municipalityId">${municipalityId}</camunda:inputParameter>
+          <camunda:inputParameter name="namespace">${namespace}</camunda:inputParameter>
+          <camunda:inputParameter name="errandId">${execution.businessKey}</camunda:inputParameter>
+          <camunda:inputParameter name="status">CLOSED</camunda:inputParameter>
+        </camunda:inputOutput>
+      </bpmn:extensionElements>
+      <bpmn:incoming>f_avslag_close</bpmn:incoming>
+      <bpmn:outgoing>f_avslag_end</bpmn:outgoing>
+    </bpmn:serviceTask>
+
+    <bpmn:endEvent id="end_avslag" name="Rejection">
+      <bpmn:incoming>f_avslag_end</bpmn:incoming>
+    </bpmn:endEvent>
+
+    <bpmn:serviceTask id="set_status_beviljad" name="Status: Approved"
+                      camunda:type="external" camunda:topic="UpdateErrandTask">
+      <bpmn:documentation>Beslut bifall. Beslutet är redan sparat i Lifecare från Drakens Beslut-flik (via careM) och länkat till ärendet, annars hade finalize avvisat det; utbetalningarna registreras i Lifecare på handläggarens åtgärd i Draken. Processen verkställer ingen utbetalning; nästa steg läser via lifecare-integrator om ärendets Lifecare-utbetalningar har PayDate.</bpmn:documentation>
+      <bpmn:extensionElements>
+        <camunda:inputOutput>
+          <camunda:inputParameter name="municipalityId">${municipalityId}</camunda:inputParameter>
+          <camunda:inputParameter name="namespace">${namespace}</camunda:inputParameter>
+          <camunda:inputParameter name="errandId">${execution.businessKey}</camunda:inputParameter>
+          <camunda:inputParameter name="status">GRANTED</camunda:inputParameter>
+        </camunda:inputOutput>
+      </bpmn:extensionElements>
+      <bpmn:incoming>f_g2_t7</bpmn:incoming>
+      <bpmn:outgoing>f_t7_t8</bpmn:outgoing>
+    </bpmn:serviceTask>
+
+    <bpmn:serviceTask id="check_payment_status" name="Read the payment status"
+                      camunda:type="external" camunda:topic="CheckPaymentStatusTask">
+      <bpmn:documentation>Läser via lifecare-integrator om ärendets utbetalningar har PayDate i Lifecare och sätter paymentEffectuated, paymentStatusDetail (varför inte) och paymentOverdue. De Lifecare-id:n som är länkade till ärendet måste alla vara utbetalda; utan länkade räknas sökandens utbetalningar på ärendets insats för ansökningsmånaden, utom dem ett annat ärende håller, och de länkas till ärendet när alla är utbetalda. paymentOverdue: deadlinen, 3 arbetsdagar efter ärendets tidigaste PAYMENT-beslut, är passerad; utan sådant beslut räknas från i dag, så en lucka bara skjuter upp notisen. Ärendet tas ur businessKey. Processen gör ingen utbetalning; den registreras i Lifecare på handläggarens åtgärd i Draken (via careM). Vid false loopar processen via wait_payment: fem minuter, en timme efter att notisen skickats.</bpmn:documentation>
+      <bpmn:extensionElements>
+        <camunda:inputOutput>
+          <camunda:inputParameter name="municipalityId">${municipalityId}</camunda:inputParameter>
+          <camunda:inputParameter name="namespace">${namespace}</camunda:inputParameter>
+          <camunda:inputParameter name="applicant">${applicant}</camunda:inputParameter>
+          <camunda:inputParameter name="applicationMonth">${applicationMonth}</camunda:inputParameter>
+        </camunda:inputOutput>
+      </bpmn:extensionElements>
+      <bpmn:incoming>f_t7_t8</bpmn:incoming>
+      <bpmn:incoming>f_wait_payment_t8</bpmn:incoming>
+      <bpmn:outgoing>f_t8_g3</bpmn:outgoing>
+    </bpmn:serviceTask>
+
+    <bpmn:exclusiveGateway id="gateway_effektuerad" name="Payment made?" default="f_g3_wait">
+      <bpmn:incoming>f_t8_g3</bpmn:incoming>
+      <bpmn:outgoing>f_g3_t9</bpmn:outgoing>
+      <bpmn:outgoing>f_g3_wait</bpmn:outgoing>
+      <bpmn:outgoing>f_g3_notify</bpmn:outgoing>
+    </bpmn:exclusiveGateway>
+
+    <bpmn:serviceTask id="notify_payment_overdue" name="Notify caseworker: payment overdue"
+                      camunda:type="external" camunda:topic="CreateErrandNotificationTask">
+      <bpmn:documentation>Körs högst en gång per instans (paymentEscalated), när utbetalningen fortfarande inte är effektuerad efter deadlinen — 3 arbetsdagar efter ärendets tidigaste PAYMENT-beslut (beslutat 2026-09-23), räknad i check_payment_status. Notisen går till ärendets tilldelade handläggare (assignedUserId, läst när steget körs) med senaste skälet. Loopen fortsätter efteråt, men med en timme mellan avläsningarna i stället för fem minuter (wait_payment); ärendet stängs aldrig på en deadline. Ett ärende utan tilldelad handläggare blir en incident.</bpmn:documentation>
+      <bpmn:extensionElements>
+        <camunda:inputOutput>
+          <camunda:inputParameter name="municipalityId">${municipalityId}</camunda:inputParameter>
+          <camunda:inputParameter name="namespace">${namespace}</camunda:inputParameter>
+          <camunda:inputParameter name="errandId">${execution.businessKey}</camunda:inputParameter>
+          <camunda:inputParameter name="notificationSubType">ERRAND</camunda:inputParameter>
+          <camunda:inputParameter name="notificationDescription">Utbetalning dröjer: beviljat ärende väntar fortfarande</camunda:inputParameter>
+          <camunda:inputParameter name="notificationContent">${paymentStatusDetail.concat('. Kontrollera beslut och utbetalning i Lifecare; en utbetalning som väntar på registrering körs om från fliken Utbetalning. Ärendet stängs när utbetalningen hittas i Lifecare.')}</camunda:inputParameter>
+          <camunda:outputParameter name="paymentEscalated">${true}</camunda:outputParameter>
+        </camunda:inputOutput>
+      </bpmn:extensionElements>
+      <bpmn:incoming>f_g3_notify</bpmn:incoming>
+      <bpmn:outgoing>f_notify_wait</bpmn:outgoing>
+    </bpmn:serviceTask>
+
+    <bpmn:intermediateCatchEvent id="wait_payment" name="Wait and try again">
+      <bpmn:documentation>Väntan mellan två avläsningar av utbetalningen i Lifecare. Fem minuter tills handläggaren har fått sin notis från notify_payment_overdue, en timme efter den (paymentEscalated).
+
+Före notisen är tätt tempo rimligt: utbetalningen kan dyka upp när som helst och ingen har ännu fått veta att den dröjer. Efter notisen vet en människa, och en utbetalning som fastnat kostade annars en Lifecare-läsning var femte minut så länge instansen lever - en timme räcker för att stängningen ska komma kort efter att utbetalningen hittas.
+
+Intervallet omvärderas varje varv, som dygnstimern i återansökansprocessen. execution.getVariable() och inte ${paymentEscalated}: en instans som aldrig eskalerat saknar variabeln, och den formen ger null i stället för att kasta - null är inte true, så den faller tillbaka på PT5M.
+
+Att avsluta loopen är ett separat beslut (vilken status ett aldrig utbetalt ärende ska få) och är inte taget här: loopen fortsätter, bara glesare.</bpmn:documentation>
+      <bpmn:incoming>f_g3_wait</bpmn:incoming>
+      <bpmn:incoming>f_notify_wait</bpmn:incoming>
+      <bpmn:outgoing>f_wait_payment_t8</bpmn:outgoing>
+      <bpmn:timerEventDefinition id="timer_payment">
+        <bpmn:timeDuration xsi:type="bpmn:tFormalExpression">${execution.getVariable('paymentEscalated') == true ? "PT1H" : "PT5M"}</bpmn:timeDuration>
+      </bpmn:timerEventDefinition>
+    </bpmn:intermediateCatchEvent>
+
+    <bpmn:serviceTask id="set_status_utbetald" name="Status: Paid"
+                      camunda:type="external" camunda:topic="UpdateErrandTask">
+      <bpmn:extensionElements>
+        <camunda:inputOutput>
+          <camunda:inputParameter name="municipalityId">${municipalityId}</camunda:inputParameter>
+          <camunda:inputParameter name="namespace">${namespace}</camunda:inputParameter>
+          <camunda:inputParameter name="errandId">${execution.businessKey}</camunda:inputParameter>
+          <camunda:inputParameter name="status">PAID</camunda:inputParameter>
+        </camunda:inputOutput>
+      </bpmn:extensionElements>
+      <bpmn:incoming>f_g3_t9</bpmn:incoming>
+      <bpmn:outgoing>f_t9_t10</bpmn:outgoing>
+    </bpmn:serviceTask>
+
+    <bpmn:serviceTask id="close_errand" name="Close errand"
+                      camunda:type="external" camunda:topic="UpdateErrandTask">
+      <bpmn:extensionElements>
+        <camunda:inputOutput>
+          <camunda:inputParameter name="municipalityId">${municipalityId}</camunda:inputParameter>
+          <camunda:inputParameter name="namespace">${namespace}</camunda:inputParameter>
+          <camunda:inputParameter name="errandId">${execution.businessKey}</camunda:inputParameter>
+          <camunda:inputParameter name="status">CLOSED</camunda:inputParameter>
+        </camunda:inputOutput>
+      </bpmn:extensionElements>
+      <bpmn:incoming>f_t9_t10</bpmn:incoming>
+      <bpmn:outgoing>f_t10_end</bpmn:outgoing>
+    </bpmn:serviceTask>
+
+    <bpmn:endEvent id="end_avslutad" name="Closed">
+      <bpmn:incoming>f_t10_end</bpmn:incoming>
+    </bpmn:endEvent>
+
+    <bpmn:subProcess id="subprocess_aterkallad" name="Application withdrawn" triggeredByEvent="true">
+      <bpmn:documentation>Avslutar processen när ansökan återtas (v8, kvarlistan A2). careM har en status WITHDRAWN, men ingenting avslutade processen: ett återtaget ärende stod kvar och väntade på ett beslut som aldrig skulle komma, och en instans som hunnit till betalningsloopen fortsatte läsa Lifecare var femte minut respektive var timme.
+
+careM sätter status WITHDRAWN själv och skickar därefter en WITHDRAWN-händelse; pw-drakel korrelerar då meddelandet ErrandWithdrawn till ärendets instans (hittad på businessKey = errandId). Processen sätter därför ingen status här, och får inte röra statusen efteråt.
+
+Undersprocessen är avbrytande (isInterrupting="true") och gäller hela instansen: den avslutar processen var den än står - i beslutsväntan (handlaggare_decision) och i betalningsloopen (check_payment_status, wait_payment, notify_payment_overdue) - och river även ett öppet externt steg. En worker som därefter försöker slutföra ett avbrutet steg får ett fel om att uppgiften saknas; det är väntat och det finns inget att göra om. Här finns ingen dygnsloop att avbryta (den hör till återansökansprocessen).
+
+Ingenting skrivs till Lifecare på vägen ut: inget beslut, ingen utbetalning, ingen journalanteckning och ingen avslutning av ärendet. Ett beslut som redan är sparat i Lifecare ligger kvar som det är. Ett meddelande som kommer sedan instansen redan avslutats har ingen mottagare, och ett beslut (PaymentDecisionReceived) som kommer efter återtagandet återupptar ingenting.</bpmn:documentation>
+      <bpmn:startEvent id="start_aterkallad" name="Application withdrawn" isInterrupting="true">
+        <bpmn:documentation>Startar när pw-drakel korrelerar meddelandet ErrandWithdrawn (inga processvariabler) på careM:s WITHDRAWN-händelse, som careM skickar efter att ha satt status WITHDRAWN. Avbrytande: allt annat i instansen - den väntande beslutshändelsen, betalningsloopens timer och öppna externa steg - avbryts i samma stund som meddelandet tas emot, så inget fler Lifecare-anrop görs för ärendet.</bpmn:documentation>
+        <bpmn:outgoing>f_aterkallad_end</bpmn:outgoing>
+        <bpmn:messageEventDefinition id="msgdef_aterkallad" messageRef="Message_ErrandWithdrawn" />
+      </bpmn:startEvent>
+      <bpmn:endEvent id="end_aterkallad" name="Withdrawn">
+        <bpmn:documentation>Slutet för ett återtaget ärende. Ingen status sätts och inget skrivs till Lifecare: ärendet står redan på WITHDRAWN (careM satte det före meddelandet) och processen lämnar det som det är. Jämför end_avslag, som först går via close_errand_avslag - här finns medvetet inget sådant steg.</bpmn:documentation>
+        <bpmn:incoming>f_aterkallad_end</bpmn:incoming>
+      </bpmn:endEvent>
+      <bpmn:sequenceFlow id="f_aterkallad_end" sourceRef="start_aterkallad" targetRef="end_aterkallad" />
+    </bpmn:subProcess>
+
+    <bpmn:sequenceFlow id="f_start_t1" sourceRef="start" targetRef="set_status_under_beredning" />
+    <bpmn:sequenceFlow id="f_t1_t2" sourceRef="set_status_under_beredning" targetRef="create_actualisation" />
+    <bpmn:sequenceFlow id="f_t2_vantar" sourceRef="create_actualisation" targetRef="set_status_vantar_beslut" />
+    <bpmn:sequenceFlow id="f_vantar_msg" sourceRef="set_status_vantar_beslut" targetRef="handlaggare_decision" />
+    <bpmn:sequenceFlow id="f_msg_g2" sourceRef="handlaggare_decision" targetRef="gateway_beslut" />
+    <bpmn:sequenceFlow id="f_g2_t7" name="Approved" sourceRef="gateway_beslut" targetRef="set_status_beviljad">
+      <bpmn:conditionExpression xsi:type="bpmn:tFormalExpression">${paymentDecision == "APPROVED"}</bpmn:conditionExpression>
+    </bpmn:sequenceFlow>
+    <bpmn:sequenceFlow id="f_g2_avslag" name="Rejected" sourceRef="gateway_beslut" targetRef="set_status_avslagen" />
+    <bpmn:sequenceFlow id="f_avslag_close" sourceRef="set_status_avslagen" targetRef="close_errand_avslag" />
+    <bpmn:sequenceFlow id="f_avslag_end" sourceRef="close_errand_avslag" targetRef="end_avslag" />
+    <bpmn:sequenceFlow id="f_t7_t8" sourceRef="set_status_beviljad" targetRef="check_payment_status" />
+    <bpmn:sequenceFlow id="f_t8_g3" sourceRef="check_payment_status" targetRef="gateway_effektuerad" />
+    <bpmn:sequenceFlow id="f_g3_t9" name="Yes" sourceRef="gateway_effektuerad" targetRef="set_status_utbetald">
+      <bpmn:conditionExpression xsi:type="bpmn:tFormalExpression">${paymentEffectuated == true}</bpmn:conditionExpression>
+    </bpmn:sequenceFlow>
+    <bpmn:sequenceFlow id="f_g3_wait" name="No" sourceRef="gateway_effektuerad" targetRef="wait_payment" />
+    <bpmn:sequenceFlow id="f_g3_notify" name="No, deadline passed" sourceRef="gateway_effektuerad" targetRef="notify_payment_overdue">
+      <bpmn:conditionExpression xsi:type="bpmn:tFormalExpression">${execution.getVariable('paymentEffectuated') != true &amp;&amp; execution.getVariable('paymentOverdue') == true &amp;&amp; execution.getVariable('paymentEscalated') != true}</bpmn:conditionExpression>
+    </bpmn:sequenceFlow>
+    <bpmn:sequenceFlow id="f_notify_wait" sourceRef="notify_payment_overdue" targetRef="wait_payment" />
+    <bpmn:sequenceFlow id="f_wait_payment_t8" sourceRef="wait_payment" targetRef="check_payment_status" />
+    <bpmn:sequenceFlow id="f_t9_t10" sourceRef="set_status_utbetald" targetRef="close_errand" />
+    <bpmn:sequenceFlow id="f_t10_end" sourceRef="close_errand" targetRef="end_avslutad" />
+  </bpmn:process>
+
+  <bpmndi:BPMNDiagram id="BPMNDiagram_1">
+    <bpmndi:BPMNPlane id="BPMNPlane_1" bpmnElement="rakel-ekonomiskt-bistand-nyansokan">
+      <bpmndi:BPMNShape id="Shape_start" bpmnElement="start">
+        <dc:Bounds x="160" y="182" width="36" height="36" />
+        <bpmndi:BPMNLabel><dc:Bounds x="150" y="225" width="60" height="27" /></bpmndi:BPMNLabel>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Shape_t1" bpmnElement="set_status_under_beredning">
+        <dc:Bounds x="246" y="160" width="120" height="80" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Shape_t2" bpmnElement="create_actualisation">
+        <dc:Bounds x="416" y="160" width="120" height="80" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Shape_vantar" bpmnElement="set_status_vantar_beslut">
+        <dc:Bounds x="586" y="160" width="120" height="80" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Shape_decision" bpmnElement="handlaggare_decision">
+        <dc:Bounds x="756" y="182" width="36" height="36" />
+        <bpmndi:BPMNLabel><dc:Bounds x="732" y="225" width="84" height="14" /></bpmndi:BPMNLabel>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Shape_g2" bpmnElement="gateway_beslut" isMarkerVisible="true">
+        <dc:Bounds x="842" y="175" width="50" height="50" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Shape_avslagen" bpmnElement="set_status_avslagen">
+        <dc:Bounds x="807" y="320" width="120" height="80" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Shape_close_avslag" bpmnElement="close_errand_avslag">
+        <dc:Bounds x="977" y="320" width="120" height="80" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Shape_end_avslag" bpmnElement="end_avslag">
+        <dc:Bounds x="1147" y="342" width="36" height="36" />
+        <bpmndi:BPMNLabel><dc:Bounds x="1135" y="385" width="60" height="14" /></bpmndi:BPMNLabel>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Shape_t7" bpmnElement="set_status_beviljad">
+        <dc:Bounds x="942" y="160" width="120" height="80" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Shape_t8" bpmnElement="check_payment_status">
+        <dc:Bounds x="1112" y="160" width="150" height="80" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Shape_g3" bpmnElement="gateway_effektuerad" isMarkerVisible="true">
+        <dc:Bounds x="1312" y="175" width="50" height="50" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Shape_wait_payment" bpmnElement="wait_payment">
+        <dc:Bounds x="1319" y="300" width="36" height="36" />
+        <bpmndi:BPMNLabel><dc:Bounds x="1292" y="343" width="90" height="27" /></bpmndi:BPMNLabel>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Shape_notify_payment_overdue" bpmnElement="notify_payment_overdue">
+        <dc:Bounds x="1412" y="278" width="120" height="80" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Shape_t9" bpmnElement="set_status_utbetald">
+        <dc:Bounds x="1412" y="160" width="120" height="80" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Shape_t10" bpmnElement="close_errand">
+        <dc:Bounds x="1582" y="160" width="120" height="80" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Shape_end_avslutad" bpmnElement="end_avslutad">
+        <dc:Bounds x="1752" y="182" width="36" height="36" />
+        <bpmndi:BPMNLabel><dc:Bounds x="1740" y="225" width="60" height="14" /></bpmndi:BPMNLabel>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Shape_subprocess_aterkallad" bpmnElement="subprocess_aterkallad" isExpanded="true">
+        <dc:Bounds x="246" y="470" width="340" height="140" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Shape_start_aterkallad" bpmnElement="start_aterkallad">
+        <dc:Bounds x="290" y="522" width="36" height="36" />
+        <bpmndi:BPMNLabel><dc:Bounds x="272" y="565" width="72" height="27" /></bpmndi:BPMNLabel>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Shape_end_aterkallad" bpmnElement="end_aterkallad">
+        <dc:Bounds x="490" y="522" width="36" height="36" />
+        <bpmndi:BPMNLabel><dc:Bounds x="478" y="565" width="60" height="14" /></bpmndi:BPMNLabel>
+      </bpmndi:BPMNShape>
+
+      <bpmndi:BPMNEdge id="Edge_f_start_t1" bpmnElement="f_start_t1">
+        <di:waypoint x="196" y="200" /><di:waypoint x="246" y="200" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Edge_f_t1_t2" bpmnElement="f_t1_t2">
+        <di:waypoint x="366" y="200" /><di:waypoint x="416" y="200" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Edge_f_t2_vantar" bpmnElement="f_t2_vantar">
+        <di:waypoint x="536" y="200" /><di:waypoint x="586" y="200" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Edge_f_vantar_msg" bpmnElement="f_vantar_msg">
+        <di:waypoint x="706" y="200" /><di:waypoint x="756" y="200" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Edge_f_msg_g2" bpmnElement="f_msg_g2">
+        <di:waypoint x="792" y="200" /><di:waypoint x="842" y="200" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Edge_f_g2_t7" bpmnElement="f_g2_t7">
+        <di:waypoint x="892" y="200" /><di:waypoint x="942" y="200" />
+        <bpmndi:BPMNLabel><dc:Bounds x="895" y="182" width="80" height="14" /></bpmndi:BPMNLabel>
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Edge_f_g2_avslag" bpmnElement="f_g2_avslag">
+        <di:waypoint x="867" y="225" /><di:waypoint x="867" y="320" />
+        <bpmndi:BPMNLabel><dc:Bounds x="875" y="265" width="80" height="14" /></bpmndi:BPMNLabel>
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Edge_f_avslag_close" bpmnElement="f_avslag_close">
+        <di:waypoint x="927" y="360" /><di:waypoint x="977" y="360" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Edge_f_avslag_end" bpmnElement="f_avslag_end">
+        <di:waypoint x="1097" y="360" /><di:waypoint x="1147" y="360" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Edge_f_t7_t8" bpmnElement="f_t7_t8">
+        <di:waypoint x="1062" y="200" /><di:waypoint x="1112" y="200" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Edge_f_t8_g3" bpmnElement="f_t8_g3">
+        <di:waypoint x="1262" y="200" /><di:waypoint x="1312" y="200" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Edge_f_g3_t9" bpmnElement="f_g3_t9">
+        <di:waypoint x="1362" y="200" /><di:waypoint x="1412" y="200" />
+        <bpmndi:BPMNLabel><dc:Bounds x="1366" y="182" width="80" height="14" /></bpmndi:BPMNLabel>
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Edge_f_g3_wait" bpmnElement="f_g3_wait">
+        <di:waypoint x="1337" y="225" /><di:waypoint x="1337" y="300" />
+        <bpmndi:BPMNLabel><dc:Bounds x="1283" y="255" width="80" height="14" /></bpmndi:BPMNLabel>
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Edge_f_g3_notify" bpmnElement="f_g3_notify">
+        <di:waypoint x="1349" y="213" /><di:waypoint x="1392" y="255" /><di:waypoint x="1472" y="255" /><di:waypoint x="1472" y="278" />
+        <bpmndi:BPMNLabel><dc:Bounds x="1380" y="240" width="110" height="14" /></bpmndi:BPMNLabel>
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Edge_f_notify_wait" bpmnElement="f_notify_wait">
+        <di:waypoint x="1412" y="318" /><di:waypoint x="1355" y="318" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Edge_f_wait_payment_t8" bpmnElement="f_wait_payment_t8">
+        <di:waypoint x="1319" y="318" /><di:waypoint x="1187" y="318" /><di:waypoint x="1187" y="240" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Edge_f_t9_t10" bpmnElement="f_t9_t10">
+        <di:waypoint x="1532" y="200" /><di:waypoint x="1582" y="200" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Edge_f_t10_end" bpmnElement="f_t10_end">
+        <di:waypoint x="1702" y="200" /><di:waypoint x="1752" y="200" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Edge_f_aterkallad_end" bpmnElement="f_aterkallad_end">
+        <di:waypoint x="326" y="540" /><di:waypoint x="490" y="540" />
+      </bpmndi:BPMNEdge>
+    </bpmndi:BPMNPlane>
+  </bpmndi:BPMNDiagram>
+</bpmn:definitions>

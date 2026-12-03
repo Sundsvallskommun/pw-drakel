@@ -1,0 +1,38 @@
+{
+	"metadata": {
+		"comment": "The RUNNING reports of the steps in between, at lower priority than the reports the test is about."
+	},
+	"priority": 10,
+	"request": {
+		"method": "PUT",
+		"urlPathPattern": "/api-caremanagement/2281/FINANCIAL_ASSISTANCE/errands/1e7d4b90-5c82-4f37-a6e1-9b0c2d8a3f56/processes/[^/]+",
+		"headers": {
+			"X-Sent-By": {
+				"equalTo": "pw-drakel; type=processEngine"
+			}
+		},
+		"bodyPatterns": [
+			{
+				"matchesJsonPath": {
+					"expression": "$.processService",
+					"equalTo": "pw-drakel"
+				}
+			},
+			{
+				"matchesJsonPath": {
+					"expression": "$.processKey",
+					"equalTo": "rakel-ekonomiskt-bistand"
+				}
+			},
+			{
+				"matchesJsonPath": {
+					"expression": "$.processStatus",
+					"equalTo": "RUNNING"
+				}
+			}
+		]
+	},
+	"response": {
+		"status": 200
+	}
+}
