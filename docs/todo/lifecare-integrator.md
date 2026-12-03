@@ -16,8 +16,8 @@ Done when the service reads from the integrator in every environment.
 
 ## The integrator logs each call against the errand
 
-Every call carries `X-Sent-By` and the errand in `X-Errand-Id`. The integrator reads neither today, so nothing records
-the process's Lifecare access per errand; care-management did while it made the calls. The integrator should log each
-call with the caller and the errand, and refuse a read it cannot log.
+Every call carries `X-Sent-By` and the errand in `X-Reference`. The integrator's access log reads both, but it is not
+deployed, so nothing records the process's Lifecare access per errand yet; care-management did while it made the
+calls.
 
-Done when the integrator logs every call from this service with its errand.
+Done when the integrator with the access log is deployed in each environment this service runs in.

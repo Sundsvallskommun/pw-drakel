@@ -30,8 +30,9 @@ Only the first page of a listing is read.
 ## Authentication
 
 OAuth2 client credentials, registration `lifecare-integrator`. Every call carries `X-Sent-By: pw-drakel;
-type=processEngine` and the errand it is made for in `X-Errand-Id`, so the integrator can log the access against the
-errand. The integrator reads neither header yet, see [todo/lifecare-integrator.md](../todo/lifecare-integrator.md).
+type=processEngine` and the errand it is made for in `X-Reference`, so the integrator can log the access against the
+errand. care-management sends its errand in the same header, so both log under one reference. The integrator's access
+log is not deployed yet, see [todo/lifecare-integrator.md](../todo/lifecare-integrator.md).
 
 ## Code and configuration
 

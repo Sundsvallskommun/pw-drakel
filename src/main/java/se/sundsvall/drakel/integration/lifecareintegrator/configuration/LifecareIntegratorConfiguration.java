@@ -15,7 +15,7 @@ import static se.sundsvall.drakel.Constants.SENT_BY;
 public class LifecareIntegratorConfiguration {
 
 	public static final String CLIENT_ID = "lifecare-integrator";
-	public static final String ERRAND_ID_HEADER = "X-Errand-Id";
+	public static final String ERRAND_ID_HEADER = "X-Reference";
 
 	@Bean
 	FeignBuilderCustomizer feignBuilderCustomizer(ClientRegistrationRepository clientRegistrationRepository, LifecareIntegratorProperties properties) {

@@ -26,7 +26,7 @@ care-management, out of reach of the models it served.
   care-management: `PrepareIncomeBasisTask` keeps posting to `…/calculation/prepare`, and care-management's Lifecare
   reads there feed its own rules, draft and sync table. Which of them move needs a decision of its own.
 - Access is to be logged by lifecare-integrator, per call. This service logs nothing on the errand in
-  care-management. Every call carries `X-Sent-By: pw-drakel; type=processEngine` and the errand id in `X-Errand-Id`.
+  care-management. Every call carries `X-Sent-By: pw-drakel; type=processEngine` and the errand id in `X-Reference`.
 
 ## Consequences
 

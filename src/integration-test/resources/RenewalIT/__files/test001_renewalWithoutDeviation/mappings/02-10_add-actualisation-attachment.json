@@ -9,7 +9,7 @@
 			"X-Sent-By": {
 				"equalTo": "pw-drakel; type=processEngine"
 			},
-			"X-Errand-Id": {
+			"X-Reference": {
 				"equalTo": "1e7d4b90-5c82-4f37-a6e1-9b0c2d8a3f56"
 			}
 		},
