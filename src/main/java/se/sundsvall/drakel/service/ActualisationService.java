@@ -4,51 +4,48 @@ import generated.se.sundsvall.caremanagement.Attachment;
 import generated.se.sundsvall.caremanagement.Decision;
 import generated.se.sundsvall.caremanagement.FinancialAssistanceData;
 import generated.se.sundsvall.caremanagement.FinancialAssistanceView;
-import generated.se.sundsvall.caremanagement.PatchErrand;
-import generated.se.sundsvall.lifecareintegrator.Actualisation;
+import generated.se.sundsvall.caremanagement.ProcessActivity;
+import generated.se.sundsvall.caremanagement.ProcessActivity.SeverityEnum;
 import generated.se.sundsvall.lifecareintegrator.CaseService;
 import generated.se.sundsvall.lifecareintegrator.Caseworker;
+import java.time.Clock;
 import java.time.LocalDate;
+import java.time.OffsetDateTime;
 import java.time.YearMonth;
 import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.Objects;
 import java.util.Optional;
-import java.util.stream.Collectors;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.stereotype.Service;
 import org.springframework.util.StringUtils;
 import se.sundsvall.drakel.exception.NonRetryableException;
 import se.sundsvall.drakel.integration.caremanagement.CareManagementIntegration;
+import se.sundsvall.drakel.integration.caremanagement.model.ActualisationRecord;
 import se.sundsvall.drakel.integration.lifecareintegrator.LifecareIntegratorIntegration;
 import se.sundsvall.drakel.integration.lifecareintegrator.model.ActualisationAttachment;
 import se.sundsvall.drakel.service.model.ActualisationNames;
+import se.sundsvall.drakel.service.model.CreatedActualisation;
 
 import static generated.se.sundsvall.caremanagement.Attachment.DocumentTypeEnum.CASE_DATA;
 import static generated.se.sundsvall.caremanagement.Attachment.DocumentTypeEnum.GENERATED;
 import static generated.se.sundsvall.caremanagement.FinancialAssistanceData.ApplicationTypeEnum.NEW;
+import static generated.se.sundsvall.caremanagement.ProcessActivity.SeverityEnum.INFO;
+import static generated.se.sundsvall.caremanagement.ProcessActivity.SeverityEnum.WARN;
 import static se.sundsvall.dept44.util.LogUtils.sanitizeForLogging;
 import static se.sundsvall.drakel.configuration.ClockConfiguration.SWEDISH_TIME;
-import static se.sundsvall.drakel.service.mapper.ActualisationMapper.toComparableName;
 import static se.sundsvall.drakel.service.mapper.ActualisationMapper.toCreateActualisationRequest;
-import static se.sundsvall.drakel.service.mapper.ActualisationMapper.toTypeName;
 
 /**
- * Creates the errand's actualisation (case intake) in Lifecare, archives the application onto it, and records it on the
- * errand. Lifecare cannot delete an actualisation, so a retry must never create a second: one recorded on the errand is
- * answered as it is, and once an earlier attempt marked the errand, the actualisation it may have created is looked
- * for in Lifecare first.
+ * Creates the errand's actualisation (case intake) in Lifecare, and in a later step records it on the errand and
+ * archives the application onto it. One already recorded on the errand is answered as it is.
  */
 @Service
 public class ActualisationService {
 
 	static final String DECISION_TYPE_ACTUALISATION = "ACTUALISATION";
-	static final String DECISION_CREATED_BY = "drakel";
-	static final String CREATED_MESSAGE = "Actualisation created in Lifecare (id %d). %s";
-	static final String ADOPTED_MESSAGE = "Actualisation found in Lifecare (id %d) - an earlier attempt had created it, so no second one was made.";
-	static final String AMBIGUOUS_EARLIER_ATTEMPT = "Lifecare holds %d actualisations that an earlier attempt of this step may have created (ids %s), "
-		+ "and which of them is the errand's cannot be told - none was created. Record the right one on the errand as a Decision(ACTUALISATION) and run the step again.";
+	static final String ACTIVITY_TYPE_ARCHIVE = "ARCHIVE";
 	static final String ARCHIVED_MESSAGE = "Application archived to Lifecare as %s.";
 	static final String NOTHING_TO_ARCHIVE_MESSAGE = "No application documents to archive.";
 	static final String ARCHIVE_FAILED_MESSAGE = "Archiving the application to Lifecare FAILED: %s";
@@ -69,26 +66,31 @@ public class ActualisationService {
 	private final CareManagementIntegration careManagementIntegration;
 	private final LifecareIntegratorIntegration lifecareIntegratorIntegration;
 	private final ActualisationProperties actualisationProperties;
+	private final Clock clock;
 
 	ActualisationService(final CareManagementIntegration careManagementIntegration, final LifecareIntegratorIntegration lifecareIntegratorIntegration,
-		final ActualisationProperties actualisationProperties) {
+		final ActualisationProperties actualisationProperties, final Clock clock) {
 		this.careManagementIntegration = careManagementIntegration;
 		this.lifecareIntegratorIntegration = lifecareIntegratorIntegration;
 		this.actualisationProperties = actualisationProperties;
+		this.clock = clock;
 	}
 
-	/** The errand's actualisation id, created now, found from an earlier attempt, or already recorded on the errand. */
-	public Integer createActualisation(final String municipalityId, final String namespace, final String errandId, final String applicant, final YearMonth applicationMonth) {
+	/**
+	 * The errand's actualisation, already recorded on the errand or created now. A failed create counts as not done, so a
+	 * retry creates it again.
+	 */
+	public CreatedActualisation createActualisation(final String municipalityId, final String namespace, final String errandId, final String applicant,
+		final YearMonth applicationMonth) {
 		final var recorded = findRecordedActualisationId(municipalityId, namespace, errandId);
 		if (recorded.isPresent()) {
 			LOG.info("Errand {} already has Lifecare actualisation {} recorded - not creating another", sanitizeForLogging(errandId), recorded.get());
-			return recorded.get();
+			return new CreatedActualisation(recorded.get(), false, null, null);
 		}
 
 		final var errand = careManagementIntegration.getFinancialAssistance(municipalityId, namespace, errandId);
 		final var intakeDate = toIntakeDate(errand, applicationMonth);
 		final var newApplication = isNewApplication(errand);
-		final var requestedBefore = careManagementIntegration.markActualisationRequested(municipalityId, namespace, errandId);
 
 		final var caseworker = resolveCaseworker(municipalityId, errandId, applicant, intakeDate);
 		final var proposal = lifecareIntegratorIntegration.getActualisationProposal(municipalityId, errandId, applicant);
@@ -101,33 +103,21 @@ public class ActualisationService {
 		}
 		final var assignedUserId = caseworker.map(ActualisationService::toAssignedUserId).orElse(null);
 
-		final var earlier = findEarlierAttempt(requestedBefore, municipalityId, namespace, errandId, applicant, intakeDate, toTypeName(proposal, request.getTypeId()));
-		if (earlier.isPresent()) {
-			adoptActualisation(municipalityId, namespace, errandId, errand, earlier.get(), assignedUserId);
-			return earlier.get().getId();
-		}
-
 		if (request.getTypeId() == null) {
 			throw new NonRetryableException("Lifecare's actualisation proposal for errand '%s' offers no actualisation type".formatted(errandId));
 		}
 		final var actualisationId = lifecareIntegratorIntegration.createActualisation(municipalityId, errandId, request);
-		final var archiveOutcome = archiveApplication(municipalityId, namespace, errandId, errand.getErrandNumber(), actualisationId);
-		recordActualisation(municipalityId, namespace, errandId, actualisationId, CREATED_MESSAGE.formatted(actualisationId, archiveOutcome), request.getServiceId(),
-			assignedUserId);
-		return actualisationId;
+		return new CreatedActualisation(actualisationId, true, request.getServiceId(), assignedUserId);
 	}
 
 	/**
-	 * The decision is written before the archive, so a conflict over an actualisation another errand holds stops the step
-	 * before anything is uploaded onto it. The archive's outcome is therefore only logged.
+	 * Records the actualisation, its service and the caseworker on the errand, then archives the application onto it. A
+	 * repeat records nothing new. Answers the archive's outcome as an activity for the step's report.
 	 */
-	private void adoptActualisation(final String municipalityId, final String namespace, final String errandId, final FinancialAssistanceView errand,
-		final Actualisation actualisation, final String assignedUserId) {
-		LOG.warn("Lifecare actualisation {} was created by an earlier attempt of this step - using it instead of creating a second one", actualisation.getId());
-		recordActualisation(municipalityId, namespace, errandId, actualisation.getId(), ADOPTED_MESSAGE.formatted(actualisation.getId()), actualisation.getServiceId(),
-			assignedUserId);
-		final var archiveOutcome = archiveApplication(municipalityId, namespace, errandId, errand.getErrandNumber(), actualisation.getId());
-		LOG.info("Adopted Lifecare actualisation {} of errand {}: {}", actualisation.getId(), sanitizeForLogging(errandId), archiveOutcome);
+	public ProcessActivity recordActualisation(final String municipalityId, final String namespace, final String errandId, final Integer actualisationId,
+		final Integer serviceId, final String assignedUserId) {
+		careManagementIntegration.recordActualisation(municipalityId, namespace, errandId, new ActualisationRecord(actualisationId, serviceId, assignedUserId));
+		return archiveApplication(municipalityId, namespace, errandId, actualisationId);
 	}
 
 	/** The most recent ACTUALISATION decision whose value is an id, also one a caseworker recorded. */
@@ -142,61 +132,13 @@ public class ActualisationService {
 	}
 
 	/**
-	 * The person's actualisation an earlier attempt created: on the intake date and of the type the write would use.
-	 * Lifecare gives no creation time and the write carries no errand number, so nothing else identifies it. Several
-	 * cannot be told apart, which a person has to resolve. One another errand holds is that errand's, not a candidate.
-	 */
-	private Optional<Actualisation> findEarlierAttempt(final boolean requestedBefore, final String municipalityId, final String namespace, final String errandId,
-		final String applicant, final LocalDate intakeDate, final String typeName) {
-		if (!requestedBefore || toComparableName(typeName).isEmpty()) {
-			return Optional.empty();
-		}
-		final var candidates = lifecareIntegratorIntegration.getActualisations(municipalityId, errandId, applicant, intakeDate, intakeDate).stream()
-			.filter(Objects::nonNull)
-			.filter(actualisation -> actualisation.getId() != null)
-			.filter(actualisation -> toComparableName(actualisation.getType()).equals(toComparableName(typeName)))
-			.filter(actualisation -> intakeDate.equals(actualisation.getDate()))
-			.filter(actualisation -> !isHeldByAnotherErrand(municipalityId, namespace, errandId, actualisation.getId()))
-			.toList();
-		final var ids = candidates.stream()
-			.map(Actualisation::getId)
-			.distinct()
-			.toList();
-		if (ids.size() > 1) {
-			throw new NonRetryableException(AMBIGUOUS_EARLIER_ATTEMPT.formatted(ids.size(), ids.stream().map(String::valueOf).collect(Collectors.joining(", "))));
-		}
-		return candidates.stream().findFirst();
-	}
-
-	private boolean isHeldByAnotherErrand(final String municipalityId, final String namespace, final String errandId, final Integer actualisationId) {
-		return careManagementIntegration.findActualisationHolder(municipalityId, namespace, errandId, actualisationId)
-			.filter(holder -> !errandId.equals(holder))
-			.isPresent();
-	}
-
-	/**
-	 * The decision is the last write: a retry after a failure before it does the others again, which are idempotent, and
-	 * a retry after it finds the decision and stops.
-	 */
-	private void recordActualisation(final String municipalityId, final String namespace, final String errandId, final Integer actualisationId, final String description,
-		final Integer serviceId, final String assignedUserId) {
-		Optional.ofNullable(serviceId).ifPresent(id -> careManagementIntegration.linkLifecareService(municipalityId, namespace, errandId, id));
-		Optional.ofNullable(assignedUserId).filter(StringUtils::hasText)
-			.ifPresent(userId -> careManagementIntegration.updateErrand(municipalityId, namespace, errandId, new PatchErrand().assignedUserId(userId)));
-		careManagementIntegration.createDecision(municipalityId, namespace, errandId, new Decision()
-			.decisionType(DECISION_TYPE_ACTUALISATION)
-			.value(String.valueOf(actualisationId))
-			.description(description)
-			.createdBy(DECISION_CREATED_BY));
-	}
-
-	/**
 	 * Uploads the errand's first case data document and the merge of the applicant's uploads onto the actualisation.
-	 * Best effort: the actualisation exists by now, and a failure that retried the step would only find it again, so the
-	 * outcome is answered instead. The exception type only: the answers may carry the applicant's details.
+	 * Best effort: Lifecare has no idempotent upload, so a failure that retried the step would upload the documents again.
+	 * The outcome is answered instead, with the exception type only: the answers may carry the applicant's details.
 	 */
-	private String archiveApplication(final String municipalityId, final String namespace, final String errandId, final String errandNumber, final Integer actualisationId) {
+	private ProcessActivity archiveApplication(final String municipalityId, final String namespace, final String errandId, final Integer actualisationId) {
 		try {
+			final var errandNumber = careManagementIntegration.getFinancialAssistance(municipalityId, namespace, errandId).getErrandNumber();
 			final var attachments = careManagementIntegration.getAttachments(municipalityId, namespace, errandId);
 			final var documents = new ArrayList<Attachment>();
 			attachments.stream().filter(attachment -> CASE_DATA == attachment.getDocumentType()).findFirst().ifPresent(documents::add);
@@ -204,7 +146,7 @@ public class ActualisationService {
 				.ifPresent(documents::add);
 			if (documents.isEmpty()) {
 				LOG.info("No application documents to archive for errand {}", sanitizeForLogging(errandId));
-				return NOTHING_TO_ARCHIVE_MESSAGE;
+				return toArchiveActivity(INFO, NOTHING_TO_ARCHIVE_MESSAGE);
 			}
 
 			final var archived = new ArrayList<String>();
@@ -212,11 +154,17 @@ public class ActualisationService {
 				archived.add(uploadDocument(municipalityId, namespace, errandId, errandNumber, actualisationId, document));
 			}
 			LOG.info("Archived {} application document(s) of errand {} to Lifecare actualisation {}", archived.size(), sanitizeForLogging(errandId), actualisationId);
-			return ARCHIVED_MESSAGE.formatted(String.join(", ", archived));
+			return toArchiveActivity(INFO, ARCHIVED_MESSAGE.formatted(String.join(", ", archived)));
 		} catch (final RuntimeException e) {
 			LOG.error("Failed to archive the application of errand {} to Lifecare actualisation {} ({})", sanitizeForLogging(errandId), actualisationId, e.getClass().getSimpleName());
-			return ARCHIVE_FAILED_MESSAGE.formatted(e.getClass().getSimpleName());
+			return toArchiveActivity(WARN, ARCHIVE_FAILED_MESSAGE.formatted(e.getClass().getSimpleName()));
 		}
+	}
+
+	private ProcessActivity toArchiveActivity(final SeverityEnum severity, final String message) {
+		return new ProcessActivity(ACTIVITY_TYPE_ARCHIVE, OffsetDateTime.now(clock))
+			.severity(severity)
+			.message(message);
 	}
 
 	/** Answers the name the document was archived under, which tells a caseworker in Lifecare whose it is. */

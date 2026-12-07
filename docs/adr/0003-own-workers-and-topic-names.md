@@ -1,6 +1,7 @@
 # 0003 Own workers with topic names of their own
 
-**Status:** accepted, 2026-11-30
+**Status:** accepted, 2026-11-30. Amended by [0017](0017-actualisation-in-two-steps.md), which adds a sixth topic,
+`RecordActualisationTask`.
 
 ## Context
 

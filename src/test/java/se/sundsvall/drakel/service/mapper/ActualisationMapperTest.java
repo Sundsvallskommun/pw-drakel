@@ -14,50 +14,11 @@ import se.sundsvall.drakel.service.model.ActualisationNames;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static se.sundsvall.drakel.service.mapper.ActualisationMapper.toCreateActualisationRequest;
-import static se.sundsvall.drakel.service.mapper.ActualisationMapper.toFinancialAssistanceServiceId;
-import static se.sundsvall.drakel.service.mapper.ActualisationMapper.toTypeName;
 
 class ActualisationMapperTest {
 
 	private static final String TYPE = "Ek Återansökan Digital Ekonomiskt bistånd";
 	private static final ActualisationNames NAMES = new ActualisationNames(TYPE, "Den enskilde", "Ekonomiskt bistånd", "Ekonomiskt bistånd");
-
-	@Test
-	void toFinancialAssistanceServiceIdIsTheServiceOfATypeTheNamedTypeAccepts() {
-		final var proposal = new ActualisationProposal()
-			.actualisationTypes(List.of(
-				new ActualisationType().id(1).name("Annan").serviceTypes(List.of(new Lookup().id(99))),
-				new ActualisationType().id(2).name("  ek återansökan digital ekonomiskt bistånd ").serviceTypes(List.of(new Lookup().id(27), new Lookup()))))
-			.services(List.of(new ProposalCase().id(1234).type(99), new ProposalCase().type(27), new ProposalCase().id(7700).type(27)));
-
-		assertThat(toFinancialAssistanceServiceId(proposal, TYPE)).contains(7700);
-	}
-
-	@Test
-	void toFinancialAssistanceServiceIdFallsBackOnTheFirstOfferedType() {
-		final var proposal = new ActualisationProposal()
-			.actualisationTypes(List.of(new ActualisationType().name("No id"), new ActualisationType().id(1).name("Annan").serviceTypes(List.of(new Lookup().id(27)))))
-			.services(List.of(new ProposalCase().id(7700).type(27)));
-
-		assertThat(toFinancialAssistanceServiceId(proposal, TYPE)).contains(7700);
-	}
-
-	@Test
-	void toFinancialAssistanceServiceIdIsEmptyWhenTheTypeAcceptsNoService() {
-		final var proposal = new ActualisationProposal()
-			.actualisationTypes(List.of(new ActualisationType().id(1).name(TYPE).serviceTypes(null)))
-			.services(List.of(new ProposalCase().id(7700).type(27)));
-
-		assertThat(toFinancialAssistanceServiceId(proposal, TYPE)).isEmpty();
-	}
-
-	@Test
-	void toFinancialAssistanceServiceIdIsEmptyWithoutTypesOrServices() {
-		assertThat(toFinancialAssistanceServiceId(new ActualisationProposal().actualisationTypes(null), TYPE)).isEmpty();
-		assertThat(toFinancialAssistanceServiceId(new ActualisationProposal()
-			.actualisationTypes(List.of(new ActualisationType().id(1).name(TYPE).serviceTypes(List.of(new Lookup().id(27)))))
-			.services(null), TYPE)).isEmpty();
-	}
 
 	@Test
 	void toCreateActualisationRequestFallsBackOnTheFirstOfferedEntriesAndNotesEachMiss() {
@@ -97,15 +58,6 @@ class ActualisationMapperTest {
 		assertThat(toCreateActualisationRequest("party-id", new ActualisationProposal(), LocalDate.of(2026, 11, 5), "4711", NAMES, true, misses))
 			.isEqualTo(new CreateActualisationRequest().partyId("party-id").date(LocalDate.of(2026, 11, 5)).caseworkerId("4711"));
 		assertThat(misses).isEmpty();
-	}
-
-	@Test
-	void toTypeNameIsTheNameOfTheTypeWithTheId() {
-		final var proposal = new ActualisationProposal().actualisationTypes(List.of(new ActualisationType().name("No id"), new ActualisationType().id(1).name(TYPE)));
-
-		assertThat(toTypeName(proposal, 1)).isEqualTo(TYPE);
-		assertThat(toTypeName(proposal, 2)).isNull();
-		assertThat(toTypeName(proposal, null)).isNull();
 	}
 
 	@Test

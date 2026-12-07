@@ -4,7 +4,10 @@ import ch.qos.logback.classic.Level;
 import ch.qos.logback.classic.Logger;
 import ch.qos.logback.classic.spi.ILoggingEvent;
 import ch.qos.logback.core.read.ListAppender;
+import generated.se.sundsvall.caremanagement.ProcessActivity;
+import java.time.OffsetDateTime;
 import java.util.ArrayList;
+import java.util.List;
 import java.util.Map;
 import java.util.UUID;
 import org.camunda.bpm.client.exception.BadRequestException;
@@ -84,7 +87,7 @@ class AbstractTaskWorkerTest {
 		assertThatNoException().isThrownBy(() -> worker.execute(externalTaskMock, externalTaskServiceMock));
 
 		verifyNoInteractions(failureHandlerMock);
-		verify(processReportServiceMock, never()).reportStepCompleted(externalTaskMock);
+		verify(processReportServiceMock, never()).reportStepCompleted(any(), any());
 		verify(processReportServiceMock).reportTaskGone(externalTaskMock);
 	}
 
@@ -96,7 +99,7 @@ class AbstractTaskWorkerTest {
 		worker.execute(externalTaskMock, externalTaskServiceMock);
 
 		verify(failureHandlerMock).raiseIncident(externalTaskServiceMock, externalTaskMock, "BadRequestException caused by RestException");
-		verify(processReportServiceMock, never()).reportStepCompleted(externalTaskMock);
+		verify(processReportServiceMock, never()).reportStepCompleted(any(), any());
 	}
 
 	@Test
@@ -118,8 +121,34 @@ class AbstractTaskWorkerTest {
 
 		inOrder.verify(processReportServiceMock).reportRunning(externalTaskMock);
 		inOrder.verify(externalTaskServiceMock).complete(externalTaskMock, Map.of("key", "value"));
-		inOrder.verify(processReportServiceMock).reportStepCompleted(externalTaskMock);
+		inOrder.verify(processReportServiceMock).reportStepCompleted(externalTaskMock, List.of());
 		verifyNoMoreInteractions(processReportServiceMock);
+	}
+
+	@Test
+	void executeReportsTheActivitiesAStepReturned() {
+		final var activity = new ProcessActivity("ARCHIVE", OffsetDateTime.parse("2026-11-10T10:00:00Z"));
+		final var stepWorker = new AbstractTaskWorker(processReportServiceMock, failureHandlerMock) {
+			@Override
+			protected Map<String, Object> executeBusinessLogic(ExternalTask externalTask) {
+				return Map.of();
+			}
+
+			@Override
+			protected StepResult executeStep(ExternalTask externalTask) {
+				return new StepResult(Map.of("key", "value"), List.of(activity));
+			}
+		};
+
+		stepWorker.execute(externalTaskMock, externalTaskServiceMock);
+
+		verify(externalTaskServiceMock).complete(externalTaskMock, Map.of("key", "value"));
+		verify(processReportServiceMock).reportStepCompleted(externalTaskMock, List.of(activity));
+	}
+
+	@Test
+	void executeStepAnswersTheVariablesOfTheStepWithoutActivities() {
+		assertThat(worker.executeStep(externalTaskMock)).isEqualTo(new StepResult(Map.of("key", "value"), List.of()));
 	}
 
 	/** A step that failed leaves the report to the failure handler. */
@@ -153,7 +182,7 @@ class AbstractTaskWorkerTest {
 		}
 
 		verifyNoInteractions(failureHandlerMock);
-		verify(processReportServiceMock, never()).reportStepCompleted(externalTaskMock);
+		verify(processReportServiceMock, never()).reportStepCompleted(any(), any());
 		assertThat(logAppender.list).extracting(ILoggingEvent::getLevel).containsExactly(Level.ERROR);
 		assertThat(RequestId.get()).isNull();
 	}
@@ -357,6 +386,50 @@ class AbstractTaskWorkerTest {
 		assertThatThrownBy(() -> worker.getOptionalVariable(externalTaskMock, "coApplicant"))
 			.isInstanceOf(NonRetryableException.class)
 			.hasMessage("Process variable 'coApplicant' is not a string");
+	}
+
+	@Test
+	void getRequiredIntegerVariableAnswersTheValue() {
+		when(externalTaskMock.getVariable("actualisationId")).thenReturn(4711);
+
+		assertThat(worker.getRequiredIntegerVariable(externalTaskMock, "actualisationId")).isEqualTo(4711);
+	}
+
+	@Test
+	void getRequiredIntegerVariableRaisesAnIncidentForAMissingVariable() {
+		assertThatThrownBy(() -> worker.getRequiredIntegerVariable(externalTaskMock, "actualisationId"))
+			.isInstanceOf(NonRetryableException.class)
+			.hasMessage("Process variable 'actualisationId' is missing");
+	}
+
+	@Test
+	void getRequiredIntegerVariableRaisesAnIncidentForAVariableThatIsNotAnInteger() {
+		when(externalTaskMock.getVariable("actualisationId")).thenReturn("4711");
+
+		assertThatThrownBy(() -> worker.getRequiredIntegerVariable(externalTaskMock, "actualisationId"))
+			.isInstanceOf(NonRetryableException.class)
+			.hasMessage("Process variable 'actualisationId' is not an integer");
+	}
+
+	@Test
+	void getOptionalIntegerVariableAnswersTheValue() {
+		when(externalTaskMock.getVariable("lifecareServiceId")).thenReturn(7700);
+
+		assertThat(worker.getOptionalIntegerVariable(externalTaskMock, "lifecareServiceId")).isEqualTo(7700);
+	}
+
+	@Test
+	void getOptionalIntegerVariableAnswersNullForAMissingVariable() {
+		assertThat(worker.getOptionalIntegerVariable(externalTaskMock, "lifecareServiceId")).isNull();
+	}
+
+	@Test
+	void getOptionalIntegerVariableRaisesAnIncidentForAVariableThatIsNotAnInteger() {
+		when(externalTaskMock.getVariable("lifecareServiceId")).thenReturn(7700L);
+
+		assertThatThrownBy(() -> worker.getOptionalIntegerVariable(externalTaskMock, "lifecareServiceId"))
+			.isInstanceOf(NonRetryableException.class)
+			.hasMessage("Process variable 'lifecareServiceId' is not an integer");
 	}
 
 	@Test

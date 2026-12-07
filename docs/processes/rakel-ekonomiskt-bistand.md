@@ -21,7 +21,9 @@ personal numbers are start variables.
 ## Phases and steps
 
 1. `set_status_under_beredning`: status `UNDER_REVIEW`.
-2. `create_actualisation`: creates the actualisation in Lifecare.
+2. `create_actualisation`: creates the actualisation in Lifecare, unless the errand already has one recorded.
+   `gateway_actualisation_created`: `actualisationCreated == true` goes to `record_actualisation`, which records it on
+   the errand in care-management and archives the application onto it; otherwise straight to step 3.
 3. `bered_inkomstunderlag`: prepares the income basis from SSBTEK and posts it to care-management's calculation
    prepare.
 4. `wait_loop`, an event-based gateway, waits for whichever comes first:
@@ -30,7 +32,7 @@ personal numbers are start variables.
 5. `gateway_beslut`: `paymentDecision == "APPROVED"` goes to step 6; any other value is a rejection:
    `set_status_avslagen` (status `REJECTED`), `close_errand_avslag` (status `CLOSED`), end.
 6. `set_status_beviljad`: status `GRANTED`.
-7. `check_payment_status`: reads whether the decision's payments have gone out in Lifecare.
+7. `check_payment_status`: reads whether the payments linked to the errand have gone out in Lifecare.
 8. `gateway_effektuerad`:
    - `paymentEffectuated` is `true`: `set_status_utbetald` (status `PAID`), `close_errand` (status `CLOSED`), end.
    - not effectuated, `paymentOverdue` is `true` and `paymentEscalated` not yet `true`: `notify_payment_overdue`
@@ -56,6 +58,7 @@ ends the instance. care-management sets status `WITHDRAWN` itself; the process w
 |--------------------------------|----------------------------------|------------------------------------------------|-----------------------------------------------------------------------------------------------------------------------------------------------------------|
 | `UpdateErrandTask`             | `UpdateErrandWorker`             | care-management                                | the status steps `set_status_under_beredning`, `set_status_avslagen`, `close_errand_avslag`, `set_status_beviljad`, `set_status_utbetald`, `close_errand` |
 | `CreateActualisationTask`      | `CreateActualisationWorker`      | care-management, lifecare-integrator           | `create_actualisation`                                                                                                                                    |
+| `RecordActualisationTask`      | `RecordActualisationWorker`      | care-management, lifecare-integrator           | `record_actualisation`                                                                                                                                    |
 | `PrepareIncomeBasisTask`       | `PrepareIncomeBasisWorker`       | care-management, financial-aid, Operaton (DMN) | `bered_inkomstunderlag`                                                                                                                                   |
 | `CheckPaymentStatusTask`       | `CheckPaymentStatusWorker`       | care-management, lifecare-integrator           | `check_payment_status`                                                                                                                                    |
 | `CreateErrandNotificationTask` | `CreateErrandNotificationWorker` | care-management                                | `notify_payment_overdue`                                                                                                                                  |
@@ -83,7 +86,8 @@ whose worker takes the business key. Variables written during the run:
 | `ssbtekError`                                                 | `PrepareIncomeBasisTask`                       | `daily_retry`                                                                   |
 | `paymentEffectuated`, `paymentOverdue`, `paymentStatusDetail` | `CheckPaymentStatusTask`                       | `gateway_effektuerad`; `paymentStatusDetail` becomes the notification's content |
 | `paymentEscalated`                                            | the output mapping of `notify_payment_overdue` | `gateway_effektuerad`, `wait_payment`                                           |
-| `actualisationId`                                             | `CreateActualisationTask`                      | nothing in the model                                                            |
+| `actualisationCreated`                                        | `CreateActualisationTask`                      | `gateway_actualisation_created`                                                 |
+| `actualisationId`, `lifecareServiceId`, `caseworkerUserId`    | `CreateActualisationTask`                      | `RecordActualisationTask`                                                       |
 
 ## When a step fails
 

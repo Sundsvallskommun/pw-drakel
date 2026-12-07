@@ -2,6 +2,11 @@
 
 Every change to the service, newest date first. One short line per change.
 
+## 2026-12-07
+
+- Split the actualisation into a create step and a record step, and record it in api-service-caremanagement with one call.
+- Check only the payments linked to the errand for the payment status, and stop setting the Lifecare service and linking payments on the errand.
+
 ## 2026-12-03
 
 - Send the errand id to api-service-lifecare-integrator in X-Reference instead of X-Errand-Id.

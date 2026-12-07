@@ -1,8 +1,9 @@
 # 0007 Report each process's state to care-management
 
 **Status:** accepted, 2026-12-01. Amended by [0008](0008-no-signal-events.md) (care-management has no signal
-endpoint and no `awaitingSignals` any more) and [0013](0013-report-a-step-that-runs-on-twice.md) (what a start, a
-completed step and a correlated message report).
+endpoint and no `awaitingSignals` any more), [0013](0013-report-a-step-that-runs-on-twice.md) (what a start, a
+completed step and a correlated message report) and [0017](0017-actualisation-in-two-steps.md) (the record step's
+report carries an `ARCHIVE` activity).
 
 ## Context
 

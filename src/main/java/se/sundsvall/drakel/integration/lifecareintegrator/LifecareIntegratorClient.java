@@ -4,7 +4,6 @@ import generated.se.sundsvall.lifecareintegrator.ActualisationProposal;
 import generated.se.sundsvall.lifecareintegrator.Caseworker;
 import generated.se.sundsvall.lifecareintegrator.CreateActualisationRequest;
 import generated.se.sundsvall.lifecareintegrator.CreateResponse;
-import generated.se.sundsvall.lifecareintegrator.PagedActualisationResponse;
 import generated.se.sundsvall.lifecareintegrator.PagedPaymentResponse;
 import generated.se.sundsvall.lifecareintegrator.PagedServiceResponse;
 import io.github.resilience4j.circuitbreaker.annotation.CircuitBreaker;
@@ -56,14 +55,6 @@ public interface LifecareIntegratorClient {
 		@RequestHeader(ERRAND_ID_HEADER) String errandId,
 		@PathVariable String municipalityId,
 		@RequestParam Integer limit);
-
-	@GetMapping(path = "/{municipalityId}/actualisations", produces = APPLICATION_JSON_VALUE)
-	ResponseEntity<PagedActualisationResponse> getActualisations(
-		@RequestHeader(ERRAND_ID_HEADER) String errandId,
-		@PathVariable String municipalityId,
-		@RequestParam String partyId,
-		@RequestParam @DateTimeFormat(iso = DATE) LocalDate from,
-		@RequestParam @DateTimeFormat(iso = DATE) LocalDate to);
 
 	@GetMapping(path = "/{municipalityId}/actualisations/proposal", produces = APPLICATION_JSON_VALUE)
 	ResponseEntity<ActualisationProposal> getActualisationProposal(

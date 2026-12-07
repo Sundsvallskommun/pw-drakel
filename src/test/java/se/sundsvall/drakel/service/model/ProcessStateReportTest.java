@@ -1,5 +1,8 @@
 package se.sundsvall.drakel.service.model;
 
+import generated.se.sundsvall.caremanagement.ProcessActivity;
+import java.time.OffsetDateTime;
+import java.util.List;
 import org.junit.jupiter.api.Test;
 
 import static org.assertj.core.api.Assertions.assertThat;
@@ -68,6 +71,21 @@ class ProcessStateReportTest {
 
 		assertThat(report.error().getCode()).hasSize(64).endsWith("...");
 		assertThat(report.error().getMessage()).hasSize(2048).endsWith("...");
+	}
+
+	@Test
+	void carriesNoActivitiesUnlessGiven() {
+		assertThat(ProcessStateReport.completed().activities()).isEmpty();
+	}
+
+	@Test
+	void withActivitiesKeepsTheStateAndCarriesTheActivities() {
+		final var activity = new ProcessActivity("ARCHIVE", OffsetDateTime.parse("2026-11-10T10:00:00Z"));
+
+		final var report = ProcessStateReport.running("activityId", "activityName").withActivities(List.of(activity));
+
+		assertThat(report).isEqualTo(new ProcessStateReport(RUNNING, "activityId", "activityName", null, List.of(activity)));
+		assertThat(report.activities()).containsExactly(activity);
 	}
 
 	@Test

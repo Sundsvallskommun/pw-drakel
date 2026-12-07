@@ -1,5 +1,7 @@
 package se.sundsvall.drakel.service;
 
+import generated.se.sundsvall.caremanagement.ProcessActivity;
+import java.util.List;
 import java.util.Optional;
 import org.camunda.bpm.client.task.ExternalTask;
 import org.slf4j.Logger;
@@ -52,7 +54,7 @@ public class ProcessReportService {
 		try {
 			final var activityId = externalTask.getActivityId();
 			final var activityName = operatonIntegration.getActivityName(externalTask.getProcessDefinitionId(), activityId);
-			sendReport(toReportTarget(externalTask), new ProcessStateReport(report.status(), activityId, activityName, report.error()));
+			sendReport(toReportTarget(externalTask), new ProcessStateReport(report.status(), activityId, activityName, report.error(), report.activities()));
 		} catch (final Exception e) {
 			logDroppedReport(externalTask.getProcessInstanceId(), e);
 		}
@@ -61,14 +63,14 @@ public class ProcessReportService {
 	/**
 	 * After the task was completed: COMPLETED, the wait state, or RUNNING at the task once more when the instance runs on.
 	 * care-management holds a step as working until its task reports a second time, and takes the next step's report for
-	 * a concurrent task otherwise.
+	 * a concurrent task otherwise. The step's activities go with it.
 	 */
-	public void reportStepCompleted(final ExternalTask externalTask) {
+	public void reportStepCompleted(final ExternalTask externalTask, final List<ProcessActivity> activities) {
 		try {
 			final var target = toReportTarget(externalTask);
 			findCompletedOrWaitState(target.processInstanceId(), externalTask.getProcessDefinitionId())
-				.ifPresentOrElse(report -> sendCompletedOrWaitState(target, report),
-					() -> report(externalTask, ProcessStateReport.running(null, null)));
+				.ifPresentOrElse(report -> sendCompletedOrWaitState(target, report.withActivities(activities)),
+					() -> report(externalTask, ProcessStateReport.running(null, null).withActivities(activities)));
 		} catch (final Exception e) {
 			logDroppedReport(externalTask.getProcessInstanceId(), e);
 		}

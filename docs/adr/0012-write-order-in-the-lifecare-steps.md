@@ -1,6 +1,7 @@
 # 0012 Write order in the Lifecare steps
 
-**Status:** accepted, 2026-12-02
+**Status:** superseded, the actualisation part by [0017](0017-actualisation-in-two-steps.md) and the payment status
+part by [0018](0018-payment-status-reads-linked-payments.md).
 
 ## Context
 

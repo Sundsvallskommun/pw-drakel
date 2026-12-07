@@ -19,6 +19,10 @@ public final class Constants {
 	public static final String PROCESS_VARIABLE_TO_DATE = "toDate";
 	public static final String PROCESS_VARIABLE_NOTIFICATION_SUB_TYPE = "notificationSubType";
 	public static final String PROCESS_VARIABLE_PAYMENT_DECISION = "paymentDecision";
+	public static final String PROCESS_VARIABLE_ACTUALISATION_ID = "actualisationId";
+	public static final String PROCESS_VARIABLE_ACTUALISATION_CREATED = "actualisationCreated";
+	public static final String PROCESS_VARIABLE_LIFECARE_SERVICE_ID = "lifecareServiceId";
+	public static final String PROCESS_VARIABLE_CASEWORKER_USER_ID = "caseworkerUserId";
 
 	// Must match the message names in the models under processmodels/.
 	public static final String MESSAGE_PAYMENT_DECISION_RECEIVED = "PaymentDecisionReceived";

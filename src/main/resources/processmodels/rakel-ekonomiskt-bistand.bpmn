@@ -49,8 +49,8 @@ Lifecare från Drakens Beslut-flik före finalize. Efter finalize länkar BFF:en
 och registrerar utbetalningarna direkt i Lifecare; fel lämnas synliga för omförsök.
 
 CheckPaymentStatusTask är inkopplad: workern i pw-drakel läser ärendets utbetalningar i Lifecare via
-lifecare-integrator (de Lifecare-id:n som är länkade till ärendet, annars sökandens utbetalningar på ärendets insats
-för ansökningsmånaden). Ett negativt svar loopar efter fem minuter, och skälet står i paymentStatusDetail. När
+lifecare-integrator (bara de Lifecare-id:n som är länkade till ärendet). Ett negativt svar loopar efter fem minuter,
+och skälet står i paymentStatusDetail. När
 deadlinen passerat (3 arbetsdagar efter ärendets tidigaste PAYMENT-beslut, räknat i pw-drakel; utan sådant beslut
 räknas från i dag) får handläggaren EN notis via notify_payment_overdue; loopen
 fortsätter men glesare, en timme mellan avläsningarna i stället för fem minuter (v24: en fastnad utbetalning
@@ -80,9 +80,9 @@ careM sätter status WITHDRAWN själv före meddelandet; processen sätter ingen
       <bpmn:outgoing>f_t1_t2</bpmn:outgoing>
     </bpmn:serviceTask>
 
-    <bpmn:serviceTask id="create_actualisation" name="Create actualisation and archive application"
+    <bpmn:serviceTask id="create_actualisation" name="Create actualisation"
                       camunda:type="external" camunda:topic="CreateActualisationTask">
-      <bpmn:documentation>Skapar aktualisering/händelse i Lifecare och arkiverar ansökan (inkl. bilagor) via lifecare-integrator.</bpmn:documentation>
+      <bpmn:documentation>Skapar aktualiseringen i Lifecare via lifecare-integrator och lämnar actualisationId, actualisationCreated, lifecareServiceId och caseworkerUserId som processvariabler. Har ärendet redan ett ACTUALISATION-beslut skapas ingen, och actualisationCreated blir false. Ett misslyckat skapande räknas som ogjort och görs om.</bpmn:documentation>
       <bpmn:extensionElements>
         <camunda:inputOutput>
           <camunda:inputParameter name="municipalityId">${municipalityId}</camunda:inputParameter>
@@ -93,7 +93,27 @@ careM sätter status WITHDRAWN själv före meddelandet; processen sätter ingen
         </camunda:inputOutput>
       </bpmn:extensionElements>
       <bpmn:incoming>f_t1_t2</bpmn:incoming>
-      <bpmn:outgoing>f_t2_t3</bpmn:outgoing>
+      <bpmn:outgoing>f_t2_gateway_actualisation</bpmn:outgoing>
+    </bpmn:serviceTask>
+
+    <bpmn:exclusiveGateway id="gateway_actualisation_created" name="Actualisation created?" default="f_gateway_actualisation_t3">
+      <bpmn:incoming>f_t2_gateway_actualisation</bpmn:incoming>
+      <bpmn:outgoing>f_gateway_actualisation_record</bpmn:outgoing>
+      <bpmn:outgoing>f_gateway_actualisation_t3</bpmn:outgoing>
+    </bpmn:exclusiveGateway>
+
+    <bpmn:serviceTask id="record_actualisation" name="Record actualisation and archive application"
+                      camunda:type="external" camunda:topic="RecordActualisationTask">
+      <bpmn:documentation>Registrerar aktualiseringen med insats och handläggare på ärendet i careM i ett anrop, och arkiverar ansökan (inkl. bilagor) på den i Lifecare. Läser actualisationId, lifecareServiceId och caseworkerUserId från create_actualisation. Kan göras om: careM ändrar ingenting när samma aktualisering registreras igen. Arkiveringen fäller aldrig steget; utfallet syns som en processhändelse på ärendet.</bpmn:documentation>
+      <bpmn:extensionElements>
+        <camunda:inputOutput>
+          <camunda:inputParameter name="municipalityId">${municipalityId}</camunda:inputParameter>
+          <camunda:inputParameter name="namespace">${namespace}</camunda:inputParameter>
+          <camunda:inputParameter name="errandId">${execution.businessKey}</camunda:inputParameter>
+        </camunda:inputOutput>
+      </bpmn:extensionElements>
+      <bpmn:incoming>f_gateway_actualisation_record</bpmn:incoming>
+      <bpmn:outgoing>f_record_t3</bpmn:outgoing>
     </bpmn:serviceTask>
 
     <bpmn:serviceTask id="bered_inkomstunderlag" name="Prepare income basis (SSBTEK, rules, norm calculation)"
@@ -117,7 +137,8 @@ Enda processvariabeln steget skriver är ssbtekError, som dygnstimern grenar på
           <camunda:inputParameter name="toDate">${toDate}</camunda:inputParameter>
         </camunda:inputOutput>
       </bpmn:extensionElements>
-      <bpmn:incoming>f_t2_t3</bpmn:incoming>
+      <bpmn:incoming>f_gateway_actualisation_t3</bpmn:incoming>
+      <bpmn:incoming>f_record_t3</bpmn:incoming>
       <bpmn:incoming>f_timer_fetch</bpmn:incoming>
       <bpmn:outgoing>f_t3_wait</bpmn:outgoing>
     </bpmn:serviceTask>
@@ -206,7 +227,7 @@ execution.getVariable() och inte ${ssbtekError}: en processinstans som startades
 
     <bpmn:serviceTask id="check_payment_status" name="Read the payment status"
                       camunda:type="external" camunda:topic="CheckPaymentStatusTask">
-      <bpmn:documentation>Läser via lifecare-integrator om ärendets utbetalningar har PayDate i Lifecare och sätter paymentEffectuated, paymentStatusDetail (varför inte) och paymentOverdue. De Lifecare-id:n som är länkade till ärendet måste alla vara utbetalda; utan länkade räknas sökandens utbetalningar på ärendets insats för ansökningsmånaden, utom dem ett annat ärende håller, och de länkas till ärendet när alla är utbetalda. paymentOverdue: deadlinen, 3 arbetsdagar efter ärendets tidigaste PAYMENT-beslut, är passerad; utan sådant beslut räknas från i dag, så en lucka bara skjuter upp notisen. Ärendet tas ur businessKey. Processen gör ingen utbetalning; Drakens BFF registrerar den i Lifecare. Vid false loopar processen via wait_payment: fem minuter, en timme efter att notisen skickats.</bpmn:documentation>
+      <bpmn:documentation>Läser via lifecare-integrator om ärendets utbetalningar har PayDate i Lifecare och sätter paymentEffectuated, paymentStatusDetail (varför inte) och paymentOverdue. Bara de Lifecare-id:n som är länkade till ärendet räknas, och alla måste vara utbetalda; utan länkade är ärendet inte utbetalt än. paymentOverdue: deadlinen, 3 arbetsdagar efter ärendets tidigaste PAYMENT-beslut, är passerad; utan sådant beslut räknas från i dag, så en lucka bara skjuter upp notisen. Ärendet tas ur businessKey. Processen gör ingen utbetalning; Drakens BFF registrerar den i Lifecare. Vid false loopar processen via wait_payment: fem minuter, en timme efter att notisen skickats.</bpmn:documentation>
       <bpmn:extensionElements>
         <camunda:inputOutput>
           <camunda:inputParameter name="municipalityId">${municipalityId}</camunda:inputParameter>
@@ -315,7 +336,12 @@ Ingenting skrivs till Lifecare på vägen ut: inget beslut, ingen utbetalning, i
 
     <bpmn:sequenceFlow id="f_start_t1" sourceRef="start" targetRef="set_status_under_beredning" />
     <bpmn:sequenceFlow id="f_t1_t2" sourceRef="set_status_under_beredning" targetRef="create_actualisation" />
-    <bpmn:sequenceFlow id="f_t2_t3" sourceRef="create_actualisation" targetRef="bered_inkomstunderlag" />
+    <bpmn:sequenceFlow id="f_t2_gateway_actualisation" sourceRef="create_actualisation" targetRef="gateway_actualisation_created" />
+    <bpmn:sequenceFlow id="f_gateway_actualisation_record" name="Yes" sourceRef="gateway_actualisation_created" targetRef="record_actualisation">
+      <bpmn:conditionExpression xsi:type="bpmn:tFormalExpression">${actualisationCreated == true}</bpmn:conditionExpression>
+    </bpmn:sequenceFlow>
+    <bpmn:sequenceFlow id="f_gateway_actualisation_t3" name="Already recorded" sourceRef="gateway_actualisation_created" targetRef="bered_inkomstunderlag" />
+    <bpmn:sequenceFlow id="f_record_t3" sourceRef="record_actualisation" targetRef="bered_inkomstunderlag" />
     <bpmn:sequenceFlow id="f_t3_wait" sourceRef="bered_inkomstunderlag" targetRef="wait_loop" />
     <bpmn:sequenceFlow id="f_wl_timer" sourceRef="wait_loop" targetRef="daily_retry" />
     <bpmn:sequenceFlow id="f_wl_msg" sourceRef="wait_loop" targetRef="handlaggare_decision" />
@@ -352,6 +378,13 @@ Ingenting skrivs till Lifecare på vägen ut: inget beslut, ingen utbetalning, i
       </bpmndi:BPMNShape>
       <bpmndi:BPMNShape id="Shape_t2" bpmnElement="create_actualisation">
         <dc:Bounds x="416" y="160" width="120" height="80" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Shape_gateway_actualisation_created" bpmnElement="gateway_actualisation_created" isMarkerVisible="true">
+        <dc:Bounds x="451" y="270" width="50" height="50" />
+        <bpmndi:BPMNLabel><dc:Bounds x="376" y="288" width="70" height="27" /></bpmndi:BPMNLabel>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Shape_record_actualisation" bpmnElement="record_actualisation">
+        <dc:Bounds x="416" y="360" width="120" height="80" />
       </bpmndi:BPMNShape>
       <bpmndi:BPMNShape id="Shape_t3" bpmnElement="bered_inkomstunderlag">
         <dc:Bounds x="586" y="160" width="260" height="80" />
@@ -419,8 +452,19 @@ Ingenting skrivs till Lifecare på vägen ut: inget beslut, ingen utbetalning, i
       <bpmndi:BPMNEdge id="Edge_f_t1_t2" bpmnElement="f_t1_t2">
         <di:waypoint x="366" y="200" /><di:waypoint x="416" y="200" />
       </bpmndi:BPMNEdge>
-      <bpmndi:BPMNEdge id="Edge_f_t2_t3" bpmnElement="f_t2_t3">
-        <di:waypoint x="536" y="200" /><di:waypoint x="586" y="200" />
+      <bpmndi:BPMNEdge id="Edge_f_t2_gateway_actualisation" bpmnElement="f_t2_gateway_actualisation">
+        <di:waypoint x="476" y="240" /><di:waypoint x="476" y="270" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Edge_f_gateway_actualisation_record" bpmnElement="f_gateway_actualisation_record">
+        <di:waypoint x="476" y="320" /><di:waypoint x="476" y="360" />
+        <bpmndi:BPMNLabel><dc:Bounds x="482" y="330" width="30" height="14" /></bpmndi:BPMNLabel>
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Edge_f_gateway_actualisation_t3" bpmnElement="f_gateway_actualisation_t3">
+        <di:waypoint x="501" y="295" /><di:waypoint x="646" y="295" /><di:waypoint x="646" y="240" />
+        <bpmndi:BPMNLabel><dc:Bounds x="510" y="276" width="100" height="14" /></bpmndi:BPMNLabel>
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Edge_f_record_t3" bpmnElement="f_record_t3">
+        <di:waypoint x="536" y="400" /><di:waypoint x="676" y="400" /><di:waypoint x="676" y="240" />
       </bpmndi:BPMNEdge>
       <bpmndi:BPMNEdge id="Edge_f_t3_wait" bpmnElement="f_t3_wait">
         <di:waypoint x="846" y="200" /><di:waypoint x="1136" y="200" />
