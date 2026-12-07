@@ -16,8 +16,6 @@ import se.sundsvall.dept44.exception.ClientProblem;
 import se.sundsvall.dept44.problem.Problem;
 import se.sundsvall.drakel.exception.NonRetryableException;
 import se.sundsvall.drakel.integration.caremanagement.model.ActualisationRecord;
-import se.sundsvall.drakel.integration.caremanagement.model.LifecarePaymentIds;
-import se.sundsvall.drakel.integration.caremanagement.model.LifecareServiceLink;
 
 import static org.springframework.http.HttpStatus.BAD_GATEWAY;
 import static org.springframework.http.HttpStatus.CONFLICT;
@@ -111,40 +109,6 @@ public class CareManagementIntegration {
 				.orElseThrow(() -> Problem.valueOf(BAD_GATEWAY, "Attachment '%s' of errand '%s' came back without content".formatted(attachmentId, errandId)));
 		} catch (final ClientProblem e) {
 			throw new NonRetryableException("Care management refused the read of attachment '%s' of errand '%s': %s".formatted(attachmentId, errandId, toIncidentText(e)), e);
-		}
-	}
-
-	public void linkLifecareService(final String municipalityId, final String namespace, final String errandId, final Integer serviceId) {
-		try {
-			careManagementClient.linkLifecareService(municipalityId, namespace, errandId, new LifecareServiceLink(serviceId));
-		} catch (final ClientProblem e) {
-			throw new NonRetryableException("Care management refused the Lifecare service of errand '%s': %s".formatted(errandId, toIncidentText(e)), e);
-		}
-	}
-
-	/** The payments of the list another errand already holds. Links nothing. */
-	public List<String> getLifecarePaymentsClaimedElsewhere(final String municipalityId, final String namespace, final String errandId, final List<String> paymentIds) {
-		try {
-			return Optional.ofNullable(careManagementClient.getLifecarePaymentClaims(municipalityId, namespace, errandId, new LifecarePaymentIds(paymentIds)).getBody())
-				.map(claims -> Optional.ofNullable(claims.claimedElsewhere()).orElseGet(List::of))
-				.orElseThrow(() -> Problem.valueOf(BAD_GATEWAY, "Lifecare payment claims of errand '%s' came back without content".formatted(errandId)));
-		} catch (final ClientProblem e) {
-			throw new NonRetryableException("Care management refused the Lifecare payment claims of errand '%s': %s".formatted(errandId, toIncidentText(e)), e);
-		}
-	}
-
-	/**
-	 * Links the whole list to the errand, or nothing. A conflict, another errand having linked one of them since the
-	 * claims were read, is let through to be retried: the retry reads the claims again.
-	 */
-	public void linkLifecarePayments(final String municipalityId, final String namespace, final String errandId, final List<String> paymentIds) {
-		try {
-			careManagementClient.linkLifecarePayments(municipalityId, namespace, errandId, new LifecarePaymentIds(paymentIds));
-		} catch (final ClientProblem e) {
-			if (isConflict(e)) {
-				throw e;
-			}
-			throw new NonRetryableException("Care management refused the Lifecare payments of errand '%s': %s".formatted(errandId, toIncidentText(e)), e);
 		}
 	}
 

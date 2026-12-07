@@ -22,9 +22,6 @@ import org.springframework.web.bind.annotation.PutMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import se.sundsvall.drakel.integration.caremanagement.configuration.CareManagementConfiguration;
 import se.sundsvall.drakel.integration.caremanagement.model.ActualisationRecord;
-import se.sundsvall.drakel.integration.caremanagement.model.LifecarePaymentClaims;
-import se.sundsvall.drakel.integration.caremanagement.model.LifecarePaymentIds;
-import se.sundsvall.drakel.integration.caremanagement.model.LifecareServiceLink;
 
 import static org.springframework.http.MediaType.ALL_VALUE;
 import static org.springframework.http.MediaType.APPLICATION_JSON_VALUE;
@@ -92,34 +89,9 @@ public interface CareManagementClient {
 		@PathVariable String errandId,
 		@PathVariable String attachmentId);
 
-	@PutMapping(path = "/{municipalityId}/{namespace}/errands/financial-assistance/{errandId}/lifecare/service", consumes = APPLICATION_JSON_VALUE, produces = ALL_VALUE)
-	ResponseEntity<Void> linkLifecareService(
-		@PathVariable String municipalityId,
-		@PathVariable String namespace,
-		@PathVariable String errandId,
-		@RequestBody LifecareServiceLink link);
-
-	/** Links nothing: answers which of the payments another errand already holds. */
-	@PostMapping(path = "/{municipalityId}/{namespace}/errands/financial-assistance/{errandId}/lifecare/payments/claims",
-		consumes = APPLICATION_JSON_VALUE,
-		produces = APPLICATION_JSON_VALUE)
-	ResponseEntity<LifecarePaymentClaims> getLifecarePaymentClaims(
-		@PathVariable String municipalityId,
-		@PathVariable String namespace,
-		@PathVariable String errandId,
-		@RequestBody LifecarePaymentIds paymentIds);
-
-	/** Links the whole list or nothing. Answers 409 when a payment is already linked to another errand. */
-	@PutMapping(path = "/{municipalityId}/{namespace}/errands/financial-assistance/{errandId}/lifecare/payments", consumes = APPLICATION_JSON_VALUE, produces = ALL_VALUE)
-	ResponseEntity<Void> linkLifecarePayments(
-		@PathVariable String municipalityId,
-		@PathVariable String namespace,
-		@PathVariable String errandId,
-		@RequestBody LifecarePaymentIds paymentIds);
-
 	/**
 	 * Records the actualisation, its service and the caseworker on the errand at once. A repeat with the same actualisation
-	 * changes nothing. Answers 409 when another errand holds the actualisation.
+	 * changes nothing. Answers 409 when the errand holds another actualisation or another errand holds this one.
 	 */
 	@PutMapping(path = "/{municipalityId}/{namespace}/errands/financial-assistance/{errandId}/actualisation", consumes = APPLICATION_JSON_VALUE, produces = ALL_VALUE)
 	ResponseEntity<Void> recordActualisation(

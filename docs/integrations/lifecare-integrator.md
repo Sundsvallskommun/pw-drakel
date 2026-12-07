@@ -53,8 +53,7 @@ log is not deployed yet, see [todo/lifecare-integrator.md](../todo/lifecare-inte
 - The read timeout is 90 seconds: an attachment upload onto an actualisation has taken about 40.
 - A client error does not count against the `lifecare-integrator` circuit breaker, which takes no effect at all, see
   the root README.
-- Three lookups are best effort and never fail the step: the payment status's lookup of the errand's service, and
-  the actualisation's caseworker lookup and archive, see below.
+- Two lookups are best effort and never fail the step: the actualisation's caseworker lookup and archive, see below.
 - The person is always the process's `applicant` party id. Lifecare's keys (service, payment and actualisation ids)
   come from care-management's errand or from what the step found for that errand. The one exception is the record
   step, which takes the actualisation, its service and the caseworker from the variables the create step wrote
@@ -62,35 +61,27 @@ log is not deployed yet, see [todo/lifecare-integrator.md](../todo/lifecare-inte
 
 ### Payment status
 
-`PaymentStatusService` reproduces what care-management's `payment-status` did:
+`PaymentStatusService` reads whether the payments Draken registered for the errand have gone out. Draken links each
+payment it registers to the errand, so the step checks only the linked ones
+([adr/0018](../adr/0018-payment-status-reads-linked-payments.md)):
 
-1. Read the errand from care-management: its `lifecarePaymentIds` and `lifecareServiceId`.
+1. Read the errand from care-management: its `lifecarePaymentIds`.
 2. The deadline is three working days (`WorkingDayCalendar`) after the decision day. Each `PAYMENT` decision on the
    errand gives a day, its `decisionDate` or, without one, the Swedish date of its `created`. The decision day is the
    earliest of these, and today when there is none. `paymentOverdue` is true from the day after the deadline, while
    unpaid ([adr/0011](../adr/0011-payment-deadline-computed-here.md)).
-3. Read the applicant's payments from the first day of the month before the application month up to the last day of
-   the application month, or up to today's date one month on when that is later. The window runs ahead of today
-   because a payment registered for a coming pay day is dated ahead.
-4. With linked payment ids: paid when Lifecare gives each a pay date.
-5. Without: the errand's service id, or else the applicant's open financial assistance service from the actualisation
-   proposal (the first service of a type that `lifecare.actualisation.type` accepts), which is then set on the errand.
-   A Lifecare lookup that fails counts as no service, and the next run tries again; setting the service on the errand
-   is no lookup, so care-management refusing it raises an incident and a server error is retried. Then the payments
-   on that service whose concerned month holds `yyyy-MM`, less those care-management's claims call says another
-   errand holds. When none remain, there is no payment for the month. When the rest are all paid they are linked to
-   the errand in one call. The step then reads the errand again. If its linked ids now include one it did not just
-   link, such as one the caseworker linked while the step ran, every linked id must have a pay date among the
-   payments read in step 3, as in step 4. Otherwise the errand is paid.
+3. No linked payment: not paid, and nothing is read from Lifecare.
+4. Otherwise read the applicant's payments from the first day of the month before the application month up to the
+   last day of the application month, or up to today's date one month on when that is later. The window runs ahead of
+   today because a payment registered for a coming pay day is dated ahead. The errand is paid when every linked id has
+   a pay date among them.
 
-`paymentStatusDetail` is one of the texts in `PaymentStatusService`, with counts and months only, and empty once paid:
+`paymentStatusDetail` is one of the texts in `PaymentStatusService`, with counts only, and empty once paid:
 
-|                  Case                   |                                     Detail                                      |
-|-----------------------------------------|---------------------------------------------------------------------------------|
-| No service                              | `Ärendets insats i Lifecare är okänd – utbetalningen kan inte kontrolleras`     |
-| No payment on the service for the month | `Ingen utbetalning för <yyyy-MM> hittas på ärendets insats i Lifecare ännu`     |
-| Some on the service unpaid              | `<n> av <m> utbetalningar på ärendets insats är inte utbetalda i Lifecare ännu` |
-| Some linked unpaid                      | `<n> av <m> kopplade utbetalningar är inte utbetalda i Lifecare ännu`           |
+|        Case        |                                Detail                                 |
+|--------------------|-----------------------------------------------------------------------|
+| No linked payment  | `Ingen utbetalning är kopplad till ärendet ännu`                      |
+| Some linked unpaid | `<n> av <m> kopplade utbetalningar är inte utbetalda i Lifecare ännu` |
 
 ### Actualisation
 

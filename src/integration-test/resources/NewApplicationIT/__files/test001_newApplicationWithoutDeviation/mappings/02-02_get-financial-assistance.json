@@ -1,6 +1,6 @@
 {
 	"metadata": {
-		"comment": "Read by the actualisation and by the payment status, which reads it again after linking the payments."
+		"comment": "Read by the actualisation and by the payment status. Draken has linked the payment."
 	},
 	"request": {
 		"method": "GET",
@@ -22,7 +22,9 @@
 			"created": "2026-11-20T10:00:00+01:00",
 			"data": {
 				"applicationType": "NEW",
-				"lifecarePaymentIds": []
+				"lifecarePaymentIds": [
+					"90210"
+				]
 			}
 		}
 	}

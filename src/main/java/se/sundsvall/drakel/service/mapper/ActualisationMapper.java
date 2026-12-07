@@ -7,7 +7,6 @@ import generated.se.sundsvall.lifecareintegrator.Lookup;
 import generated.se.sundsvall.lifecareintegrator.Organization;
 import generated.se.sundsvall.lifecareintegrator.ProposalCase;
 import java.time.LocalDate;
-import java.util.ArrayList;
 import java.util.List;
 import java.util.Objects;
 import java.util.Optional;
@@ -20,15 +19,6 @@ import static java.util.Optional.ofNullable;
 public final class ActualisationMapper {
 
 	private ActualisationMapper() {}
-
-	/**
-	 * The person's open service of a type the named actualisation type accepts: the financial assistance service, not
-	 * another one the person has open elsewhere in socialtjänsten. Empty when there is none.
-	 */
-	public static Optional<Integer> toFinancialAssistanceServiceId(final ActualisationProposal proposal, final String typeName) {
-		return findActualisationType(proposal, typeName, new ArrayList<>())
-			.flatMap(type -> findLinkedId(proposal.getServices(), type.getServiceTypes()));
-	}
 
 	/**
 	 * The actualisation for the applicant on the intake date, with the codes looked up in the proposal by the configured

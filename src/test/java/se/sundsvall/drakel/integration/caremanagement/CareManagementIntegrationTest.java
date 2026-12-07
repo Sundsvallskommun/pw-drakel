@@ -22,9 +22,6 @@ import se.sundsvall.dept44.exception.ServerProblem;
 import se.sundsvall.dept44.problem.ThrowableProblem;
 import se.sundsvall.drakel.exception.NonRetryableException;
 import se.sundsvall.drakel.integration.caremanagement.model.ActualisationRecord;
-import se.sundsvall.drakel.integration.caremanagement.model.LifecarePaymentClaims;
-import se.sundsvall.drakel.integration.caremanagement.model.LifecarePaymentIds;
-import se.sundsvall.drakel.integration.caremanagement.model.LifecareServiceLink;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
@@ -278,80 +275,6 @@ class CareManagementIntegrationTest {
 		assertThatThrownBy(() -> careManagementIntegration.getAttachmentFile(MUNICIPALITY_ID, NAMESPACE, ERRAND_ID, "attachment"))
 			.isInstanceOf(NonRetryableException.class)
 			.hasMessageStartingWith("Care management refused the read of attachment 'attachment' of errand '%s'".formatted(ERRAND_ID));
-	}
-
-	@Test
-	void linkLifecareServiceSendsTheServiceId() {
-		careManagementIntegration.linkLifecareService(MUNICIPALITY_ID, NAMESPACE, ERRAND_ID, 7700);
-
-		verify(careManagementClientMock).linkLifecareService(MUNICIPALITY_ID, NAMESPACE, ERRAND_ID, new LifecareServiceLink(7700));
-	}
-
-	@Test
-	void linkLifecareServiceRaisesAnIncidentWhenCareManagementRefusesIt() {
-		when(careManagementClientMock.linkLifecareService(MUNICIPALITY_ID, NAMESPACE, ERRAND_ID, new LifecareServiceLink(7700))).thenThrow(REFUSAL_NAMING_A_PERSON);
-
-		assertThatThrownBy(() -> careManagementIntegration.linkLifecareService(MUNICIPALITY_ID, NAMESPACE, ERRAND_ID, 7700))
-			.isInstanceOf(NonRetryableException.class)
-			.hasMessageStartingWith("Care management refused the Lifecare service of errand '%s'".formatted(ERRAND_ID));
-	}
-
-	@Test
-	void getLifecarePaymentsClaimedElsewhereAnswersThePaymentsAnotherErrandHolds() {
-		when(careManagementClientMock.getLifecarePaymentClaims(MUNICIPALITY_ID, NAMESPACE, ERRAND_ID, new LifecarePaymentIds(List.of("1", "2"))))
-			.thenReturn(ResponseEntity.ok(new LifecarePaymentClaims(List.of("2"))));
-
-		assertThat(careManagementIntegration.getLifecarePaymentsClaimedElsewhere(MUNICIPALITY_ID, NAMESPACE, ERRAND_ID, List.of("1", "2"))).containsExactly("2");
-	}
-
-	@Test
-	void getLifecarePaymentsClaimedElsewhereReadsNoListAsNone() {
-		when(careManagementClientMock.getLifecarePaymentClaims(MUNICIPALITY_ID, NAMESPACE, ERRAND_ID, new LifecarePaymentIds(List.of("1"))))
-			.thenReturn(ResponseEntity.ok(new LifecarePaymentClaims(null)));
-
-		assertThat(careManagementIntegration.getLifecarePaymentsClaimedElsewhere(MUNICIPALITY_ID, NAMESPACE, ERRAND_ID, List.of("1"))).isEmpty();
-	}
-
-	@Test
-	void getLifecarePaymentsClaimedElsewhereWithoutContentIsAGatewayFault() {
-		when(careManagementClientMock.getLifecarePaymentClaims(MUNICIPALITY_ID, NAMESPACE, ERRAND_ID, new LifecarePaymentIds(List.of("1")))).thenReturn(ResponseEntity.ok().build());
-
-		assertThatThrownBy(() -> careManagementIntegration.getLifecarePaymentsClaimedElsewhere(MUNICIPALITY_ID, NAMESPACE, ERRAND_ID, List.of("1")))
-			.isInstanceOfSatisfying(ThrowableProblem.class, problem -> assertThat(problem.getStatus()).isEqualTo(BAD_GATEWAY));
-	}
-
-	@Test
-	void getLifecarePaymentsClaimedElsewhereRaisesAnIncidentWhenCareManagementRefusesIt() {
-		when(careManagementClientMock.getLifecarePaymentClaims(MUNICIPALITY_ID, NAMESPACE, ERRAND_ID, new LifecarePaymentIds(List.of("1")))).thenThrow(REFUSAL_NAMING_A_PERSON);
-
-		assertThatThrownBy(() -> careManagementIntegration.getLifecarePaymentsClaimedElsewhere(MUNICIPALITY_ID, NAMESPACE, ERRAND_ID, List.of("1")))
-			.isInstanceOf(NonRetryableException.class)
-			.hasMessageStartingWith("Care management refused the Lifecare payment claims of errand '%s'".formatted(ERRAND_ID));
-	}
-
-	@Test
-	void linkLifecarePaymentsLinksTheWholeListInOneCall() {
-		careManagementIntegration.linkLifecarePayments(MUNICIPALITY_ID, NAMESPACE, ERRAND_ID, List.of("1", "2"));
-
-		verify(careManagementClientMock).linkLifecarePayments(MUNICIPALITY_ID, NAMESPACE, ERRAND_ID, new LifecarePaymentIds(List.of("1", "2")));
-		verifyNoMoreInteractions(careManagementClientMock);
-	}
-
-	/** Another errand linked one since the claims were read; the retry reads them again. */
-	@Test
-	void linkLifecarePaymentsLetsAConflictThroughToBeRetried() {
-		when(careManagementClientMock.linkLifecarePayments(MUNICIPALITY_ID, NAMESPACE, ERRAND_ID, new LifecarePaymentIds(List.of("1")))).thenThrow(CONFLICT_ANSWER);
-
-		assertThatThrownBy(() -> careManagementIntegration.linkLifecarePayments(MUNICIPALITY_ID, NAMESPACE, ERRAND_ID, List.of("1"))).isSameAs(CONFLICT_ANSWER);
-	}
-
-	@Test
-	void linkLifecarePaymentsRaisesAnIncidentWhenCareManagementRefusesThem() {
-		when(careManagementClientMock.linkLifecarePayments(MUNICIPALITY_ID, NAMESPACE, ERRAND_ID, new LifecarePaymentIds(List.of("1")))).thenThrow(REFUSAL_NAMING_A_PERSON);
-
-		assertThatThrownBy(() -> careManagementIntegration.linkLifecarePayments(MUNICIPALITY_ID, NAMESPACE, ERRAND_ID, List.of("1")))
-			.isInstanceOf(NonRetryableException.class)
-			.hasMessageStartingWith("Care management refused the Lifecare payments of errand '%s'".formatted(ERRAND_ID));
 	}
 
 	@Test

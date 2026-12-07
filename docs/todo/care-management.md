@@ -1,15 +1,14 @@
 # To do: care-management
 
-## Generate the draft calls from care-management's contract
+## Generate the draft call from care-management's contract
 
-`CareManagementClient` calls `PUT …/lifecare/service`, `POST …/lifecare/payments/claims`, `PUT …/lifecare/payments`
-and `PUT …/financial-assistance/{errandId}/actualisation` with the hand-written records `LifecareServiceLink`,
-`LifecarePaymentIds`, `LifecarePaymentClaims` and `ActualisationRecord`. care-management's contract has none of it yet, see
-[integrations/care-management.md](../integrations/care-management.md#draft-contract). Until it has, these steps work
-only against WireMock.
+`CareManagementClient` calls `PUT …/financial-assistance/{errandId}/actualisation` with the hand-written record
+`ActualisationRecord`. care-management's contract does not have it yet, see
+[integrations/care-management.md](../integrations/care-management.md#draft-contract). Until it has, the record step
+works only against WireMock.
 
 Done when `src/main/resources/integrations/care-management.yaml` is copied from a care-management contract with the
-calls, the records are replaced by the generated models, and the Draft marks are gone from the documentation.
+call, the record is replaced by the generated model, and the Draft mark is gone from the documentation.
 
 ## Offer a start again on a failed process
 

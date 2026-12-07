@@ -1,6 +1,6 @@
 {
 	"metadata": {
-		"comment": "Read by the actualisation and by the payment status, which reads it again after linking the payments."
+		"comment": "Read by the actualisation."
 	},
 	"request": {
 		"method": "GET",
