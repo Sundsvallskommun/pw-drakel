@@ -13,6 +13,7 @@ call, the record is replaced by the generated model, and the Draft mark is gone 
 ## Offer a start again on a failed process
 
 This service gives a step on an incident a new attempt on an `UPDATE` with subtype `PROCESS`
-([adr/0016](../adr/0016-start-again-retries-the-stuck-step.md)). care-management does not send it yet. Done when
-care-management offers the action on an errand whose process it holds as FAILED, and sends the event with the
-errand's `processKey`.
+([adr/0016](../adr/0016-start-again-retries-the-stuck-step.md)). care-management has built the action,
+`POST …/errands/{errandId}/processes/retry`, which sends the event once the errand's newest process is reported
+FAILED, but it is not merged or deployed, and the Draken frontend does not offer it yet. Done when a caseworker can
+start a failed process again from Draken.
