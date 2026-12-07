@@ -7,7 +7,7 @@ The service deploys the three financial assistance processes in `processmodels/`
 startup, see [processes/](processes/): [renewal](processes/rakel-ekonomiskt-bistand.md),
 [new application](processes/rakel-ekonomiskt-bistand-nyansokan.md) and
 [supplementary application](processes/rakel-ekonomiskt-bistand-tillaggsansokan.md). It is an external task client
-against Operaton's `/engine-rest`, and its five workers run their steps: they update an errand, create its
+against Operaton's `/engine-rest`, and its six workers run their steps: they update an errand, create and record its
 actualisation, check its payments, notify its caseworker and prepare its income basis, through
 api-service-caremanagement, for the income basis api-service-financial-aid, and for the actualisation and the
 payments api-service-lifecare-integrator ([adr/0009](adr/0009-process-steps-call-lifecare.md)), see
@@ -68,9 +68,9 @@ The packages sit under `src/main/java/se/sundsvall/drakel/`.
   [operaton/external-tasks.md](operaton/external-tasks.md#when-a-worker-fails).
 - **A client error raises an incident at once.** A 4xx from care-management or lifecare-integrator gets the same
   answer on every retry. A server error, a timeout, or an answer without the body the call needs (a 502 of our own) is
-  retried. Three kinds of call differ: the care-management calls that expect a 404 or 409
-  ([integrations/care-management.md](integrations/care-management.md#draft-contract)), the payment link whose 409 is
-  retried, and financial-aid, where a 401 or 403 is an incident and any other 4xx is retried and, on the last
+  retried. Two kinds of call differ: care-management's `PUT …/actualisation`, whose 409 names the conflict in the
+  incident ([integrations/care-management.md](integrations/care-management.md#draft-contract)), and financial-aid,
+  where a 401 or 403 is an incident and any other 4xx is retried and, on the last
   attempt, becomes a failed SSBTEK read instead of an incident
   ([integrations/financial-aid.md](integrations/financial-aid.md#behaviour-worth-knowing)).
 - **Some Lifecare lookups never fail the step.** A few are best effort: a failure is logged and the step goes on

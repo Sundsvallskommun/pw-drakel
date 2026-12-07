@@ -32,7 +32,7 @@ personal numbers are start variables.
 5. `gateway_beslut`: `paymentDecision == "APPROVED"` goes to step 6; any other value is a rejection:
    `set_status_avslagen` (status `REJECTED`), `close_errand_avslag` (status `CLOSED`), end.
 6. `set_status_beviljad`: status `GRANTED`.
-7. `check_payment_status`: reads whether the decision's payments have gone out in Lifecare.
+7. `check_payment_status`: reads whether the payments linked to the errand have gone out in Lifecare.
 8. `gateway_effektuerad`:
    - `paymentEffectuated` is `true`: `set_status_utbetald` (status `PAID`), `close_errand` (status `CLOSED`), end.
    - not effectuated, `paymentOverdue` is `true` and `paymentEscalated` not yet `true`: `notify_payment_overdue`

@@ -73,8 +73,9 @@ type=processEngine`, which care-management records as the actor in the errand's 
 
 - Every worker needs `municipalityId` and `namespace`. A variable a worker needs that is missing, blank or not a
   string, and an optional one that is not a string, raise an incident at once, without calling care-management.
-- The errand: `UpdateErrandTask` and `CreateActualisationTask` need `errandId`. `CheckPaymentStatusTask` and
-  `CreateErrandNotificationTask` take `errandId` when the step maps it, and the process's business key otherwise.
+- The errand: `UpdateErrandTask`, `CreateActualisationTask` and `RecordActualisationTask` need `errandId`.
+  `CheckPaymentStatusTask` and `CreateErrandNotificationTask` take `errandId` when the step maps it, and the process's
+  business key otherwise.
 - `UpdateErrandTask` patches each of `title`, `status`, `description`, `priority`, `reporterUserId` and
   `assignedUserId` that the step sets as a process variable, and nothing else. api-service-operaton's
   `update-errand` also took `category`, `type`, `contactReason` and `contactReasonDescription`; care-management's
@@ -102,8 +103,8 @@ type=processEngine`, which care-management records as the actor in the errand's 
   [operaton/external-tasks.md](../operaton/external-tasks.md#when-a-worker-fails).
 - A client error does not count against the `care-management` circuit breaker, which takes no effect at all, see the
   root README.
-- A 409 and a 404 keep their status through the error decoder. The call that expects a 409, `PUT …/actualisation`,
-  tells it from another refusal. Anywhere else they raise an incident like any client error.
+- A 409 keeps its status through the error decoder. The call that expects it, `PUT …/actualisation`, tells it from
+  another refusal. Anywhere else it raises an incident like any client error.
 
 ### Process reports
 

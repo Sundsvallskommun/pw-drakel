@@ -24,7 +24,8 @@ times out although Lifecare created the actualisation has not been seen.
   `PUT …/financial-assistance/{errandId}/actualisation`: one transaction, a repeat with the same id changes nothing,
   409 when the errand holds another id or another errand holds this one. care-management writes the
   `Decision(ACTUALISATION)` itself.
-- An errand that already has an `ACTUALISATION` decision skips both steps, and nothing is archived.
+- For an errand that already has an `ACTUALISATION` decision the create step creates nothing and the record step is
+  skipped, so nothing is archived.
 - The archive is best effort, since Lifecare has no idempotent upload. Its outcome goes to care-management as an
   activity in the record step's report.
 - The record step takes the actualisation id, its service and the caseworker from the variables the create step
