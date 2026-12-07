@@ -28,6 +28,9 @@ reports the failure. How tasks are fetched and locked, and how workers retry and
    CONFIG_FINANCIAL_AID_CLIENT_ID=<id> CONFIG_FINANCIAL_AID_CLIENT_SECRET=<secret> \
    CONFIG_LIFECARE_INTEGRATOR_BASE_URL=<lifecare-integrator url> CONFIG_LIFECARE_INTEGRATOR_TOKEN_URI=<token endpoint> \
    CONFIG_LIFECARE_INTEGRATOR_CLIENT_ID=<id> CONFIG_LIFECARE_INTEGRATOR_CLIENT_SECRET=<secret> \
+   CONFIG_MESSAGING_BASE_URL=<messaging url> CONFIG_MESSAGING_TOKEN_URI=<token endpoint> \
+   CONFIG_MESSAGING_CLIENT_ID=<id> CONFIG_MESSAGING_CLIENT_SECRET=<secret> \
+   CONFIG_MESSAGING_SLACK_TOKEN=<slack token> CONFIG_MESSAGING_SLACK_CHANNEL=<slack channel> \
    mvn spring-boot:run
    ```
 
@@ -36,7 +39,8 @@ answer.
 
 Unit tests run with `mvn test`. `mvn verify` also runs the integration tests under `src/integration-test`, which start
 an Operaton container through Testcontainers, so Docker must be running. They drive each process from its start event
-to its end through the errand event endpoint, with WireMock in place of care-management, financial-aid and lifecare-integrator.
+to its end through the errand event endpoint, with WireMock in place of care-management, financial-aid,
+lifecare-integrator and messaging.
 
 ## Configuration
 
