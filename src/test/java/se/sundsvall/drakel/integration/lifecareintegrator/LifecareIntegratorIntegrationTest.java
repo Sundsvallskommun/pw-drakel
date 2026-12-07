@@ -1,12 +1,10 @@
 package se.sundsvall.drakel.integration.lifecareintegrator;
 
-import generated.se.sundsvall.lifecareintegrator.Actualisation;
 import generated.se.sundsvall.lifecareintegrator.ActualisationProposal;
 import generated.se.sundsvall.lifecareintegrator.CaseService;
 import generated.se.sundsvall.lifecareintegrator.Caseworker;
 import generated.se.sundsvall.lifecareintegrator.CreateActualisationRequest;
 import generated.se.sundsvall.lifecareintegrator.CreateResponse;
-import generated.se.sundsvall.lifecareintegrator.PagedActualisationResponse;
 import generated.se.sundsvall.lifecareintegrator.PagedPaymentResponse;
 import generated.se.sundsvall.lifecareintegrator.PagedServiceResponse;
 import generated.se.sundsvall.lifecareintegrator.Payment;
@@ -144,32 +142,6 @@ class LifecareIntegratorIntegrationTest {
 		assertThatThrownBy(() -> lifecareIntegratorIntegration.getUsers(MUNICIPALITY_ID, ERRAND_ID, 1000))
 			.isInstanceOf(NonRetryableException.class)
 			.hasMessageStartingWith("Lifecare integrator refused the read of users for errand '%s'".formatted(ERRAND_ID));
-	}
-
-	@Test
-	void getActualisationsAnswersTheActualisationsOfTheFirstPage() {
-		final var actualisation = new Actualisation().id(12345);
-		when(lifecareIntegratorClientMock.getActualisations(ERRAND_ID, MUNICIPALITY_ID, PARTY_ID, FROM, TO))
-			.thenReturn(ResponseEntity.ok(new PagedActualisationResponse().actualisations(List.of(actualisation))));
-
-		assertThat(lifecareIntegratorIntegration.getActualisations(MUNICIPALITY_ID, ERRAND_ID, PARTY_ID, FROM, TO)).containsExactly(actualisation);
-	}
-
-	@Test
-	void getActualisationsWithoutContentIsAGatewayFaultToBeRetried() {
-		when(lifecareIntegratorClientMock.getActualisations(ERRAND_ID, MUNICIPALITY_ID, PARTY_ID, FROM, TO)).thenReturn(ResponseEntity.ok().build());
-
-		assertThatThrownBy(() -> lifecareIntegratorIntegration.getActualisations(MUNICIPALITY_ID, ERRAND_ID, PARTY_ID, FROM, TO))
-			.isInstanceOfSatisfying(ThrowableProblem.class, problem -> assertThat(problem.getStatus()).isEqualTo(BAD_GATEWAY));
-	}
-
-	@Test
-	void getActualisationsRaisesAnIncidentWhenTheIntegratorRefusesIt() {
-		when(lifecareIntegratorClientMock.getActualisations(ERRAND_ID, MUNICIPALITY_ID, PARTY_ID, FROM, TO)).thenThrow(REFUSAL_NAMING_A_PERSON);
-
-		assertThatThrownBy(() -> lifecareIntegratorIntegration.getActualisations(MUNICIPALITY_ID, ERRAND_ID, PARTY_ID, FROM, TO))
-			.isInstanceOf(NonRetryableException.class)
-			.hasMessageStartingWith("Lifecare integrator refused the read of actualisations for errand '%s'".formatted(ERRAND_ID));
 	}
 
 	@Test

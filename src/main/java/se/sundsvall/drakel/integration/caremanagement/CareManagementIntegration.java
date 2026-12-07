@@ -15,13 +15,12 @@ import org.springframework.stereotype.Component;
 import se.sundsvall.dept44.exception.ClientProblem;
 import se.sundsvall.dept44.problem.Problem;
 import se.sundsvall.drakel.exception.NonRetryableException;
-import se.sundsvall.drakel.integration.caremanagement.model.ActualisationHolder;
+import se.sundsvall.drakel.integration.caremanagement.model.ActualisationRecord;
 import se.sundsvall.drakel.integration.caremanagement.model.LifecarePaymentIds;
 import se.sundsvall.drakel.integration.caremanagement.model.LifecareServiceLink;
 
 import static org.springframework.http.HttpStatus.BAD_GATEWAY;
 import static org.springframework.http.HttpStatus.CONFLICT;
-import static org.springframework.http.HttpStatus.NOT_FOUND;
 import static se.sundsvall.drakel.util.FailureDescription.toIncidentText;
 
 /**
@@ -97,19 +96,6 @@ public class CareManagementIntegration {
 		}
 	}
 
-	/** A conflict means another errand already holds what the decision records. */
-	public void createDecision(final String municipalityId, final String namespace, final String errandId, final Decision decision) {
-		try {
-			careManagementClient.createDecision(municipalityId, namespace, errandId, decision);
-		} catch (final ClientProblem e) {
-			if (isConflict(e)) {
-				throw new NonRetryableException("Care management refused the %s decision on errand '%s': another errand holds %s".formatted(decision.getDecisionType(), errandId,
-					decision.getValue()), e);
-			}
-			throw new NonRetryableException("Care management refused the decision on errand '%s': %s".formatted(errandId, toIncidentText(e)), e);
-		}
-	}
-
 	public List<Attachment> getAttachments(final String municipalityId, final String namespace, final String errandId) {
 		try {
 			return Optional.ofNullable(careManagementClient.getAttachments(municipalityId, namespace, errandId).getBody())
@@ -162,32 +148,16 @@ public class CareManagementIntegration {
 		}
 	}
 
-	/** The errand that holds the actualisation, empty when none does. */
-	public Optional<String> findActualisationHolder(final String municipalityId, final String namespace, final String errandId, final Integer actualisationId) {
+	/** A conflict means the errand holds another actualisation, or another errand holds this one. */
+	public void recordActualisation(final String municipalityId, final String namespace, final String errandId, final ActualisationRecord actualisationRecord) {
 		try {
-			return Optional.of(Optional.ofNullable(careManagementClient.getActualisationHolder(municipalityId, namespace, actualisationId).getBody())
-				.map(ActualisationHolder::errandId)
-				.orElseThrow(() -> Problem.valueOf(BAD_GATEWAY, "The holder of actualisation %d came back without content".formatted(actualisationId))));
-		} catch (final ClientProblem e) {
-			if (NOT_FOUND.equals(e.getStatus())) {
-				return Optional.empty();
-			}
-			throw new NonRetryableException("Care management refused the holder of actualisation %d for errand '%s': %s".formatted(actualisationId, errandId, toIncidentText(e)), e);
-		}
-	}
-
-	/**
-	 * Marks that an actualisation is about to be created for the errand. True when an earlier attempt marked it already.
-	 */
-	public boolean markActualisationRequested(final String municipalityId, final String namespace, final String errandId) {
-		try {
-			careManagementClient.markActualisationRequested(municipalityId, namespace, errandId);
-			return false;
+			careManagementClient.recordActualisation(municipalityId, namespace, errandId, actualisationRecord);
 		} catch (final ClientProblem e) {
 			if (isConflict(e)) {
-				return true;
+				throw new NonRetryableException("Care management refused actualisation %d on errand '%s': the errand holds another actualisation, or another errand holds this one".formatted(actualisationRecord.actualisationId(),
+					errandId), e);
 			}
-			throw new NonRetryableException("Care management refused the actualisation request of errand '%s': %s".formatted(errandId, toIncidentText(e)), e);
+			throw new NonRetryableException("Care management refused the actualisation of errand '%s': %s".formatted(errandId, toIncidentText(e)), e);
 		}
 	}
 

@@ -16,7 +16,8 @@ As the renewal, see [rakel-ekonomiskt-bistand.md](rakel-ekonomiskt-bistand.md#st
 ## Phases and steps
 
 1. `set_status_under_beredning`: status `UNDER_REVIEW`.
-2. `create_actualisation`: creates the actualisation in Lifecare.
+2. `create_actualisation`, `gateway_actualisation_created` and `record_actualisation`, as in
+   [rakel-ekonomiskt-bistand.md](rakel-ekonomiskt-bistand.md#phases-and-steps), then step 3.
 3. `set_status_vantar_beslut`: status `AWAITING_DECISION`, which care-management's finalize requires.
 4. `handlaggare_decision` waits for the message `PaymentDecisionReceived`.
 5. From the decision on: steps 5 to 8 of [rakel-ekonomiskt-bistand.md](rakel-ekonomiskt-bistand.md#phases-and-steps),

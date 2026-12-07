@@ -21,7 +21,7 @@ import se.sundsvall.dept44.exception.ClientProblem;
 import se.sundsvall.dept44.exception.ServerProblem;
 import se.sundsvall.dept44.problem.ThrowableProblem;
 import se.sundsvall.drakel.exception.NonRetryableException;
-import se.sundsvall.drakel.integration.caremanagement.model.ActualisationHolder;
+import se.sundsvall.drakel.integration.caremanagement.model.ActualisationRecord;
 import se.sundsvall.drakel.integration.caremanagement.model.LifecarePaymentClaims;
 import se.sundsvall.drakel.integration.caremanagement.model.LifecarePaymentIds;
 import se.sundsvall.drakel.integration.caremanagement.model.LifecareServiceLink;
@@ -34,7 +34,6 @@ import static org.mockito.Mockito.verifyNoMoreInteractions;
 import static org.mockito.Mockito.when;
 import static org.springframework.http.HttpStatus.BAD_GATEWAY;
 import static org.springframework.http.HttpStatus.CONFLICT;
-import static org.springframework.http.HttpStatus.NOT_FOUND;
 
 @ExtendWith(MockitoExtension.class)
 class CareManagementIntegrationTest {
@@ -232,37 +231,6 @@ class CareManagementIntegrationTest {
 	}
 
 	@Test
-	void createDecisionSendsTheDecision() {
-		final var decision = new Decision().decisionType("ACTUALISATION").value("12345");
-
-		careManagementIntegration.createDecision(MUNICIPALITY_ID, NAMESPACE, ERRAND_ID, decision);
-
-		verify(careManagementClientMock).createDecision(MUNICIPALITY_ID, NAMESPACE, ERRAND_ID, decision);
-	}
-
-	/** Another errand already holds the actualisation, which a person has to sort out. */
-	@Test
-	void createDecisionRaisesAnIncidentNamingTheConflict() {
-		final var decision = new Decision().decisionType("ACTUALISATION").value("12345");
-		when(careManagementClientMock.createDecision(MUNICIPALITY_ID, NAMESPACE, ERRAND_ID, decision)).thenThrow(CONFLICT_ANSWER);
-
-		assertThatThrownBy(() -> careManagementIntegration.createDecision(MUNICIPALITY_ID, NAMESPACE, ERRAND_ID, decision))
-			.isInstanceOf(NonRetryableException.class)
-			.hasMessage("Care management refused the ACTUALISATION decision on errand '%s': another errand holds 12345".formatted(ERRAND_ID));
-	}
-
-	@Test
-	void createDecisionRaisesAnIncidentWhenCareManagementRefusesIt() {
-		final var decision = new Decision().decisionType("ACTUALISATION").value("12345");
-		when(careManagementClientMock.createDecision(MUNICIPALITY_ID, NAMESPACE, ERRAND_ID, decision)).thenThrow(REFUSAL_NAMING_A_PERSON);
-
-		assertThatThrownBy(() -> careManagementIntegration.createDecision(MUNICIPALITY_ID, NAMESPACE, ERRAND_ID, decision))
-			.isInstanceOf(NonRetryableException.class)
-			.hasMessageStartingWith("Care management refused the decision on errand '%s'".formatted(ERRAND_ID))
-			.hasMessageNotContaining("199001012385");
-	}
-
-	@Test
 	void getAttachmentsAnswersTheAttachments() {
 		final var attachment = new Attachment().fileName("EB-1.pdf");
 		when(careManagementClientMock.getAttachments(MUNICIPALITY_ID, NAMESPACE, ERRAND_ID)).thenReturn(ResponseEntity.ok(List.of(attachment)));
@@ -387,57 +355,36 @@ class CareManagementIntegrationTest {
 	}
 
 	@Test
-	void findActualisationHolderAnswersTheErrandThatHoldsIt() {
-		when(careManagementClientMock.getActualisationHolder(MUNICIPALITY_ID, NAMESPACE, 12345)).thenReturn(ResponseEntity.ok(new ActualisationHolder("other-errand")));
+	void recordActualisationSendsTheRecord() {
+		final var actualisationRecord = new ActualisationRecord(12345, 7700, "annand01");
 
-		assertThat(careManagementIntegration.findActualisationHolder(MUNICIPALITY_ID, NAMESPACE, ERRAND_ID, 12345)).contains("other-errand");
+		careManagementIntegration.recordActualisation(MUNICIPALITY_ID, NAMESPACE, ERRAND_ID, actualisationRecord);
+
+		verify(careManagementClientMock).recordActualisation(MUNICIPALITY_ID, NAMESPACE, ERRAND_ID, actualisationRecord);
+		verifyNoMoreInteractions(careManagementClientMock);
 	}
 
+	/** Another errand already holds the actualisation, which a person has to sort out. */
 	@Test
-	void findActualisationHolderAnswersNothingWhenNoErrandHoldsIt() {
-		when(careManagementClientMock.getActualisationHolder(MUNICIPALITY_ID, NAMESPACE, 12345)).thenThrow(new ClientProblem(NOT_FOUND, "care-management error"));
+	void recordActualisationRaisesAnIncidentNamingTheConflict() {
+		final var actualisationRecord = new ActualisationRecord(12345, null, null);
+		when(careManagementClientMock.recordActualisation(MUNICIPALITY_ID, NAMESPACE, ERRAND_ID, actualisationRecord)).thenThrow(CONFLICT_ANSWER);
 
-		assertThat(careManagementIntegration.findActualisationHolder(MUNICIPALITY_ID, NAMESPACE, ERRAND_ID, 12345)).isEmpty();
-	}
-
-	@Test
-	void findActualisationHolderWithoutContentIsAGatewayFault() {
-		when(careManagementClientMock.getActualisationHolder(MUNICIPALITY_ID, NAMESPACE, 12345)).thenReturn(ResponseEntity.ok().build());
-
-		assertThatThrownBy(() -> careManagementIntegration.findActualisationHolder(MUNICIPALITY_ID, NAMESPACE, ERRAND_ID, 12345))
-			.isInstanceOfSatisfying(ThrowableProblem.class, problem -> assertThat(problem.getStatus()).isEqualTo(BAD_GATEWAY));
-	}
-
-	@Test
-	void findActualisationHolderRaisesAnIncidentWhenCareManagementRefusesIt() {
-		when(careManagementClientMock.getActualisationHolder(MUNICIPALITY_ID, NAMESPACE, 12345)).thenThrow(REFUSAL_NAMING_A_PERSON);
-
-		assertThatThrownBy(() -> careManagementIntegration.findActualisationHolder(MUNICIPALITY_ID, NAMESPACE, ERRAND_ID, 12345))
+		assertThatThrownBy(() -> careManagementIntegration.recordActualisation(MUNICIPALITY_ID, NAMESPACE, ERRAND_ID, actualisationRecord))
 			.isInstanceOf(NonRetryableException.class)
-			.hasMessageStartingWith("Care management refused the holder of actualisation 12345 for errand '%s'".formatted(ERRAND_ID));
+			.hasMessage("Care management refused actualisation 12345 on errand '%s': the errand holds another actualisation, or another errand holds this one".formatted(ERRAND_ID))
+			.hasCause(CONFLICT_ANSWER);
 	}
 
 	@Test
-	void markActualisationRequestedAnswersFalseTheFirstTime() {
-		assertThat(careManagementIntegration.markActualisationRequested(MUNICIPALITY_ID, NAMESPACE, ERRAND_ID)).isFalse();
+	void recordActualisationRaisesAnIncidentWhenCareManagementRefusesIt() {
+		final var actualisationRecord = new ActualisationRecord(12345, 7700, "annand01");
+		when(careManagementClientMock.recordActualisation(MUNICIPALITY_ID, NAMESPACE, ERRAND_ID, actualisationRecord)).thenThrow(REFUSAL_NAMING_A_PERSON);
 
-		verify(careManagementClientMock).markActualisationRequested(MUNICIPALITY_ID, NAMESPACE, ERRAND_ID);
-	}
-
-	@Test
-	void markActualisationRequestedAnswersTrueWhenAnEarlierAttemptMarkedIt() {
-		when(careManagementClientMock.markActualisationRequested(MUNICIPALITY_ID, NAMESPACE, ERRAND_ID)).thenThrow(CONFLICT_ANSWER);
-
-		assertThat(careManagementIntegration.markActualisationRequested(MUNICIPALITY_ID, NAMESPACE, ERRAND_ID)).isTrue();
-	}
-
-	@Test
-	void markActualisationRequestedRaisesAnIncidentWhenCareManagementRefusesIt() {
-		when(careManagementClientMock.markActualisationRequested(MUNICIPALITY_ID, NAMESPACE, ERRAND_ID)).thenThrow(REFUSAL_NAMING_A_PERSON);
-
-		assertThatThrownBy(() -> careManagementIntegration.markActualisationRequested(MUNICIPALITY_ID, NAMESPACE, ERRAND_ID))
+		assertThatThrownBy(() -> careManagementIntegration.recordActualisation(MUNICIPALITY_ID, NAMESPACE, ERRAND_ID, actualisationRecord))
 			.isInstanceOf(NonRetryableException.class)
-			.hasMessageStartingWith("Care management refused the actualisation request of errand '%s'".formatted(ERRAND_ID));
+			.hasMessageStartingWith("Care management refused the actualisation of errand '%s'".formatted(ERRAND_ID))
+			.hasMessageNotContaining("199001012385");
 	}
 
 	@Test

@@ -34,8 +34,8 @@ after the step. Every worker therefore subscribes with the lock duration
 `AbstractTaskWorker.LOCK_DURATION_COVERING_TIMEOUTS_IN_MILLISECONDS`, 20 minutes, the status steps included. That
 covers every call and report of the run timing out, so a step that writes outside the process does not run twice.
 For the actualisation, the payment status, the notification and the status steps the number of calls is fixed, and
-the worst of them is the actualisation: seven calls to lifecare-integrator of up to 95 seconds each (5 to connect, 90
-to read), about eleven minutes, then its calls to care-management and the reports before and after the step.
+the worst of them is the actualisation's create step: four calls to lifecare-integrator of up to 95 seconds each (5 to
+connect, 90 to read), about six minutes, then its calls to care-management and the reports before and after the step.
 
 `PrepareIncomeBasisTask` is not bounded that way. It reads SSBTEK once per person in the household, up to 35 seconds
 each (5 to connect, 30 to read), and evaluates a decision once per income and per a-kassa answer, up to 25 seconds

@@ -21,7 +21,7 @@ import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.PutMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import se.sundsvall.drakel.integration.caremanagement.configuration.CareManagementConfiguration;
-import se.sundsvall.drakel.integration.caremanagement.model.ActualisationHolder;
+import se.sundsvall.drakel.integration.caremanagement.model.ActualisationRecord;
 import se.sundsvall.drakel.integration.caremanagement.model.LifecarePaymentClaims;
 import se.sundsvall.drakel.integration.caremanagement.model.LifecarePaymentIds;
 import se.sundsvall.drakel.integration.caremanagement.model.LifecareServiceLink;
@@ -79,13 +79,6 @@ public interface CareManagementClient {
 		@PathVariable String namespace,
 		@PathVariable String errandId);
 
-	@PostMapping(path = "/{municipalityId}/{namespace}/errands/{errandId}/decisions", consumes = APPLICATION_JSON_VALUE, produces = ALL_VALUE)
-	ResponseEntity<Void> createDecision(
-		@PathVariable String municipalityId,
-		@PathVariable String namespace,
-		@PathVariable String errandId,
-		@RequestBody Decision decision);
-
 	@GetMapping(path = "/{municipalityId}/{namespace}/errands/{errandId}/attachments", produces = APPLICATION_JSON_VALUE)
 	ResponseEntity<List<Attachment>> getAttachments(
 		@PathVariable String municipalityId,
@@ -124,19 +117,16 @@ public interface CareManagementClient {
 		@PathVariable String errandId,
 		@RequestBody LifecarePaymentIds paymentIds);
 
-	/** Answers 404 when no errand holds the actualisation. */
-	@GetMapping(path = "/{municipalityId}/{namespace}/errands/financial-assistance/actualisations/{actualisationId}/errand", produces = APPLICATION_JSON_VALUE)
-	ResponseEntity<ActualisationHolder> getActualisationHolder(
+	/**
+	 * Records the actualisation, its service and the caseworker on the errand at once. A repeat with the same actualisation
+	 * changes nothing. Answers 409 when another errand holds the actualisation.
+	 */
+	@PutMapping(path = "/{municipalityId}/{namespace}/errands/financial-assistance/{errandId}/actualisation", consumes = APPLICATION_JSON_VALUE, produces = ALL_VALUE)
+	ResponseEntity<Void> recordActualisation(
 		@PathVariable String municipalityId,
 		@PathVariable String namespace,
-		@PathVariable Integer actualisationId);
-
-	/** Answers 409 when an earlier attempt already marked the errand. */
-	@PostMapping(path = "/{municipalityId}/{namespace}/errands/financial-assistance/{errandId}/actualisation-request", produces = ALL_VALUE)
-	ResponseEntity<Void> markActualisationRequested(
-		@PathVariable String municipalityId,
-		@PathVariable String namespace,
-		@PathVariable String errandId);
+		@PathVariable String errandId,
+		@RequestBody ActualisationRecord actualisationRecord);
 
 	/** Creates the errand's row for the instance on the first report, and replaces its state on every later one. */
 	@PutMapping(path = "/{municipalityId}/{namespace}/errands/{errandId}/processes/{processInstanceId}", consumes = APPLICATION_JSON_VALUE, produces = ALL_VALUE)

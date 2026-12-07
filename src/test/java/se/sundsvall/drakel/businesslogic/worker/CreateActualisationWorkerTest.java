@@ -15,6 +15,7 @@ import org.mockito.junit.jupiter.MockitoExtension;
 import se.sundsvall.drakel.businesslogic.handler.FailureHandler;
 import se.sundsvall.drakel.exception.NonRetryableException;
 import se.sundsvall.drakel.service.ActualisationService;
+import se.sundsvall.drakel.service.model.CreatedActualisation;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
@@ -48,15 +49,34 @@ class CreateActualisationWorkerTest {
 	private CreateActualisationWorker worker;
 
 	@Test
-	void createsTheActualisationAndHandsBackItsId() {
+	void createsTheActualisationAndHandsBackWhatTheRecordStepNeeds() {
 		mockVariables(VARIABLES);
-		when(actualisationServiceMock.createActualisation("2281", "FINANCIAL_ASSISTANCE", "errand-id", "party-id", YearMonth.of(2026, 11))).thenReturn(4711);
+		when(actualisationServiceMock.createActualisation("2281", "FINANCIAL_ASSISTANCE", "errand-id", "party-id", YearMonth.of(2026, 11)))
+			.thenReturn(new CreatedActualisation(4711, true, 7700, "annand01"));
 
-		assertThat(worker.executeBusinessLogic(externalTaskMock)).isEqualTo(Map.of("actualisationId", 4711));
+		assertThat(worker.executeBusinessLogic(externalTaskMock)).isEqualTo(Map.of(
+			"actualisationId", 4711,
+			"actualisationCreated", true,
+			"lifecareServiceId", 7700,
+			"caseworkerUserId", "annand01"));
 		verifyNoInteractions(failureHandlerMock);
 	}
 
-	/** Without the errand a retry cannot tell that an earlier attempt already created the actualisation. */
+	@Test
+	void handsBackAnActualisationAlreadyRecordedWithoutServiceOrCaseworker() {
+		mockVariables(VARIABLES);
+		when(actualisationServiceMock.createActualisation("2281", "FINANCIAL_ASSISTANCE", "errand-id", "party-id", YearMonth.of(2026, 11)))
+			.thenReturn(new CreatedActualisation(4711, false, null, null));
+
+		final var expected = new HashMap<String, Object>();
+		expected.put("actualisationId", 4711);
+		expected.put("actualisationCreated", false);
+		expected.put("lifecareServiceId", null);
+		expected.put("caseworkerUserId", null);
+		assertThat(worker.executeBusinessLogic(externalTaskMock)).isEqualTo(expected);
+	}
+
+	/** Without the errand a retry cannot tell that an earlier attempt already recorded the actualisation. */
 	@ParameterizedTest
 	@ValueSource(strings = {
 		PROCESS_VARIABLE_MUNICIPALITY_ID, PROCESS_VARIABLE_NAMESPACE, PROCESS_VARIABLE_ERRAND_ID, "applicant", "applicationMonth"

@@ -1,7 +1,10 @@
 package se.sundsvall.drakel.service;
 
 import generated.se.sundsvall.caremanagement.ErrandProcessReport;
+import generated.se.sundsvall.caremanagement.ProcessActivity;
 import generated.se.sundsvall.operaton.ProcessInstanceDto;
+import java.time.OffsetDateTime;
+import java.util.List;
 import java.util.Optional;
 import org.camunda.bpm.client.task.ExternalTask;
 import org.junit.jupiter.api.Test;
@@ -42,6 +45,7 @@ class ProcessReportServiceTest {
 	private static final String DEFINITION_ID = "rakel-ekonomiskt-bistand-nyansokan:1:3c3755ad";
 	private static final String EXTERNAL_TASK_ID = "task-id";
 	private static final ReportTarget TARGET = new ReportTarget(MUNICIPALITY_ID, NAMESPACE, ERRAND_ID, PROCESS_INSTANCE_ID, PROCESS_KEY, null);
+	private static final List<ProcessActivity> ACTIVITIES = List.of(new ProcessActivity("ARCHIVE", OffsetDateTime.parse("2026-11-10T10:00:00Z")).message("No application documents to archive."));
 
 	@Mock
 	private CareManagementIntegration careManagementIntegrationMock;
@@ -106,6 +110,7 @@ class ProcessReportServiceTest {
 		assertThat(report.getCurrentActivityName()).isEqualTo("Close errand");
 		assertThat(report.getExternalTaskId()).isEqualTo(EXTERNAL_TASK_ID);
 		assertThat(report.getError()).isNull();
+		assertThat(report.getActivities()).isEmpty();
 	}
 
 	@Test
@@ -139,12 +144,13 @@ class ProcessReportServiceTest {
 		mockExternalTask();
 		when(operatonIntegrationMock.findProcessInstance(PROCESS_INSTANCE_ID)).thenReturn(Optional.empty());
 
-		processReportService.reportStepCompleted(externalTaskMock);
+		processReportService.reportStepCompleted(externalTaskMock, ACTIVITIES);
 
 		final var report = captureReport();
 		assertThat(report.getProcessStatus()).isEqualTo(ErrandProcessReport.ProcessStatusEnum.COMPLETED);
 		assertThat(report.getCurrentActivityId()).isNull();
 		assertThat(report.getExternalTaskId()).isEqualTo(EXTERNAL_TASK_ID);
+		assertThat(report.getActivities()).isEqualTo(ACTIVITIES);
 	}
 
 	@Test
@@ -153,13 +159,14 @@ class ProcessReportServiceTest {
 		when(operatonIntegrationMock.findProcessInstance(PROCESS_INSTANCE_ID)).thenReturn(Optional.of(new ProcessInstanceDto().id(PROCESS_INSTANCE_ID)));
 		when(operatonIntegrationMock.findWaitState(PROCESS_INSTANCE_ID, DEFINITION_ID)).thenReturn(Optional.of(new WaitState("handlaggare_decision", "Caseworker decision")));
 
-		processReportService.reportStepCompleted(externalTaskMock);
+		processReportService.reportStepCompleted(externalTaskMock, ACTIVITIES);
 
 		final var report = captureReport();
 		assertThat(report.getProcessStatus()).isEqualTo(ErrandProcessReport.ProcessStatusEnum.WAITING);
 		assertThat(report.getCurrentActivityId()).isEqualTo("handlaggare_decision");
 		assertThat(report.getCurrentActivityName()).isEqualTo("Caseworker decision");
 		assertThat(report.getExternalTaskId()).isNull();
+		assertThat(report.getActivities()).isEqualTo(ACTIVITIES);
 	}
 
 	/** care-management holds the step as working until its task reports a second time. */
@@ -171,13 +178,14 @@ class ProcessReportServiceTest {
 		when(operatonIntegrationMock.findProcessInstance(PROCESS_INSTANCE_ID)).thenReturn(Optional.of(new ProcessInstanceDto().id(PROCESS_INSTANCE_ID)));
 		when(operatonIntegrationMock.findWaitState(PROCESS_INSTANCE_ID, DEFINITION_ID)).thenReturn(Optional.empty());
 
-		processReportService.reportStepCompleted(externalTaskMock);
+		processReportService.reportStepCompleted(externalTaskMock, ACTIVITIES);
 
 		final var report = captureReport();
 		assertThat(report.getProcessStatus()).isEqualTo(ErrandProcessReport.ProcessStatusEnum.RUNNING);
 		assertThat(report.getCurrentActivityId()).isEqualTo("check_payment");
 		assertThat(report.getCurrentActivityName()).isEqualTo("Kontrollera utbetalning");
 		assertThat(report.getExternalTaskId()).isEqualTo(EXTERNAL_TASK_ID);
+		assertThat(report.getActivities()).isEqualTo(ACTIVITIES);
 	}
 
 	@Test
@@ -185,7 +193,7 @@ class ProcessReportServiceTest {
 		mockExternalTask();
 		when(operatonIntegrationMock.findProcessInstance(PROCESS_INSTANCE_ID)).thenThrow(new ServerProblem(BAD_GATEWAY, "Operaton is down"));
 
-		assertThatNoException().isThrownBy(() -> processReportService.reportStepCompleted(externalTaskMock));
+		assertThatNoException().isThrownBy(() -> processReportService.reportStepCompleted(externalTaskMock, ACTIVITIES));
 
 		verifyNoInteractions(careManagementIntegrationMock);
 	}

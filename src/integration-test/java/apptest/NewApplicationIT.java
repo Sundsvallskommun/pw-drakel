@@ -31,7 +31,9 @@ class NewApplicationIT extends AbstractOperatonAppTest {
 			.containsExactlyInAnyOrder(
 				tuple("Application received", "start"),
 				tuple("Status: Under review", "set_status_under_beredning"),
-				tuple("Create actualisation and archive application", "create_actualisation"),
+				tuple("Create actualisation", "create_actualisation"),
+				tuple("Actualisation created?", "gateway_actualisation_created"),
+				tuple("Record actualisation and archive application", "record_actualisation"),
 				tuple("Status: Awaiting decision", "set_status_vantar_beslut"),
 				tuple("Caseworker decision", "handlaggare_decision"),
 				tuple("Decision?", "gateway_beslut"),

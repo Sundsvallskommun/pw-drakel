@@ -15,7 +15,6 @@ import se.sundsvall.drakel.service.model.ActualisationNames;
 import static org.assertj.core.api.Assertions.assertThat;
 import static se.sundsvall.drakel.service.mapper.ActualisationMapper.toCreateActualisationRequest;
 import static se.sundsvall.drakel.service.mapper.ActualisationMapper.toFinancialAssistanceServiceId;
-import static se.sundsvall.drakel.service.mapper.ActualisationMapper.toTypeName;
 
 class ActualisationMapperTest {
 
@@ -97,15 +96,6 @@ class ActualisationMapperTest {
 		assertThat(toCreateActualisationRequest("party-id", new ActualisationProposal(), LocalDate.of(2026, 11, 5), "4711", NAMES, true, misses))
 			.isEqualTo(new CreateActualisationRequest().partyId("party-id").date(LocalDate.of(2026, 11, 5)).caseworkerId("4711"));
 		assertThat(misses).isEmpty();
-	}
-
-	@Test
-	void toTypeNameIsTheNameOfTheTypeWithTheId() {
-		final var proposal = new ActualisationProposal().actualisationTypes(List.of(new ActualisationType().name("No id"), new ActualisationType().id(1).name(TYPE)));
-
-		assertThat(toTypeName(proposal, 1)).isEqualTo(TYPE);
-		assertThat(toTypeName(proposal, 2)).isNull();
-		assertThat(toTypeName(proposal, null)).isNull();
 	}
 
 	@Test

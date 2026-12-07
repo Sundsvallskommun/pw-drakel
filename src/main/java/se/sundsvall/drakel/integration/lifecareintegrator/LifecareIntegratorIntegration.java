@@ -1,12 +1,10 @@
 package se.sundsvall.drakel.integration.lifecareintegrator;
 
-import generated.se.sundsvall.lifecareintegrator.Actualisation;
 import generated.se.sundsvall.lifecareintegrator.ActualisationProposal;
 import generated.se.sundsvall.lifecareintegrator.CaseService;
 import generated.se.sundsvall.lifecareintegrator.Caseworker;
 import generated.se.sundsvall.lifecareintegrator.CreateActualisationRequest;
 import generated.se.sundsvall.lifecareintegrator.CreateResponse;
-import generated.se.sundsvall.lifecareintegrator.PagedActualisationResponse;
 import generated.se.sundsvall.lifecareintegrator.PagedPaymentResponse;
 import generated.se.sundsvall.lifecareintegrator.PagedServiceResponse;
 import generated.se.sundsvall.lifecareintegrator.Payment;
@@ -63,16 +61,6 @@ public class LifecareIntegratorIntegration {
 				.orElseThrow(() -> Problem.valueOf(BAD_GATEWAY, "Lifecare users for errand '%s' came back without content".formatted(errandId)));
 		} catch (final ClientProblem e) {
 			throw new NonRetryableException("Lifecare integrator refused the read of users for errand '%s': %s".formatted(errandId, toIncidentText(e)), e);
-		}
-	}
-
-	public List<Actualisation> getActualisations(final String municipalityId, final String errandId, final String partyId, final LocalDate from, final LocalDate to) {
-		try {
-			return Optional.ofNullable(lifecareIntegratorClient.getActualisations(errandId, municipalityId, partyId, from, to).getBody())
-				.map(PagedActualisationResponse::getActualisations)
-				.orElseThrow(() -> Problem.valueOf(BAD_GATEWAY, "Lifecare actualisations for errand '%s' came back without content".formatted(errandId)));
-		} catch (final ClientProblem e) {
-			throw new NonRetryableException("Lifecare integrator refused the read of actualisations for errand '%s': %s".formatted(errandId, toIncidentText(e)), e);
 		}
 	}
 

@@ -7,6 +7,7 @@ import generated.se.sundsvall.caremanagement.ErrandProcessReport;
 import generated.se.sundsvall.caremanagement.Notification;
 import generated.se.sundsvall.caremanagement.PatchErrand;
 import java.time.YearMonth;
+import java.util.ArrayList;
 import java.util.Map;
 import java.util.Optional;
 import org.camunda.bpm.client.task.ExternalTask;
@@ -106,7 +107,8 @@ public final class CareManagementMapper {
 			.currentActivityId(report.currentActivityId())
 			.currentActivityName(report.currentActivityName())
 			.externalTaskId(target.externalTaskId())
-			.error(report.error());
+			.error(report.error())
+			.activities(new ArrayList<>(report.activities()));
 	}
 
 	/** A subtype care-management does not know comes from the model, so no retry can fix it. */

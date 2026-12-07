@@ -1,7 +1,9 @@
 # 0009 Process steps call Lifecare themselves
 
 **Status:** accepted, 2026-12-02. The calls care-management has to add are refined in
-[0012](0012-write-order-in-the-lifecare-steps.md).
+[0012](0012-write-order-in-the-lifecare-steps.md), and for the actualisation in
+[0017](0017-actualisation-in-two-steps.md), which also lets its record step take Lifecare ids from variables the
+create step wrote.
 
 ## Context
 

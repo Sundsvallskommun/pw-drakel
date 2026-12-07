@@ -2,6 +2,7 @@ package se.sundsvall.drakel.businesslogic.worker;
 
 import java.time.YearMonth;
 import java.time.format.DateTimeParseException;
+import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 import org.camunda.bpm.client.exception.BadRequestException;
@@ -27,8 +28,8 @@ import static se.sundsvall.drakel.util.FailureDescription.toIncidentText;
 public abstract class AbstractTaskWorker implements ExternalTaskHandler {
 
 	// Long enough for every call and report in a run to time out, so the lock cannot expire mid-run and let another
-	// worker repeat the run. The worst case is the actualisation: seven Lifecare calls of up to 95 seconds each, about
-	// eleven minutes, then its care-management calls and the reports before and after the step.
+	// worker repeat the run. The worst case is the actualisation's create step: four Lifecare calls of up to 95 seconds
+	// each, about six minutes, then its care-management calls and the reports before and after the step.
 	protected static final long LOCK_DURATION_COVERING_TIMEOUTS_IN_MILLISECONDS = 20 * 60 * 1000L;
 
 	private final Logger logger;
@@ -45,12 +46,17 @@ public abstract class AbstractTaskWorker implements ExternalTaskHandler {
 	/** A step that failed says so by throwing: the returned variables always complete the task. */
 	protected abstract Map<String, Object> executeBusinessLogic(final ExternalTask externalTask);
 
+	/** A step that has activities to report overrides this instead of using {@link #executeBusinessLogic}. */
+	protected StepResult executeStep(final ExternalTask externalTask) {
+		return new StepResult(executeBusinessLogic(externalTask), List.of());
+	}
+
 	@Override
 	public void execute(final ExternalTask externalTask, final ExternalTaskService externalTaskService) {
 		RequestId.init(externalTask.getVariable(PROCESS_VARIABLE_REQUEST_ID));
 		try {
 			processReportService.reportRunning(externalTask);
-			completeTask(externalTask, externalTaskService, executeBusinessLogic(externalTask));
+			completeTask(externalTask, externalTaskService, executeStep(externalTask));
 		} catch (final NonRetryableException e) {
 			logException(externalTask, e);
 			failureHandler.raiseIncident(externalTaskService, externalTask, toIncidentText(e));
@@ -62,9 +68,9 @@ public abstract class AbstractTaskWorker implements ExternalTaskHandler {
 		}
 	}
 
-	private void completeTask(final ExternalTask externalTask, final ExternalTaskService externalTaskService, final Map<String, Object> variables) {
+	private void completeTask(final ExternalTask externalTask, final ExternalTaskService externalTaskService, final StepResult result) {
 		try {
-			externalTaskService.complete(externalTask, variables);
+			externalTaskService.complete(externalTask, result.variables());
 		} catch (final NotFoundException e) {
 			logInfo(LOG_TASK_GONE, sanitizeForLogging(externalTask.getId()), sanitizeForLogging(externalTask.getProcessInstanceId()));
 			processReportService.reportTaskGone(externalTask);
@@ -79,7 +85,7 @@ public abstract class AbstractTaskWorker implements ExternalTaskHandler {
 			logException(externalTask, e);
 			return;
 		}
-		processReportService.reportStepCompleted(externalTask);
+		processReportService.reportStepCompleted(externalTask, result.activities());
 	}
 
 	protected void logInfo(final String message, final Object... arguments) {
@@ -127,6 +133,21 @@ public abstract class AbstractTaskWorker implements ExternalTaskHandler {
 			throw new NonRetryableException("Process variable '%s' is not a string".formatted(name));
 		}
 		return (String) value;
+	}
+
+	/** A variable that is missing or not an integer is wrong on every retry. */
+	protected Integer getRequiredIntegerVariable(final ExternalTask externalTask, final String name) {
+		return Optional.ofNullable(getOptionalIntegerVariable(externalTask, name))
+			.orElseThrow(() -> new NonRetryableException("Process variable '%s' is missing".formatted(name)));
+	}
+
+	/** Null when the process has no such variable. A value of another type than an integer is wrong on every retry. */
+	protected Integer getOptionalIntegerVariable(final ExternalTask externalTask, final String name) {
+		final Object value = externalTask.getVariable(name);
+		if (value != null && !(value instanceof Integer)) {
+			throw new NonRetryableException("Process variable '%s' is not an integer".formatted(name));
+		}
+		return (Integer) value;
 	}
 
 	/** The errand of a step that maps no errandId, or a blank one, is the process's business key. */

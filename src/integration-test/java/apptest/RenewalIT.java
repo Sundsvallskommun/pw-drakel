@@ -31,7 +31,9 @@ class RenewalIT extends AbstractOperatonAppTest {
 			.containsExactlyInAnyOrder(
 				tuple("Application received", "start"),
 				tuple("Status: Under review", "set_status_under_beredning"),
-				tuple("Create actualisation and archive application", "create_actualisation"),
+				tuple("Create actualisation", "create_actualisation"),
+				tuple("Actualisation created?", "gateway_actualisation_created"),
+				tuple("Record actualisation and archive application", "record_actualisation"),
 				tuple("Prepare income basis (SSBTEK, rules, norm calculation)", "bered_inkomstunderlag"),
 				tuple("Wait for decision / next day", "wait_loop"),
 				tuple("Caseworker decision", "handlaggare_decision"),

@@ -2,6 +2,10 @@
 
 Every change to the service, newest date first. One short line per change.
 
+## 2026-12-07
+
+- Split the actualisation into a create step and a record step, and record it in api-service-caremanagement with one call.
+
 ## 2026-12-03
 
 - Send the errand id to api-service-lifecare-integrator in X-Reference instead of X-Errand-Id.

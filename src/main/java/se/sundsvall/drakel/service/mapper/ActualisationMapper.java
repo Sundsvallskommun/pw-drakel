@@ -67,16 +67,6 @@ public final class ActualisationMapper {
 		return request;
 	}
 
-	/** The name of the proposal's actualisation type with the given id, or null when it has none. */
-	public static String toTypeName(final ActualisationProposal proposal, final Integer typeId) {
-		return ofNullable(proposal.getActualisationTypes()).orElseGet(List::of).stream()
-			.filter(Objects::nonNull)
-			.filter(type -> type.getId() != null && type.getId().equals(typeId))
-			.findFirst()
-			.map(ActualisationType::getName)
-			.orElse(null);
-	}
-
 	/** The type with the configured name, or the first offered one, the miss noted. */
 	static Optional<ActualisationType> findActualisationType(final ActualisationProposal proposal, final String typeName, final List<String> misses) {
 		final var candidates = ofNullable(proposal.getActualisationTypes()).orElseGet(List::of).stream()

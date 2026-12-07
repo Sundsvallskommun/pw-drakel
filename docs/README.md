@@ -37,10 +37,11 @@ Getting started and configuration are in the [root README](../README.md). Change
 | [adr/0009-process-steps-call-lifecare.md](adr/0009-process-steps-call-lifecare.md)                                       | The process calls Lifecare through lifecare-integrator and reports back to care-management                    |
 | [adr/0010-ssbtek-with-the-process.md](adr/0010-ssbtek-with-the-process.md)                                               | The process reads SSBTEK itself; the income threshold comparison stays with care-management                   |
 | [adr/0011-payment-deadline-computed-here.md](adr/0011-payment-deadline-computed-here.md)                                 | The payment deadline is computed here, with a working-day calendar of this service's own                      |
-| [adr/0012-write-order-in-the-lifecare-steps.md](adr/0012-write-order-in-the-lifecare-steps.md)                           | Idempotent writes first and the decision last; ask care-management who holds before adopting or linking       |
+| [adr/0012-write-order-in-the-lifecare-steps.md](adr/0012-write-order-in-the-lifecare-steps.md)                           | Payments: ask care-management who holds them before linking; the actualisation part superseded by 0017        |
 | [adr/0013-report-a-step-that-runs-on-twice.md](adr/0013-report-a-step-that-runs-on-twice.md)                             | A completed step that runs on reports RUNNING again; a start reports only a wait                              |
 | [adr/0014-resolve-duplicate-starts-afterwards.md](adr/0014-resolve-duplicate-starts-afterwards.md)                       | Two racing starts are resolved afterwards by keeping the instance whose id sorts first as a string            |
 | [adr/0015-comparison-period-per-person-october-read-once.md](adr/0015-comparison-period-per-person-october-read-once.md) | The comparison period fills in per person; SSBTEK is read once in October, from June                          |
 | [adr/0016-start-again-retries-the-stuck-step.md](adr/0016-start-again-retries-the-stuck-step.md)                         | Starting an errand again (`UPDATE`, subtype `PROCESS`) gives the step on an incident a new attempt            |
+| [adr/0017-actualisation-in-two-steps.md](adr/0017-actualisation-in-two-steps.md)                                         | Create the actualisation in one step, record it in care-management in the next; a failed create is retried    |
 
 Ownership, environments and contacts: Confluence. TODO: link to the service page.

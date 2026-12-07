@@ -53,7 +53,7 @@ CheckPaymentStatusTask; paymentDecision kommer med PaymentDecisionReceived,
 paymentEffectuated/paymentStatusDetail/paymentOverdue från CheckPaymentStatusTask och paymentEscalated från
 notify_payment_overdue. coApplicant, fromDate och toDate används inte här (SSBTEK-fönstret hör till beredningen).
 
-Använder pw-drakels workers för UpdateErrandTask, CreateActualisationTask, CheckPaymentStatusTask och
+Använder pw-drakels workers för UpdateErrandTask, CreateActualisationTask, RecordActualisationTask, CheckPaymentStatusTask och
 CreateErrandNotificationTask - samma som nyansöknings- och återansökansprocesserna, så ingen ny worker behövs.
 
 Återtagen ansökan (v5, kvarlistan A2): händelseundersprocessen subprocess_aterkallad avslutar instansen när pw-drakel korrelerar
@@ -78,9 +78,9 @@ status WITHDRAWN själv före meddelandet; processen sätter ingen status och sk
       <bpmn:outgoing>f_t1_t2</bpmn:outgoing>
     </bpmn:serviceTask>
 
-    <bpmn:serviceTask id="create_actualisation" name="Create actualisation and archive application"
+    <bpmn:serviceTask id="create_actualisation" name="Create actualisation"
                       camunda:type="external" camunda:topic="CreateActualisationTask">
-      <bpmn:documentation>Skapar aktualisering/händelse i Lifecare och arkiverar ansökan (inkl. bilagor) via lifecare-integrator. Samma worker som nyansöknings- och återansökansprocesserna använder.</bpmn:documentation>
+      <bpmn:documentation>Skapar aktualiseringen i Lifecare via lifecare-integrator och lämnar actualisationId, actualisationCreated, lifecareServiceId och caseworkerUserId som processvariabler. Har ärendet redan ett ACTUALISATION-beslut skapas ingen, och actualisationCreated blir false. Ett misslyckat skapande räknas som ogjort och görs om. Samma worker som nyansöknings- och återansökansprocesserna använder.</bpmn:documentation>
       <bpmn:extensionElements>
         <camunda:inputOutput>
           <camunda:inputParameter name="municipalityId">${municipalityId}</camunda:inputParameter>
@@ -91,7 +91,27 @@ status WITHDRAWN själv före meddelandet; processen sätter ingen status och sk
         </camunda:inputOutput>
       </bpmn:extensionElements>
       <bpmn:incoming>f_t1_t2</bpmn:incoming>
-      <bpmn:outgoing>f_t2_vantar</bpmn:outgoing>
+      <bpmn:outgoing>f_t2_gateway_actualisation</bpmn:outgoing>
+    </bpmn:serviceTask>
+
+    <bpmn:exclusiveGateway id="gateway_actualisation_created" name="Actualisation created?" default="f_gateway_actualisation_vantar">
+      <bpmn:incoming>f_t2_gateway_actualisation</bpmn:incoming>
+      <bpmn:outgoing>f_gateway_actualisation_record</bpmn:outgoing>
+      <bpmn:outgoing>f_gateway_actualisation_vantar</bpmn:outgoing>
+    </bpmn:exclusiveGateway>
+
+    <bpmn:serviceTask id="record_actualisation" name="Record actualisation and archive application"
+                      camunda:type="external" camunda:topic="RecordActualisationTask">
+      <bpmn:documentation>Registrerar aktualiseringen med insats och handläggare på ärendet i careM i ett anrop, och arkiverar ansökan (inkl. bilagor) på den i Lifecare. Läser actualisationId, lifecareServiceId och caseworkerUserId från create_actualisation. Kan göras om: careM ändrar ingenting när samma aktualisering registreras igen. Arkiveringen fäller aldrig steget; utfallet syns som en processhändelse på ärendet.</bpmn:documentation>
+      <bpmn:extensionElements>
+        <camunda:inputOutput>
+          <camunda:inputParameter name="municipalityId">${municipalityId}</camunda:inputParameter>
+          <camunda:inputParameter name="namespace">${namespace}</camunda:inputParameter>
+          <camunda:inputParameter name="errandId">${execution.businessKey}</camunda:inputParameter>
+        </camunda:inputOutput>
+      </bpmn:extensionElements>
+      <bpmn:incoming>f_gateway_actualisation_record</bpmn:incoming>
+      <bpmn:outgoing>f_record_vantar</bpmn:outgoing>
     </bpmn:serviceTask>
 
     <bpmn:serviceTask id="set_status_vantar_beslut" name="Status: Awaiting decision"
@@ -107,7 +127,8 @@ Statusen sätts här, direkt före väntan, i stället för av en beredning som 
           <camunda:inputParameter name="status">AWAITING_DECISION</camunda:inputParameter>
         </camunda:inputOutput>
       </bpmn:extensionElements>
-      <bpmn:incoming>f_t2_vantar</bpmn:incoming>
+      <bpmn:incoming>f_gateway_actualisation_vantar</bpmn:incoming>
+      <bpmn:incoming>f_record_vantar</bpmn:incoming>
       <bpmn:outgoing>f_vantar_msg</bpmn:outgoing>
     </bpmn:serviceTask>
 
@@ -285,7 +306,12 @@ Ingenting skrivs till Lifecare på vägen ut: inget beslut, ingen utbetalning, i
 
     <bpmn:sequenceFlow id="f_start_t1" sourceRef="start" targetRef="set_status_under_beredning" />
     <bpmn:sequenceFlow id="f_t1_t2" sourceRef="set_status_under_beredning" targetRef="create_actualisation" />
-    <bpmn:sequenceFlow id="f_t2_vantar" sourceRef="create_actualisation" targetRef="set_status_vantar_beslut" />
+    <bpmn:sequenceFlow id="f_t2_gateway_actualisation" sourceRef="create_actualisation" targetRef="gateway_actualisation_created" />
+    <bpmn:sequenceFlow id="f_gateway_actualisation_record" name="Yes" sourceRef="gateway_actualisation_created" targetRef="record_actualisation">
+      <bpmn:conditionExpression xsi:type="bpmn:tFormalExpression">${actualisationCreated == true}</bpmn:conditionExpression>
+    </bpmn:sequenceFlow>
+    <bpmn:sequenceFlow id="f_gateway_actualisation_vantar" name="Already recorded" sourceRef="gateway_actualisation_created" targetRef="set_status_vantar_beslut" />
+    <bpmn:sequenceFlow id="f_record_vantar" sourceRef="record_actualisation" targetRef="set_status_vantar_beslut" />
     <bpmn:sequenceFlow id="f_vantar_msg" sourceRef="set_status_vantar_beslut" targetRef="handlaggare_decision" />
     <bpmn:sequenceFlow id="f_msg_g2" sourceRef="handlaggare_decision" targetRef="gateway_beslut" />
     <bpmn:sequenceFlow id="f_g2_t7" name="Approved" sourceRef="gateway_beslut" targetRef="set_status_beviljad">
@@ -320,6 +346,13 @@ Ingenting skrivs till Lifecare på vägen ut: inget beslut, ingen utbetalning, i
       </bpmndi:BPMNShape>
       <bpmndi:BPMNShape id="Shape_t2" bpmnElement="create_actualisation">
         <dc:Bounds x="416" y="160" width="120" height="80" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Shape_gateway_actualisation_created" bpmnElement="gateway_actualisation_created" isMarkerVisible="true">
+        <dc:Bounds x="451" y="270" width="50" height="50" />
+        <bpmndi:BPMNLabel><dc:Bounds x="376" y="288" width="70" height="27" /></bpmndi:BPMNLabel>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Shape_record_actualisation" bpmnElement="record_actualisation">
+        <dc:Bounds x="416" y="360" width="120" height="80" />
       </bpmndi:BPMNShape>
       <bpmndi:BPMNShape id="Shape_vantar" bpmnElement="set_status_vantar_beslut">
         <dc:Bounds x="586" y="160" width="120" height="80" />
@@ -385,8 +418,19 @@ Ingenting skrivs till Lifecare på vägen ut: inget beslut, ingen utbetalning, i
       <bpmndi:BPMNEdge id="Edge_f_t1_t2" bpmnElement="f_t1_t2">
         <di:waypoint x="366" y="200" /><di:waypoint x="416" y="200" />
       </bpmndi:BPMNEdge>
-      <bpmndi:BPMNEdge id="Edge_f_t2_vantar" bpmnElement="f_t2_vantar">
-        <di:waypoint x="536" y="200" /><di:waypoint x="586" y="200" />
+      <bpmndi:BPMNEdge id="Edge_f_t2_gateway_actualisation" bpmnElement="f_t2_gateway_actualisation">
+        <di:waypoint x="476" y="240" /><di:waypoint x="476" y="270" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Edge_f_gateway_actualisation_record" bpmnElement="f_gateway_actualisation_record">
+        <di:waypoint x="476" y="320" /><di:waypoint x="476" y="360" />
+        <bpmndi:BPMNLabel><dc:Bounds x="482" y="330" width="30" height="14" /></bpmndi:BPMNLabel>
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Edge_f_gateway_actualisation_vantar" bpmnElement="f_gateway_actualisation_vantar">
+        <di:waypoint x="501" y="295" /><di:waypoint x="636" y="295" /><di:waypoint x="636" y="240" />
+        <bpmndi:BPMNLabel><dc:Bounds x="510" y="276" width="100" height="14" /></bpmndi:BPMNLabel>
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Edge_f_record_vantar" bpmnElement="f_record_vantar">
+        <di:waypoint x="536" y="400" /><di:waypoint x="666" y="400" /><di:waypoint x="666" y="240" />
       </bpmndi:BPMNEdge>
       <bpmndi:BPMNEdge id="Edge_f_vantar_msg" bpmnElement="f_vantar_msg">
         <di:waypoint x="706" y="200" /><di:waypoint x="756" y="200" />

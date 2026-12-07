@@ -6,8 +6,10 @@ import generated.se.sundsvall.caremanagement.EconomicDecisionPeriod;
 import generated.se.sundsvall.caremanagement.ErrandProcessReport;
 import generated.se.sundsvall.caremanagement.Notification;
 import generated.se.sundsvall.caremanagement.PatchErrand;
+import generated.se.sundsvall.caremanagement.ProcessActivity;
 import generated.se.sundsvall.caremanagement.ProcessError;
 import java.time.LocalDate;
+import java.time.OffsetDateTime;
 import java.time.YearMonth;
 import java.util.List;
 import java.util.Map;
@@ -144,7 +146,7 @@ class CareManagementMapperTest {
 	@Test
 	void toErrandProcessReportCarriesTheStateWithoutActivities() {
 		final var target = new ReportTarget("2281", "FINANCIAL_ASSISTANCE", "errand-id", "instance-id", "rakel-ekonomiskt-bistand", "task-id");
-		final var report = new ProcessStateReport(FAILED, "close_errand", "Close errand", new ProcessError().code("INCIDENT").message("Timeout"));
+		final var report = new ProcessStateReport(FAILED, "close_errand", "Close errand", new ProcessError().code("INCIDENT").message("Timeout"), null);
 
 		final var result = CareManagementMapper.toErrandProcessReport(target, report);
 
@@ -159,6 +161,16 @@ class CareManagementMapperTest {
 		assertThat(result.getErrandVersion()).isNull();
 		assertThat(result.getStarted()).isNull();
 		assertThat(result.getActivities()).isEmpty();
+	}
+
+	@Test
+	void toErrandProcessReportCarriesTheActivitiesOfTheStep() {
+		final var target = new ReportTarget("2281", "FINANCIAL_ASSISTANCE", "errand-id", "instance-id", "rakel-ekonomiskt-bistand", "task-id");
+		final var activity = new ProcessActivity("ARCHIVE", OffsetDateTime.parse("2026-11-10T10:00:00Z")).message("No application documents to archive.");
+
+		final var result = CareManagementMapper.toErrandProcessReport(target, ProcessStateReport.completed().withActivities(List.of(activity)));
+
+		assertThat(result.getActivities()).containsExactly(activity);
 	}
 
 	@Test
