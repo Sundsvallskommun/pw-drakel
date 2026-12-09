@@ -13,7 +13,7 @@ key is the errand id. Whether care-management in Drakel sends these events yet i
 [architecture.md](../architecture.md).
 
 Start variables, all strings: `municipalityId`, `namespace`, `applicant` (party id), `coApplicant` (party id,
-optional), `applicationMonth` (`yyyy-MM`), `fromDate` and `toDate` (the SSBTEK window). care-management works the
+optional), `applicationMonth` (`yyyy-MM`), `fromDate` and `toDate` (`yyyy-MM-dd`, the SSBTEK window). care-management works the
 window out: from the first day of the month two months before the application month to the last day of the
 application month, such as `2026-10-01` to `2026-12-31` for `2026-12`. This service takes the dates as sent. No
 personal numbers are start variables.

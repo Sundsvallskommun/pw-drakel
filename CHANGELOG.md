@@ -2,6 +2,10 @@
 
 Every change to the service, newest date first. One short line per change.
 
+## 2026-12-09
+
+- Raise an incident at once when the income basis step gets a fromDate or toDate that is not a date.
+
 ## 2026-12-07
 
 - Split the actualisation into a create step and a record step, and record it in api-service-caremanagement with one call.

@@ -1,5 +1,6 @@
 package se.sundsvall.drakel.integration.financialaid;
 
+import java.time.LocalDate;
 import java.util.Map;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
@@ -33,17 +34,17 @@ class FinancialAidIntegrationTest {
 	@Test
 	void getFinancialAidBasisAnswersTheBasisOfThePerson() {
 		final Map<String, Map<String, Object>> basis = Map.of("fk", Map.of("svar", "ok"));
-		when(financialAidClientMock.getFinancialAidBasis(MUNICIPALITY_ID, "199001012385", "2026-09-01", "2026-11-30")).thenReturn(basis);
+		when(financialAidClientMock.getFinancialAidBasis(MUNICIPALITY_ID, "199001012385", LocalDate.of(2026, 9, 1), LocalDate.of(2026, 11, 30))).thenReturn(basis);
 
-		assertThat(financialAidIntegration.getFinancialAidBasis(MUNICIPALITY_ID, "199001012385", "2026-09-01", "2026-11-30")).isSameAs(basis);
+		assertThat(financialAidIntegration.getFinancialAidBasis(MUNICIPALITY_ID, "199001012385", LocalDate.of(2026, 9, 1), LocalDate.of(2026, 11, 30))).isSameAs(basis);
 	}
 
 	/** A broken answer must not read as a person without incomes. */
 	@Test
 	void getFinancialAidBasisWithoutContentIsAGatewayFaultToBeRetried() {
-		when(financialAidClientMock.getFinancialAidBasis(MUNICIPALITY_ID, "199001012385", "2026-09-01", "2026-11-30")).thenReturn(null);
+		when(financialAidClientMock.getFinancialAidBasis(MUNICIPALITY_ID, "199001012385", LocalDate.of(2026, 9, 1), LocalDate.of(2026, 11, 30))).thenReturn(null);
 
-		assertThatThrownBy(() -> financialAidIntegration.getFinancialAidBasis(MUNICIPALITY_ID, "199001012385", "2026-09-01", "2026-11-30"))
+		assertThatThrownBy(() -> financialAidIntegration.getFinancialAidBasis(MUNICIPALITY_ID, "199001012385", LocalDate.of(2026, 9, 1), LocalDate.of(2026, 11, 30)))
 			.isInstanceOfSatisfying(ThrowableProblem.class, problem -> assertThat(problem.getStatus()).isEqualTo(BAD_GATEWAY));
 	}
 
@@ -53,10 +54,10 @@ class FinancialAidIntegrationTest {
 		"UNAUTHORIZED", "FORBIDDEN"
 	})
 	void getFinancialAidBasisRaisesAnIncidentForARefusedAccess(final HttpStatus status) {
-		when(financialAidClientMock.getFinancialAidBasis(MUNICIPALITY_ID, "199001012385", "2026-09-01", "2026-11-30"))
+		when(financialAidClientMock.getFinancialAidBasis(MUNICIPALITY_ID, "199001012385", LocalDate.of(2026, 9, 1), LocalDate.of(2026, 11, 30)))
 			.thenThrow(new ClientProblem(status, "financial-aid error: {status=%s}".formatted(status)));
 
-		assertThatThrownBy(() -> financialAidIntegration.getFinancialAidBasis(MUNICIPALITY_ID, "199001012385", "2026-09-01", "2026-11-30"))
+		assertThatThrownBy(() -> financialAidIntegration.getFinancialAidBasis(MUNICIPALITY_ID, "199001012385", LocalDate.of(2026, 9, 1), LocalDate.of(2026, 11, 30)))
 			.isInstanceOf(NonRetryableException.class)
 			.hasMessageStartingWith("Financial aid refused this service access to SSBTEK: ClientProblem %s".formatted(status.value()))
 			.hasMessageNotContaining("199001012385");
@@ -65,8 +66,8 @@ class FinancialAidIntegrationTest {
 	@Test
 	void getFinancialAidBasisLetsAnyOtherClientErrorThrough() {
 		final var notFound = new ClientProblem(NOT_FOUND, "financial-aid error");
-		when(financialAidClientMock.getFinancialAidBasis(MUNICIPALITY_ID, "199001012385", "2026-09-01", "2026-11-30")).thenThrow(notFound);
+		when(financialAidClientMock.getFinancialAidBasis(MUNICIPALITY_ID, "199001012385", LocalDate.of(2026, 9, 1), LocalDate.of(2026, 11, 30))).thenThrow(notFound);
 
-		assertThatThrownBy(() -> financialAidIntegration.getFinancialAidBasis(MUNICIPALITY_ID, "199001012385", "2026-09-01", "2026-11-30")).isSameAs(notFound);
+		assertThatThrownBy(() -> financialAidIntegration.getFinancialAidBasis(MUNICIPALITY_ID, "199001012385", LocalDate.of(2026, 9, 1), LocalDate.of(2026, 11, 30))).isSameAs(notFound);
 	}
 }

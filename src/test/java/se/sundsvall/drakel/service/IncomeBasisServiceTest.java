@@ -76,15 +76,15 @@ class IncomeBasisServiceTest {
 	}
 
 	private boolean prepareJune(final boolean lastAttempt) {
-		return incomeBasisService.prepareIncomeBasis(MUNICIPALITY_ID, NAMESPACE, ERRAND_ID, APPLICANT_PARTY_ID, null, JUNE, "2026-04-01", "2026-06-30", lastAttempt);
+		return incomeBasisService.prepareIncomeBasis(MUNICIPALITY_ID, NAMESPACE, ERRAND_ID, APPLICANT_PARTY_ID, null, JUNE, LocalDate.of(2026, 4, 1), LocalDate.of(2026, 6, 30), lastAttempt);
 	}
 
 	private boolean prepareJuneWithCoApplicant() {
-		return incomeBasisService.prepareIncomeBasis(MUNICIPALITY_ID, NAMESPACE, ERRAND_ID, APPLICANT_PARTY_ID, "co-party-id", JUNE, "2026-04-01", "2026-06-30", false);
+		return incomeBasisService.prepareIncomeBasis(MUNICIPALITY_ID, NAMESPACE, ERRAND_ID, APPLICANT_PARTY_ID, "co-party-id", JUNE, LocalDate.of(2026, 4, 1), LocalDate.of(2026, 6, 30), false);
 	}
 
 	private boolean prepareOctober() {
-		return incomeBasisService.prepareIncomeBasis(MUNICIPALITY_ID, NAMESPACE, ERRAND_ID, APPLICANT_PARTY_ID, null, OCTOBER, "2026-08-01", "2026-10-31", false);
+		return incomeBasisService.prepareIncomeBasis(MUNICIPALITY_ID, NAMESPACE, ERRAND_ID, APPLICANT_PARTY_ID, null, OCTOBER, LocalDate.of(2026, 8, 1), LocalDate.of(2026, 10, 31), false);
 	}
 
 	private void mockHousehold(final String applicantPnr, final String coApplicantPnr, final HouseholdChild... children) {
@@ -93,7 +93,7 @@ class IncomeBasisServiceTest {
 	}
 
 	private void mockBasisInJune(final String personalNumber, final Map<String, Map<String, Object>> basis) {
-		when(financialAidIntegrationMock.getFinancialAidBasis(MUNICIPALITY_ID, personalNumber, "2026-04-01", "2026-06-30")).thenReturn(basis);
+		when(financialAidIntegrationMock.getFinancialAidBasis(MUNICIPALITY_ID, personalNumber, LocalDate.of(2026, 4, 1), LocalDate.of(2026, 6, 30))).thenReturn(basis);
 	}
 
 	private void mockNoRulesFiring() {
@@ -122,7 +122,7 @@ class IncomeBasisServiceTest {
 		when(incomeRulesEvaluatorMock.evaluate(any(), any(), any())).thenReturn(new IncomeRulesResult(
 			List.of(new ClassifiedIncome(new SsbtekIncome("Bostadsbidrag", null, null, BigDecimal.valueOf(4500), null, null, null, null, null), "TA_MED", "Bostadsbidrag", false, "Ta med"))));
 
-		assertThat(incomeBasisService.prepareIncomeBasis(MUNICIPALITY_ID, NAMESPACE, ERRAND_ID, APPLICANT_PARTY_ID, "co-party-id", JUNE, "2026-04-01", "2026-06-30", false))
+		assertThat(incomeBasisService.prepareIncomeBasis(MUNICIPALITY_ID, NAMESPACE, ERRAND_ID, APPLICANT_PARTY_ID, "co-party-id", JUNE, LocalDate.of(2026, 4, 1), LocalDate.of(2026, 6, 30), false))
 			.isFalse();
 
 		final var request = captureRequest();
@@ -168,7 +168,7 @@ class IncomeBasisServiceTest {
 
 		prepareJune(false);
 
-		verify(financialAidIntegrationMock).getFinancialAidBasis(MUNICIPALITY_ID, APPLICANT_PNR, "2026-04-01", "2026-06-30");
+		verify(financialAidIntegrationMock).getFinancialAidBasis(MUNICIPALITY_ID, APPLICANT_PNR, LocalDate.of(2026, 4, 1), LocalDate.of(2026, 6, 30));
 		verifyNoMoreInteractions(financialAidIntegrationMock);
 		assertThat(captureRequest().getUnhandledIncomes()).isEmpty();
 	}
@@ -185,7 +185,7 @@ class IncomeBasisServiceTest {
 
 		prepareJuneWithCoApplicant();
 
-		verify(financialAidIntegrationMock).getFinancialAidBasis(MUNICIPALITY_ID, APPLICANT_PNR, "2026-04-01", "2026-06-30");
+		verify(financialAidIntegrationMock).getFinancialAidBasis(MUNICIPALITY_ID, APPLICANT_PNR, LocalDate.of(2026, 4, 1), LocalDate.of(2026, 6, 30));
 		verifyNoMoreInteractions(financialAidIntegrationMock);
 		final var request = captureRequest();
 		assertThat(request.getUnhandledIncomes()).containsExactly("Medsökandens inkomster kunde inte läsas: personnummer saknas");
@@ -321,15 +321,15 @@ class IncomeBasisServiceTest {
 
 		prepareJune(false);
 
-		verify(financialAidIntegrationMock).getFinancialAidBasis(MUNICIPALITY_ID, APPLICANT_PNR, "2026-04-01", "2026-06-30");
-		verify(financialAidIntegrationMock, never()).getFinancialAidBasis(eq(MUNICIPALITY_ID), eq(APPLICANT_PNR), eq("2026-06-01"), any());
+		verify(financialAidIntegrationMock).getFinancialAidBasis(MUNICIPALITY_ID, APPLICANT_PNR, LocalDate.of(2026, 4, 1), LocalDate.of(2026, 6, 30));
+		verify(financialAidIntegrationMock, never()).getFinancialAidBasis(eq(MUNICIPALITY_ID), eq(APPLICANT_PNR), eq(LocalDate.of(2026, 6, 1)), any());
 	}
 
 	/** October's one read is the main read, so a failure rides the retries rather than dropping the warning. */
 	@Test
 	void rethrowsWhenTheOctoberReadFailsAndRetriesRemain() {
 		mockHousehold(APPLICANT_PNR, null);
-		when(financialAidIntegrationMock.getFinancialAidBasis(MUNICIPALITY_ID, APPLICANT_PNR, "2026-06-01", "2026-10-31")).thenThrow(new IllegalStateException("gateway down"));
+		when(financialAidIntegrationMock.getFinancialAidBasis(MUNICIPALITY_ID, APPLICANT_PNR, LocalDate.of(2026, 6, 1), LocalDate.of(2026, 10, 31))).thenThrow(new IllegalStateException("gateway down"));
 
 		assertThatThrownBy(this::prepareOctober).isInstanceOf(IllegalStateException.class);
 
@@ -371,8 +371,8 @@ class IncomeBasisServiceTest {
 	@Test
 	void addsTheStudiehjalpWarningToTheChangeWarningsOnce() {
 		mockHousehold(APPLICANT_PNR, null, new HouseholdChild().partyId("child-1").personId(CHILD_PNR));
-		when(financialAidIntegrationMock.getFinancialAidBasis(MUNICIPALITY_ID, APPLICANT_PNR, "2026-06-01", "2026-10-31")).thenReturn(createStudiehjalpPaidInJune());
-		when(financialAidIntegrationMock.getFinancialAidBasis(MUNICIPALITY_ID, CHILD_PNR, "2026-06-01", "2026-10-31")).thenReturn(createStudiehjalpPaidInJune());
+		when(financialAidIntegrationMock.getFinancialAidBasis(MUNICIPALITY_ID, APPLICANT_PNR, LocalDate.of(2026, 6, 1), LocalDate.of(2026, 10, 31))).thenReturn(createStudiehjalpPaidInJune());
+		when(financialAidIntegrationMock.getFinancialAidBasis(MUNICIPALITY_ID, CHILD_PNR, LocalDate.of(2026, 6, 1), LocalDate.of(2026, 10, 31))).thenReturn(createStudiehjalpPaidInJune());
 		when(incomeRulesEvaluatorMock.evaluate(any(), any(), any())).thenReturn(new IncomeRulesResult(List.of()));
 
 		prepareOctober();
@@ -385,7 +385,7 @@ class IncomeBasisServiceTest {
 	@Test
 	void runsTheRulesOverTheProcessWindowOnlyInOctober() {
 		mockHousehold(APPLICANT_PNR, null);
-		when(financialAidIntegrationMock.getFinancialAidBasis(MUNICIPALITY_ID, APPLICANT_PNR, "2026-06-01", "2026-10-31")).thenReturn(Map.of(
+		when(financialAidIntegrationMock.getFinancialAidBasis(MUNICIPALITY_ID, APPLICANT_PNR, LocalDate.of(2026, 6, 1), LocalDate.of(2026, 10, 31))).thenReturn(Map.of(
 			"csn", Map.of("Personer", Map.of("Person", Map.of("Studiehjalp", Map.of("Arenden", Map.of("Arende", Map.of(
 				"UtbetalningsPlan", Map.of("Utbetalning", List.of(
 					Map.of("utbetdatum", "20260625", "totbelopp", "1250"),
@@ -477,8 +477,8 @@ class IncomeBasisServiceTest {
 
 		prepareOctober();
 
-		verify(financialAidIntegrationMock).getFinancialAidBasis(MUNICIPALITY_ID, APPLICANT_PNR, "2026-06-01", "2026-10-31");
-		verify(financialAidIntegrationMock).getFinancialAidBasis(MUNICIPALITY_ID, CHILD_PNR, "2026-06-01", "2026-10-31");
+		verify(financialAidIntegrationMock).getFinancialAidBasis(MUNICIPALITY_ID, APPLICANT_PNR, LocalDate.of(2026, 6, 1), LocalDate.of(2026, 10, 31));
+		verify(financialAidIntegrationMock).getFinancialAidBasis(MUNICIPALITY_ID, CHILD_PNR, LocalDate.of(2026, 6, 1), LocalDate.of(2026, 10, 31));
 		verifyNoMoreInteractions(financialAidIntegrationMock);
 	}
 }

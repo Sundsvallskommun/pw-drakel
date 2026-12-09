@@ -74,7 +74,7 @@ public class IncomeBasisService {
 	 * @return true when prepared as a read failure
 	 */
 	public boolean prepareIncomeBasis(final String municipalityId, final String namespace, final String errandId, final String applicant, final String coApplicant,
-		final YearMonth applicationMonth, final String fromDate, final String toDate, final boolean lastAttempt) {
+		final YearMonth applicationMonth, final LocalDate fromDate, final LocalDate toDate, final boolean lastAttempt) {
 
 		final var household = getHouseholdWithApplicant(municipalityId, namespace, errandId);
 
@@ -120,7 +120,7 @@ public class IncomeBasisService {
 	 * the studiehjälp September rule.
 	 */
 	private HouseholdBasis readHouseholdBasis(final String municipalityId, final String errandId, final HouseholdIdentifiers household, final String coApplicant,
-		final YearMonth applicationMonth, final String fromDate, final String toDate) {
+		final YearMonth applicationMonth, final LocalDate fromDate, final LocalDate toDate) {
 		final var window = toApplicantAndChildrenWindow(applicationMonth, fromDate, toDate);
 		return new HouseholdBasis(
 			financialAidIntegration.getFinancialAidBasis(municipalityId, household.getApplicantPersonId(), window.fromDate(), window.toDate()),
@@ -128,13 +128,13 @@ public class IncomeBasisService {
 			readChildBases(municipalityId, household, window.fromDate(), window.toDate()));
 	}
 
-	private static ReadWindow toApplicantAndChildrenWindow(final YearMonth applicationMonth, final String fromDate, final String toDate) {
+	private static ReadWindow toApplicantAndChildrenWindow(final YearMonth applicationMonth, final LocalDate fromDate, final LocalDate toDate) {
 		if (!StudiehjalpSeptemberRule.appliesTo(applicationMonth)) {
 			return new ReadWindow(fromDate, toDate);
 		}
-		final var from = Stream.of(LocalDate.parse(fromDate), StudiehjalpSeptemberRule.toFirstMonthToRead(applicationMonth).atDay(1)).min(naturalOrder()).orElseThrow();
-		final var to = Stream.of(LocalDate.parse(toDate), applicationMonth.atEndOfMonth()).max(naturalOrder()).orElseThrow();
-		return new ReadWindow(from.toString(), to.toString());
+		final var from = Stream.of(fromDate, StudiehjalpSeptemberRule.toFirstMonthToRead(applicationMonth).atDay(1)).min(naturalOrder()).orElseThrow();
+		final var to = Stream.of(toDate, applicationMonth.atEndOfMonth()).max(naturalOrder()).orElseThrow();
+		return new ReadWindow(from, to);
 	}
 
 	/**
@@ -142,7 +142,7 @@ public class IncomeBasisService {
 	 * becomes an unhandled item. One the process does not name has no column in the calculation, so it is not read either.
 	 */
 	private Map<String, Map<String, Object>> readCoApplicantBasis(final String municipalityId, final String errandId, final HouseholdIdentifiers household,
-		final String coApplicant, final String fromDate, final String toDate) {
+		final String coApplicant, final LocalDate fromDate, final LocalDate toDate) {
 		if (!hasText(coApplicant)) {
 			if (hasText(household.getCoApplicantPersonId())) {
 				LOG.warn("care-management names a co-applicant on errand {} that the process does not - the co-applicant is not read", sanitizeForLogging(errandId));
@@ -162,7 +162,7 @@ public class IncomeBasisService {
 	/**
 	 * A child's incomes go through the same rules as the adults'. care-management transfers them on the applicant's column.
 	 */
-	private List<ChildBasis> readChildBases(final String municipalityId, final HouseholdIdentifiers household, final String fromDate, final String toDate) {
+	private List<ChildBasis> readChildBases(final String municipalityId, final HouseholdIdentifiers household, final LocalDate fromDate, final LocalDate toDate) {
 		return streamReadableChildren(household)
 			.map(child -> new ChildBasis(child.getPartyId(), financialAidIntegration.getFinancialAidBasis(municipalityId, child.getPersonId(), fromDate, toDate)))
 			.toList();
@@ -195,7 +195,7 @@ public class IncomeBasisService {
 	}
 
 	private void prepareCalculation(final String municipalityId, final String namespace, final String errandId, final String applicant, final String coApplicant,
-		final YearMonth applicationMonth, final String fromDate, final String toDate, final HouseholdIdentifiers household, final HouseholdBasis basis) {
+		final YearMonth applicationMonth, final LocalDate fromDate, final LocalDate toDate, final HouseholdIdentifiers household, final HouseholdBasis basis) {
 
 		final var incomes = selectRuleIncomes(collectIncomes(basis), applicationMonth, fromDate, toDate);
 		final var result = incomeRulesEvaluator.evaluate(incomes, collectAnswers(basis), applicationMonth);
@@ -223,14 +223,12 @@ public class IncomeBasisService {
 	}
 
 	/** The rules see the process's window only, also when October read further back. An income without a date is kept. */
-	private static List<SsbtekIncome> selectRuleIncomes(final List<SsbtekIncome> incomes, final YearMonth applicationMonth, final String fromDate, final String toDate) {
+	private static List<SsbtekIncome> selectRuleIncomes(final List<SsbtekIncome> incomes, final YearMonth applicationMonth, final LocalDate fromDate, final LocalDate toDate) {
 		if (!StudiehjalpSeptemberRule.appliesTo(applicationMonth)) {
 			return incomes;
 		}
-		final var from = LocalDate.parse(fromDate);
-		final var to = LocalDate.parse(toDate);
 		return incomes.stream()
-			.filter(income -> isWithin(income.getAttributionDate(), from, to))
+			.filter(income -> isWithin(income.getAttributionDate(), fromDate, toDate))
 			.toList();
 	}
 
@@ -310,7 +308,7 @@ public class IncomeBasisService {
 		return warnings;
 	}
 
-	private record ReadWindow(String fromDate, String toDate) {}
+	private record ReadWindow(LocalDate fromDate, LocalDate toDate) {}
 
 	private record ChildBasis(String partyId, Map<String, Map<String, Object>> basis) {}
 
