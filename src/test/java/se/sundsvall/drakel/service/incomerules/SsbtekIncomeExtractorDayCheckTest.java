@@ -1,5 +1,6 @@
 package se.sundsvall.drakel.service.incomerules;
 
+import generated.se.sundsvall.financialaid.FinancialAidResponse;
 import java.time.LocalDate;
 import java.time.Month;
 import java.util.HashMap;
@@ -16,8 +17,6 @@ import static org.assertj.core.api.Assertions.assertThat;
  */
 class SsbtekIncomeExtractorDayCheckTest {
 
-	private static final Map<String, Object> AGENCY_ERROR = Map.of("error", Map.of("kalla", "AF", "felkod", "1", "felmeddelande", "Tekniskt fel"));
-
 	private static Map<String, Object> createAfBasis(final Object decisions) {
 		return Map.of("Svar", Map.of("Schemaversion", "4.0", "BeslutInfo", Map.of("EkonomiskaBeslut", Map.of("Beslut", decisions))));
 	}
@@ -28,11 +27,11 @@ class SsbtekIncomeExtractorDayCheckTest {
 
 	@Test
 	void readsTheDecisionPeriodsAndTheConsumedDays() {
-		final var facts = SsbtekIncomeExtractor.extractDayCheckFacts(Map.of(
-			"af", createAfBasis(List.of(
+		final var facts = SsbtekIncomeExtractor.extractDayCheckFacts(new FinancialAidResponse()
+			.af(createAfBasis(List.of(
 				Map.of("ErsattningTyp", "AKT", "BeslutFrom", "2026-08-01+02:00", "BeslutTom", "2026-12-31+01:00"),
-				Map.of("ErsattningTyp", "AKT", "BeslutFrom", "2027-01-01"))),
-			"fk", createFkBasis(List.of(
+				Map.of("ErsattningTyp", "AKT", "BeslutFrom", "2027-01-01"))))
+			.fk(createFkBasis(List.of(
 				Map.of("antalForbrukade", 212, "harForbrukatMaxAntal", false),
 				Map.of("antalForbrukade", 300, "harForbrukatMaxAntal", false)))));
 
@@ -45,9 +44,9 @@ class SsbtekIncomeExtractorDayCheckTest {
 
 	@Test
 	void readsASingleDecisionAndAStringFlagLikeLists() {
-		final var facts = SsbtekIncomeExtractor.extractDayCheckFacts(Map.of(
-			"af", createAfBasis(Map.of("BeslutFrom", "2026-08-01", "BeslutTom", "2026-08-31")),
-			"fk", createFkBasis(Map.of("antalForbrukade", "450", "harForbrukatMaxAntal", "true"))));
+		final var facts = SsbtekIncomeExtractor.extractDayCheckFacts(new FinancialAidResponse()
+			.af(createAfBasis(Map.of("BeslutFrom", "2026-08-01", "BeslutTom", "2026-08-31")))
+			.fk(createFkBasis(Map.of("antalForbrukade", "450", "harForbrukatMaxAntal", "true"))));
 
 		assertThat(facts.economicDecisionPeriods()).containsExactly(
 			new DayCheckFacts.DecisionPeriod(LocalDate.of(2026, Month.AUGUST, 1), LocalDate.of(2026, Month.AUGUST, 31)));
@@ -57,26 +56,21 @@ class SsbtekIncomeExtractorDayCheckTest {
 
 	@Test
 	void treatsAnAnswerWithoutDecisionsOrProgramDaysAsAnsweredNotUnread() {
-		final var facts = SsbtekIncomeExtractor.extractDayCheckFacts(Map.of(
-			"af", Map.of("Svar", Map.of("Schemaversion", "4.0", "Akassetillhorighet", "Test ak")),
-			"fk", Map.of("formansinformation", Map.of("utbetalningsuppgift", List.of()))));
+		final var facts = SsbtekIncomeExtractor.extractDayCheckFacts(new FinancialAidResponse()
+			.af(Map.of("Svar", Map.of("Schemaversion", "4.0", "Akassetillhorighet", "Test ak")))
+			.fk(Map.of("formansinformation", Map.of("utbetalningsuppgift", List.of()))));
 
 		assertThat(facts.economicDecisionPeriods()).isEmpty();
 		assertThat(facts.consumedDays()).isNull();
 		assertThat(facts.allDaysConsumed()).isFalse();
 	}
 
+	/** financial-aid answers an agency that gave no data, an error among them, with an empty object. */
 	@Test
-	void treatsAnAgencyErrorAsUnread() {
-		final var facts = SsbtekIncomeExtractor.extractDayCheckFacts(Map.of("af", AGENCY_ERROR, "fk", AGENCY_ERROR));
-
-		assertThat(facts).isEqualTo(new DayCheckFacts(null, null, null));
-	}
-
-	@Test
-	void treatsAnAbsentAgencyOrAnAfBlockWithoutSvarAsUnread() {
-		assertThat(SsbtekIncomeExtractor.extractDayCheckFacts(Map.of())).isEqualTo(new DayCheckFacts(null, null, null));
-		assertThat(SsbtekIncomeExtractor.extractDayCheckFacts(Map.of("af", Map.of("Other", "x"))).economicDecisionPeriods()).isNull();
+	void treatsAnEmptyOrAbsentAgencyOrAnAfBlockWithoutSvarAsUnread() {
+		assertThat(SsbtekIncomeExtractor.extractDayCheckFacts(new FinancialAidResponse().af(Map.of()).fk(Map.of()))).isEqualTo(new DayCheckFacts(null, null, null));
+		assertThat(SsbtekIncomeExtractor.extractDayCheckFacts(new FinancialAidResponse())).isEqualTo(new DayCheckFacts(null, null, null));
+		assertThat(SsbtekIncomeExtractor.extractDayCheckFacts(new FinancialAidResponse().af(Map.of("Other", "x"))).economicDecisionPeriods()).isNull();
 		assertThat(SsbtekIncomeExtractor.extractDayCheckFacts(null)).isEqualTo(new DayCheckFacts(null, null, null));
 	}
 
@@ -86,9 +80,9 @@ class SsbtekIncomeExtractorDayCheckTest {
 		decisionWithNullDates.put("BeslutFrom", null);
 		decisionWithNullDates.put("BeslutTom", null);
 
-		final var facts = SsbtekIncomeExtractor.extractDayCheckFacts(Map.of(
-			"af", createAfBasis(List.of(decisionWithNullDates)),
-			"fk", createFkBasis(List.of(Map.of("antalForbrukade", "okänt")))));
+		final var facts = SsbtekIncomeExtractor.extractDayCheckFacts(new FinancialAidResponse()
+			.af(createAfBasis(List.of(decisionWithNullDates)))
+			.fk(createFkBasis(List.of(Map.of("antalForbrukade", "okänt")))));
 
 		assertThat(facts.economicDecisionPeriods()).isEmpty();
 		assertThat(facts.consumedDays()).isNull();

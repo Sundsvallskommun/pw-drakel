@@ -1,5 +1,6 @@
 package se.sundsvall.drakel.service.incomerules;
 
+import generated.se.sundsvall.financialaid.FinancialAidResponse;
 import java.time.LocalDate;
 import java.time.Month;
 import java.util.List;
@@ -35,7 +36,7 @@ class SsbtekFkDayCountAssumptionTest {
 	@SafeVarargs
 	private static List<SsbtekIncome> extract(final Map<String, Object>... payments) {
 		return SsbtekIncomeExtractor.extractIncomes(
-			Map.of("fk", Map.of("formansinformation", Map.of("utbetalningsuppgift", List.of((Object[]) payments)))), APPLICANT);
+			new FinancialAidResponse().fk(Map.of("formansinformation", Map.of("utbetalningsuppgift", List.of((Object[]) payments)))), APPLICANT);
 	}
 
 	@Test

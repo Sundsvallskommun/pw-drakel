@@ -1,5 +1,6 @@
 package se.sundsvall.drakel.service.incomerules;
 
+import generated.se.sundsvall.financialaid.FinancialAidResponse;
 import java.time.LocalDate;
 import java.time.Month;
 import java.util.List;
@@ -14,13 +15,13 @@ class SsbtekIncomeExtractorTest {
 
 	@Test
 	void extractsSocialInsuranceAndUnemploymentBenefitPayments() {
-		final Map<String, Object> basis = Map.of(
-			"fk", Map.of("formansinformation", Map.of("utbetalningsuppgift", List.of(Map.of(
+		final var basis = new FinancialAidResponse()
+			.fk(Map.of("formansinformation", Map.of("utbetalningsuppgift", List.of(Map.of(
 				"nettobelopp", Map.of("summa", "1850"),
 				"datum", "2026-05-15",
 				"formansfamilj", Map.of("beskrivning", "Bostadsbidrag"),
-				"typ", Map.of("beskrivning", "Månad"))))),
-			"so", Map.of("ArbetsloshetsersattningLista", Map.of("Arbetsloshetsersattning", List.of(
+				"typ", Map.of("beskrivning", "Månad"))))))
+			.so(Map.of("ArbetsloshetsersattningLista", Map.of("Arbetsloshetsersattning", List.of(
 				Map.of("Utbetalningar", List.of(Map.of("NettoEfterSkatt", "3200", "Utbetalningsdatum", "2026-05-20")))))));
 
 		final var incomes = SsbtekIncomeExtractor.extractIncomes(basis, APPLICANT);
@@ -40,7 +41,7 @@ class SsbtekIncomeExtractorTest {
 
 	@Test
 	void liftsSubBenefitAmountTypeAndDaysFromTheSingleDetailRow() {
-		final Map<String, Object> basis = Map.of("fk", Map.of("formansinformation", Map.of("utbetalningsuppgift", List.of(Map.of(
+		final var basis = new FinancialAidResponse().fk(Map.of("formansinformation", Map.of("utbetalningsuppgift", List.of(Map.of(
 			"nettobelopp", Map.of("summa", "4500"),
 			"datum", "2026-05-25",
 			"period", Map.of("fran", "2026-04-01", "till", "2026-04-30"),
@@ -65,7 +66,7 @@ class SsbtekIncomeExtractorTest {
 
 	@Test
 	void leavesDetailFieldsUnsetWhenThePaymentIsSplitOverSeveralRows() {
-		final Map<String, Object> basis = Map.of("fk", Map.of("formansinformation", Map.of("utbetalningsuppgift", List.of(Map.of(
+		final var basis = new FinancialAidResponse().fk(Map.of("formansinformation", Map.of("utbetalningsuppgift", List.of(Map.of(
 			"nettobelopp", Map.of("summa", "4500"),
 			"datum", "2026-05-25",
 			"period", Map.of("fran", "2026-04-01", "till", "2026-04-30"),
@@ -87,7 +88,7 @@ class SsbtekIncomeExtractorTest {
 
 	@Test
 	void fallsBackToTheLetterCodeAndToleratesAnUnreadableDayCount() {
-		final Map<String, Object> basis = Map.of("fk", Map.of("formansinformation", Map.of("utbetalningsuppgift", List.of(Map.of(
+		final var basis = new FinancialAidResponse().fk(Map.of("formansinformation", Map.of("utbetalningsuppgift", List.of(Map.of(
 			"nettobelopp", Map.of("summa", "1000"),
 			"datum", "2026-05-25",
 			"formansfamilj", Map.of("beskrivning", "Dagersättning"),
@@ -106,7 +107,7 @@ class SsbtekIncomeExtractorTest {
 
 	@Test
 	void findsBothEffectuatedAndPreliminaryFkPaymentsUnderFormansinformation() {
-		final Map<String, Object> basis = Map.of("fk", Map.of("formansinformation", Map.of(
+		final var basis = new FinancialAidResponse().fk(Map.of("formansinformation", Map.of(
 			"utbetalningsuppgift", List.of(Map.of(
 				"nettobelopp", Map.of("summa", "1850"),
 				"datum", "2026-05-15",
@@ -126,7 +127,7 @@ class SsbtekIncomeExtractorTest {
 
 	@Test
 	void fallsBackOnTheIdWhenTheBenefitHasNoDescription() {
-		final Map<String, Object> basis = Map.of("fk", Map.of("formansinformation", Map.of("utbetalningsuppgift", Map.of(
+		final var basis = new FinancialAidResponse().fk(Map.of("formansinformation", Map.of("utbetalningsuppgift", Map.of(
 			"nettobelopp", Map.of("summa", "500"),
 			"datum", "2026-05-01",
 			"formansfamilj", Map.of("id", "TFP")))));
@@ -142,7 +143,7 @@ class SsbtekIncomeExtractorTest {
 
 	@Test
 	void skipsAPaymentWithoutAnAmount() {
-		final Map<String, Object> basis = Map.of("fk", Map.of("formansinformation", Map.of("utbetalningsuppgift", List.of(
+		final var basis = new FinancialAidResponse().fk(Map.of("formansinformation", Map.of("utbetalningsuppgift", List.of(
 			Map.of("formansfamilj", Map.of("beskrivning", "Skip"))))));
 
 		assertThat(SsbtekIncomeExtractor.extractIncomes(basis, APPLICANT)).isEmpty();
@@ -150,7 +151,7 @@ class SsbtekIncomeExtractorTest {
 
 	@Test
 	void toleratesBadAmountAndUnparsableDates() {
-		final Map<String, Object> basis = Map.of("fk", Map.of("formansinformation", Map.of("utbetalningsuppgift", List.of(
+		final var basis = new FinancialAidResponse().fk(Map.of("formansinformation", Map.of("utbetalningsuppgift", List.of(
 			Map.of("nettobelopp", Map.of("summa", "abc"), "datum", "2026-05-01", "formansfamilj", Map.of("beskrivning", "X")), // bad amount → skipped
 			Map.of("nettobelopp", Map.of("summa", "2000"), "datum", "2026", "formansfamilj", Map.of("beskrivning", "Dagersättning")),       // short date → null period
 			Map.of("nettobelopp", Map.of("summa", "1000"), "datum", "2026-13-45", "formansfamilj", Map.of("beskrivning", "Barnbidrag")))))); // invalid date → null period
@@ -165,7 +166,7 @@ class SsbtekIncomeExtractorTest {
 
 	@Test
 	void carriesThePeriodAndCompensationDaysFromTheUnemploymentFund() {
-		final Map<String, Object> basis = Map.of("so", Map.of("ArbetsloshetsersattningLista", Map.of("Arbetsloshetsersattning", List.of(
+		final var basis = new FinancialAidResponse().so(Map.of("ArbetsloshetsersattningLista", Map.of("Arbetsloshetsersattning", List.of(
 			Map.of("Utbetalningar", List.of(Map.of(
 				"NettoEfterSkatt", "3200",
 				"Utbetalningsdatum", "2026-05-20",
@@ -183,7 +184,7 @@ class SsbtekIncomeExtractorTest {
 
 	@Test
 	void parsesThePensionAuthorityAmountAndPeriodFromTheIntegerAndFromTomShape() {
-		final Map<String, Object> basis = Map.of("fk", Map.of(
+		final var basis = new FinancialAidResponse().fk(Map.of(
 			"utbetalningar", List.of(Map.of(
 				"utbetalningsdatum", "2026-05-15",
 				"utbetalningsperiod", Map.of("from", "2026-05-01", "tom", "2026-05-31"),
@@ -208,7 +209,7 @@ class SsbtekIncomeExtractorTest {
 
 	@Test
 	void leavesSubBenefitAndAmountTypeNullForAMultiRowPensionAuthorityPayment() {
-		final Map<String, Object> basis = Map.of("fk", Map.of(
+		final var basis = new FinancialAidResponse().fk(Map.of(
 			"utbetalningar", List.of(Map.of(
 				"utbetalningsdatum", "2026-05-15",
 				"nettobelopp", 8000,
@@ -227,7 +228,7 @@ class SsbtekIncomeExtractorTest {
 
 	@Test
 	void namesThePensionAuthorityBenefitPmForEffectuatedAndPmPrelForPreliminary() {
-		final Map<String, Object> basis = Map.of("fk", Map.of(
+		final var basis = new FinancialAidResponse().fk(Map.of(
 			"utbetalningar", List.of(Map.of("utbetalningsdatum", "2026-05-15", "nettobelopp", 1000)),
 			"preliminaraUtbetalningar", List.of(Map.of("utbetalningsdatum", "2026-06-15", "nettobelopp", 1100))));
 

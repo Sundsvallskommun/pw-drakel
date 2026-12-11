@@ -1,5 +1,6 @@
 package se.sundsvall.drakel.service.incomerules;
 
+import generated.se.sundsvall.financialaid.FinancialAidResponse;
 import java.util.List;
 import java.util.Map;
 import org.junit.jupiter.api.Test;
@@ -14,8 +15,8 @@ import static se.sundsvall.drakel.service.incomerules.ApplicantRole.APPLICANT;
  */
 class SsbtekIncomeExtractorAnswerTest {
 
-	private static Map<String, Object> createSoBasis(final Object... organisations) {
-		return Map.of("so", Map.of("ArbetsloshetsersattningLista",
+	private static FinancialAidResponse createSoBasis(final Object... organisations) {
+		return new FinancialAidResponse().so(Map.of("ArbetsloshetsersattningLista",
 			Map.of("Arbetsloshetsersattning", List.of(organisations))));
 	}
 
@@ -79,7 +80,7 @@ class SsbtekIncomeExtractorAnswerTest {
 	@Test
 	void returnsNoAnswersForANullOrEmptyBasis() {
 		assertThat(SsbtekIncomeExtractor.extractAnswers(null)).isEmpty();
-		assertThat(SsbtekIncomeExtractor.extractAnswers(Map.of())).isEmpty();
-		assertThat(SsbtekIncomeExtractor.extractAnswers(Map.of("so", Map.of()))).isEmpty();
+		assertThat(SsbtekIncomeExtractor.extractAnswers(new FinancialAidResponse())).isEmpty();
+		assertThat(SsbtekIncomeExtractor.extractAnswers(new FinancialAidResponse().so(Map.of()))).isEmpty();
 	}
 }

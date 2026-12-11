@@ -43,8 +43,9 @@ OAuth2 client credentials, registration `financial-aid`.
 ## Code and configuration
 
 - Client: `src/main/java/se/sundsvall/drakel/integration/financialaid/FinancialAidClient.java`, written by hand against
-  financial-aid's contract in `src/main/resources/integrations/financial-aid.yaml`. The contract has no schemas to
-  generate: the answer is an untyped map, one entry per agency in the agency's own shape, read by
+  financial-aid's contract in `src/main/resources/integrations/financial-aid.yaml`. The answer, `FinancialAidResponse`,
+  is generated from the contract into `generated.se.sundsvall.financialaid`. Each agency's entry in it is an untyped
+  map in the agency's own shape, read by
   `src/main/java/se/sundsvall/drakel/service/incomerules/SsbtekIncomeExtractor.java`. `fromDate` and `toDate` go as
   dates (`yyyy-MM-dd`), as the contract requires.
 - Configuration: `integration.financial-aid`, the `financial-aid` OAuth2 registration and circuit breaker in

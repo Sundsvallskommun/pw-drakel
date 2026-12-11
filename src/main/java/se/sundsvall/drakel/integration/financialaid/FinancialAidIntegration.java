@@ -1,7 +1,7 @@
 package se.sundsvall.drakel.integration.financialaid;
 
+import generated.se.sundsvall.financialaid.FinancialAidResponse;
 import java.time.LocalDate;
-import java.util.Map;
 import java.util.Optional;
 import org.springframework.stereotype.Component;
 import se.sundsvall.dept44.exception.ClientProblem;
@@ -24,7 +24,7 @@ public class FinancialAidIntegration {
 	 * The person's SSBTEK basis over the period. An answer without content is a fault to retry, not a person without
 	 * incomes. A client error refuses this service's request, which a retry would only send again.
 	 */
-	public Map<String, Map<String, Object>> getFinancialAidBasis(final String municipalityId, final String personalNumber, final LocalDate fromDate, final LocalDate toDate) {
+	public FinancialAidResponse getFinancialAidBasis(final String municipalityId, final String personalNumber, final LocalDate fromDate, final LocalDate toDate) {
 		try {
 			return Optional.ofNullable(financialAidClient.getFinancialAidBasis(municipalityId, personalNumber, fromDate, toDate))
 				.orElseThrow(() -> Problem.valueOf(BAD_GATEWAY, "The SSBTEK basis came back without content"));

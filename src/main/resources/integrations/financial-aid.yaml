@@ -1,57 +1,85 @@
 openapi: 3.1.0
 info:
   title: api-service-financial-aid
-  contact: { }
+  contact: {}
   license:
     name: MIT License
     url: https://opensource.org/licenses/MIT
   version: "1.0"
 servers:
-  - url: http://localhost:59933
-    description: Generated server url
+- url: http://localhost:64154
+  description: Generated server url
 paths:
   /{municipalityId}/financial-aid:
     get:
       tags:
-        - financial-aid-resource
+      - financial-aid-resource
+      summary: Fetch what the agencies know about a person for a period
       operationId: getFinancialAidBasis
       parameters:
-        - name: municipalityId
-          in: path
-          required: true
-          schema:
-            type: string
-        - name: personalNumber
-          in: query
-          required: true
-          schema:
-            type: string
-        - name: fromDate
-          in: query
-          required: true
-          schema:
-            type: string
-            format: date
-        - name: toDate
-          in: query
-          required: true
-          schema:
-            type: string
-            format: date
+      - name: municipalityId
+        in: path
+        required: true
+        schema:
+          type: string
+      - name: personalNumber
+        in: query
+        required: true
+        schema:
+          type: string
+      - name: fromDate
+        in: query
+        required: true
+        schema:
+          type: string
+          format: date
+      - name: toDate
+        in: query
+        required: true
+        schema:
+          type: string
+          format: date
       responses:
         "200":
-          description: OK
+          description: "Anything that depends on the person, such as an agency not\
+            \ knowing them, is reported in status and never as 4xx"
           content:
             application/json:
               schema:
-                type: object
-                additionalProperties:
-                  type: object
-                  additionalProperties: { }
+                $ref: "#/components/schemas/FinancialAidResponse"
+        "400":
+          description: "The request is invalid: a parameter is missing or malformed,\
+            \ fromDate is after toDate, toDate is in the future, or fromDate is more\
+            \ than 24 months back"
+          content:
+            application/problem+json:
+              schema:
+                oneOf:
+                - $ref: "#/components/schemas/Problem"
+                - $ref: "#/components/schemas/ConstraintViolationProblem"
+        "500":
+          description: An agency's answer could not be parsed
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/Problem"
+        "502":
+          description: SSBTEK answered with a fault or could not be reached
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/Problem"
+        "503":
+          description: Calls to SSBTEK are paused after repeated failures. Never caused
+            by the person asked about
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/Problem"
   /api-docs:
     get:
       tags:
-        - API
+      - API
       summary: OpenAPI
       operationId: getApiDocs
       responses:
@@ -65,4 +93,148 @@ paths:
       x-throttling-tier: Unlimited
       x-wso2-mutual-ssl: Optional
 components:
-  securitySchemes: { }
+  schemas:
+    Problem:
+      type: object
+      properties:
+        instance:
+          type: string
+          format: uri
+        type:
+          type: string
+          format: uri
+        detail:
+          type: string
+        title:
+          type: string
+        status:
+          type: integer
+          format: int32
+    ConstraintViolationProblem:
+      type: object
+      properties:
+        type:
+          type: string
+          format: uri
+        status:
+          type: integer
+          format: int32
+        violations:
+          type: array
+          items:
+            $ref: "#/components/schemas/Violation"
+        title:
+          type: string
+        instance:
+          type: string
+          format: uri
+        detail:
+          type: string
+    Violation:
+      type: object
+      properties:
+        field:
+          type: string
+        message:
+          type: string
+    AgencyStatus:
+      type: object
+      description: "Whether an agency answered, and for which period"
+      properties:
+        result:
+          type: string
+          description: "DATA: answered with data. NO_DATA: answered with neither data\
+            \ nor an error. ERROR: answered with an error, or SSBTEK left the agency\
+            \ out of its answer. NOT_ASKED: the agency was not asked"
+          enum:
+          - DATA
+          - NO_DATA
+          - ERROR
+          - NOT_ASKED
+          examples:
+          - DATA
+        fromDate:
+          type: string
+          format: date
+          description: "First day of the period the agency was asked about, which\
+            \ for af and csn can be shorter than the one asked for. Absent when NOT_ASKED"
+          examples:
+          - 2025-01-01
+        toDate:
+          type: string
+          format: date
+          description: Last day of the period the agency was asked about. Absent when
+            NOT_ASKED
+          examples:
+          - 2025-06-30
+        errorSource:
+          type: string
+          description: "Where the error comes from: SSBT for SSBTEK itself, BT for\
+            \ the agency. Absent unless the agency answered with an error"
+          enum:
+          - SSBT
+          - BT
+          examples:
+          - BT
+        errorCode:
+          type: string
+          description: "The error code. Absent unless the agency answered with an\
+            \ error. The error message is never passed on, as it may hold personal\
+            \ data"
+          examples:
+          - "303"
+    AgencyStatuses:
+      type: object
+      description: One status per agency
+      properties:
+        af:
+          $ref: "#/components/schemas/AgencyStatus"
+        csn:
+          $ref: "#/components/schemas/AgencyStatus"
+        fk:
+          $ref: "#/components/schemas/AgencyStatus"
+        skv:
+          $ref: "#/components/schemas/AgencyStatus"
+        so:
+          $ref: "#/components/schemas/AgencyStatus"
+        tns:
+          $ref: "#/components/schemas/AgencyStatus"
+        miv:
+          $ref: "#/components/schemas/AgencyStatus"
+    FinancialAidResponse:
+      type: object
+      description: What the agencies know about the person for the period. An agency's
+        object is empty when it gave no data; status says why
+      properties:
+        af:
+          type: object
+          additionalProperties: {}
+          description: Arbetsförmedlingen's answer
+        csn:
+          type: object
+          additionalProperties: {}
+          description: Centrala studiestödsnämnden's answer
+        fk:
+          type: object
+          additionalProperties: {}
+          description: "Försäkringskassan's answer, from LEFI"
+        skv:
+          type: object
+          additionalProperties: {}
+          description: Skatteverket's answer
+        so:
+          type: object
+          additionalProperties: {}
+          description: Arbetslöshetskassornas samorganisation's answer
+        tns:
+          type: object
+          additionalProperties: {}
+          description: Transportstyrelsen's answer
+        miv:
+          type: object
+          additionalProperties: {}
+          description: Migrationsverket's answer
+        status:
+          $ref: "#/components/schemas/AgencyStatuses"
+          description: Each agency's status
+  securitySchemes: {}

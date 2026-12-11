@@ -6,6 +6,7 @@ import ch.qos.logback.core.read.ListAppender;
 import generated.se.sundsvall.caremanagement.CalculationRequest;
 import generated.se.sundsvall.caremanagement.HouseholdChild;
 import generated.se.sundsvall.caremanagement.HouseholdIdentifiers;
+import generated.se.sundsvall.financialaid.FinancialAidResponse;
 import java.math.BigDecimal;
 import java.time.Clock;
 import java.time.LocalDate;
@@ -99,7 +100,7 @@ class IncomeBasisServiceTest {
 			.thenReturn(new HouseholdIdentifiers().errandNumber("EB-26060001").applicantPersonId(applicantPnr).coApplicantPersonId(coApplicantPnr).children(List.of(children)));
 	}
 
-	private void mockBasisInJune(final String personalNumber, final Map<String, Map<String, Object>> basis) {
+	private void mockBasisInJune(final String personalNumber, final FinancialAidResponse basis) {
 		when(financialAidIntegrationMock.getFinancialAidBasis(MUNICIPALITY_ID, personalNumber, LocalDate.of(2026, 4, 1), LocalDate.of(2026, 6, 30))).thenReturn(basis);
 	}
 
@@ -107,12 +108,12 @@ class IncomeBasisServiceTest {
 		when(incomeRulesEvaluatorMock.evaluate(any(), any(), any())).thenReturn(new IncomeRulesResult(List.of(), List.of()));
 	}
 
-	private static Map<String, Map<String, Object>> createEmptyFkBasis() {
-		return Map.of("fk", Map.of("utlamnare", List.of()));
+	private static FinancialAidResponse createEmptyFkBasis() {
+		return new FinancialAidResponse().fk(Map.of("utlamnare", List.of()));
 	}
 
-	private static Map<String, Map<String, Object>> createAgencyError() {
-		return Map.of("fk", Map.of("error", Map.of("kalla", "financial-aid")));
+	private static FinancialAidResponse createAgencyError() {
+		return new FinancialAidResponse().fk(Map.of("error", Map.of("kalla", "financial-aid")));
 	}
 
 	private CalculationRequest captureRequest() {
@@ -151,10 +152,10 @@ class IncomeBasisServiceTest {
 	@Test
 	void takesTheDayCheckBasisFromTheApplicantOnly() {
 		mockHousehold(APPLICANT_PNR, CO_APPLICANT_PNR);
-		mockBasisInJune(APPLICANT_PNR, Map.of(
-			"fk", Map.of("formansinformation", Map.of("programjobdagar", List.of(Map.of("antalForbrukade", 212, "harForbrukatMaxAntal", false))))));
-		mockBasisInJune(CO_APPLICANT_PNR, Map.of(
-			"af", Map.of("Svar", Map.of("BeslutInfo", Map.of("EkonomiskaBeslut", Map.of("Beslut", Map.of("BeslutFrom", "2026-05-01")))))));
+		mockBasisInJune(APPLICANT_PNR, new FinancialAidResponse().fk(
+			Map.of("formansinformation", Map.of("programjobdagar", List.of(Map.of("antalForbrukade", 212, "harForbrukatMaxAntal", false))))));
+		mockBasisInJune(CO_APPLICANT_PNR, new FinancialAidResponse().af(
+			Map.of("Svar", Map.of("BeslutInfo", Map.of("EkonomiskaBeslut", Map.of("Beslut", Map.of("BeslutFrom", "2026-05-01")))))));
 		mockNoRulesFiring();
 
 		prepareJuneWithCoApplicant();
@@ -217,8 +218,8 @@ class IncomeBasisServiceTest {
 	@Test
 	void sendsTheApplicantsEconomicDecisionPeriods() {
 		mockHousehold(APPLICANT_PNR, null);
-		mockBasisInJune(APPLICANT_PNR, Map.of(
-			"af", Map.of("Svar", Map.of("BeslutInfo", Map.of("EkonomiskaBeslut", Map.of("Beslut", Map.of("BeslutFrom", "2026-05-01", "BeslutTom", "2026-06-30")))))));
+		mockBasisInJune(APPLICANT_PNR, new FinancialAidResponse().af(
+			Map.of("Svar", Map.of("BeslutInfo", Map.of("EkonomiskaBeslut", Map.of("Beslut", Map.of("BeslutFrom", "2026-05-01", "BeslutTom", "2026-06-30")))))));
 		mockNoRulesFiring();
 
 		prepareJune(false);
@@ -405,8 +406,8 @@ class IncomeBasisServiceTest {
 	@Test
 	void runsTheRulesOverTheProcessWindowOnlyInOctober() {
 		mockHousehold(APPLICANT_PNR, null);
-		when(financialAidIntegrationMock.getFinancialAidBasis(MUNICIPALITY_ID, APPLICANT_PNR, LocalDate.of(2026, 6, 1), LocalDate.of(2026, 10, 31))).thenReturn(Map.of(
-			"csn", Map.of("Personer", Map.of("Person", Map.of("Studiehjalp", Map.of("Arenden", Map.of("Arende", Map.of(
+		when(financialAidIntegrationMock.getFinancialAidBasis(MUNICIPALITY_ID, APPLICANT_PNR, LocalDate.of(2026, 6, 1), LocalDate.of(2026, 10, 31))).thenReturn(new FinancialAidResponse().csn(
+			Map.of("Personer", Map.of("Person", Map.of("Studiehjalp", Map.of("Arenden", Map.of("Arende", Map.of(
 				"UtbetalningsPlan", Map.of("Utbetalning", List.of(
 					Map.of("utbetdatum", "20260625", "totbelopp", "1250"),
 					Map.of("utbetdatum", "20260825", "totbelopp", "1250")))))))))));
@@ -423,13 +424,13 @@ class IncomeBasisServiceTest {
 		return new SsbtekIncome(benefit, null, null, BigDecimal.valueOf(1250), null, ApplicantRole.APPLICANT);
 	}
 
-	private static Map<String, Map<String, Object>> createStudiehjalpPaidInJune() {
-		return Map.of("csn", Map.of("Personer", Map.of("Person", Map.of("Studiehjalp", Map.of("Arenden", Map.of("Arende", Map.of(
+	private static FinancialAidResponse createStudiehjalpPaidInJune() {
+		return new FinancialAidResponse().csn(Map.of("Personer", Map.of("Person", Map.of("Studiehjalp", Map.of("Arenden", Map.of("Arende", Map.of(
 			"UtbetalningsPlan", Map.of("Utbetalning", Map.of("utbetdatum", "20260625", "totbelopp", "1250")))))))));
 	}
 
-	private static Map<String, Map<String, Object>> createChildPension() {
-		return Map.of("fk", Map.of("formansinformation", Map.of("utbetalningsuppgift", List.of(Map.of(
+	private static FinancialAidResponse createChildPension() {
+		return new FinancialAidResponse().fk(Map.of("formansinformation", Map.of("utbetalningsuppgift", List.of(Map.of(
 			"nettobelopp", Map.of("summa", 1200),
 			"formansfamilj", Map.of("beskrivning", "Barnpension"),
 			"datum", "2026-06-25")))));

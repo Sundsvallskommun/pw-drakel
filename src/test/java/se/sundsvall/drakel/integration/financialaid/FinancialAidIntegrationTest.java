@@ -1,5 +1,6 @@
 package se.sundsvall.drakel.integration.financialaid;
 
+import generated.se.sundsvall.financialaid.FinancialAidResponse;
 import java.time.LocalDate;
 import java.util.Map;
 import org.junit.jupiter.api.Test;
@@ -33,7 +34,7 @@ class FinancialAidIntegrationTest {
 
 	@Test
 	void getFinancialAidBasisAnswersTheBasisOfThePerson() {
-		final Map<String, Map<String, Object>> basis = Map.of("fk", Map.of("svar", "ok"));
+		final FinancialAidResponse basis = new FinancialAidResponse().fk(Map.of("svar", "ok"));
 		when(financialAidClientMock.getFinancialAidBasis(MUNICIPALITY_ID, "199001012385", LocalDate.of(2026, 9, 1), LocalDate.of(2026, 11, 30))).thenReturn(basis);
 
 		assertThat(financialAidIntegration.getFinancialAidBasis(MUNICIPALITY_ID, "199001012385", LocalDate.of(2026, 9, 1), LocalDate.of(2026, 11, 30))).isSameAs(basis);

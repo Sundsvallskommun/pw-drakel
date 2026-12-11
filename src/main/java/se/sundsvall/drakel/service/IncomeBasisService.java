@@ -2,12 +2,12 @@ package se.sundsvall.drakel.service;
 
 import generated.se.sundsvall.caremanagement.HouseholdChild;
 import generated.se.sundsvall.caremanagement.HouseholdIdentifiers;
+import generated.se.sundsvall.financialaid.FinancialAidResponse;
 import java.time.Clock;
 import java.time.LocalDate;
 import java.time.YearMonth;
 import java.util.ArrayList;
 import java.util.List;
-import java.util.Map;
 import java.util.Optional;
 import java.util.stream.Stream;
 import org.slf4j.Logger;
@@ -146,16 +146,16 @@ public class IncomeBasisService {
 	 * Read only for the co-applicant the process names. One care-management has no personal number for is not read and
 	 * becomes an unhandled item. One the process does not name has no column in the calculation, so it is not read either.
 	 */
-	private Map<String, Map<String, Object>> readCoApplicantBasis(final String municipalityId, final String errandId, final HouseholdIdentifiers household,
+	private FinancialAidResponse readCoApplicantBasis(final String municipalityId, final String errandId, final HouseholdIdentifiers household,
 		final String coApplicant, final LocalDate fromDate, final LocalDate toDate) {
 		if (!hasText(coApplicant)) {
 			if (hasText(household.getCoApplicantPersonId())) {
 				LOG.warn("care-management names a co-applicant on errand {} that the process does not - the co-applicant is not read", sanitizeForLogging(errandId));
 			}
-			return Map.of();
+			return new FinancialAidResponse();
 		}
 		if (!hasText(household.getCoApplicantPersonId())) {
-			return Map.of();
+			return new FinancialAidResponse();
 		}
 		return financialAidIntegration.getFinancialAidBasis(municipalityId, household.getCoApplicantPersonId(), fromDate, toDate);
 	}
@@ -315,11 +315,11 @@ public class IncomeBasisService {
 
 	private record ReadWindow(LocalDate fromDate, LocalDate toDate) {}
 
-	private record ChildBasis(String partyId, Map<String, Map<String, Object>> basis) {}
+	private record ChildBasis(String partyId, FinancialAidResponse basis) {}
 
-	private record HouseholdBasis(Map<String, Map<String, Object>> applicantBasis, Map<String, Map<String, Object>> coApplicantBasis, List<ChildBasis> childBases) {
+	private record HouseholdBasis(FinancialAidResponse applicantBasis, FinancialAidResponse coApplicantBasis, List<ChildBasis> childBases) {
 
-		Stream<Map<String, Map<String, Object>>> streamMemberBases() {
+		Stream<FinancialAidResponse> streamMemberBases() {
 			return concat(Stream.of(applicantBasis, coApplicantBasis), childBases.stream().map(ChildBasis::basis));
 		}
 	}
