@@ -94,5 +94,5 @@ whose worker takes the business key. Variables written during the run:
 No step can be skipped: the model catches no error. A failing worker is retried and then raises an incident, which
 stops the instance at that step, see [operaton/external-tasks.md](../operaton/external-tasks.md#when-a-worker-fails)
 and the rules in [architecture.md](../architecture.md#rules-for-every-step).
-An SSBTEK read that fails on the last attempt does not raise one: `PrepareIncomeBasisTask` reports it as
+An SSBTEK read that fails on the last attempt for any reason but a client error does not raise one: `PrepareIncomeBasisTask` reports it as
 `ssbtekError`, and `daily_retry` tries again after 30 minutes.

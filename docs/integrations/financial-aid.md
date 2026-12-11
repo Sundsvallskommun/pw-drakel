@@ -95,9 +95,11 @@ Only `ssbtekError` becomes a process variable. The SSBTEK data and the classific
 to care-management.
 
 The step takes the 20-minute lock every worker takes, which a large household can outlive, see
-[operaton/external-tasks.md](../operaton/external-tasks.md#locks). A 401 or 403 from financial-aid is this service's
-configuration, so it raises an incident at once. Any other client error (4xx), and an answer without content, counts
-as a read that throws in step 4: it is retried, and on the last attempt it becomes a read failure, not an incident.
+[operaton/external-tasks.md](../operaton/external-tasks.md#locks). A client error (4xx) from financial-aid refuses
+the request this service sent: financial-aid answers one only to a request it cannot take, such as a malformed
+personal number or a `toDate` after today, never for the person or SSBTEK. A retry would send the same request, so it
+raises an incident at once. A server error, a timeout and an answer without content count as a read that throws in
+step 4: they are retried, and on the last attempt they become a read failure, not an incident.
 
 The service logs a failed read by its description, see `FailureDescription`, never the exception itself: a client's
 message holds the URL it called, and the URL holds the personal number.

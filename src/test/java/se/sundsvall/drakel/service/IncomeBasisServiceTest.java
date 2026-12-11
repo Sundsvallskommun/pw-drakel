@@ -293,11 +293,11 @@ class IncomeBasisServiceTest {
 		});
 	}
 
-	/** A refused access is this service's configuration, so it raises an incident rather than reading as a read failure. */
+	/** A refused request is this service's fault, so it raises an incident rather than reading as a read failure. */
 	@Test
 	void letsAFailureNoRetryCanFixThroughOnTheLastAttempt() {
 		mockHousehold(APPLICANT_PNR, null);
-		when(financialAidIntegrationMock.getFinancialAidBasis(any(), any(), any(), any())).thenThrow(new NonRetryableException("Financial aid refused this service access"));
+		when(financialAidIntegrationMock.getFinancialAidBasis(any(), any(), any(), any())).thenThrow(new NonRetryableException("Financial aid refused the SSBTEK read"));
 
 		assertThatThrownBy(() -> prepareJune(true)).isInstanceOf(NonRetryableException.class);
 

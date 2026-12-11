@@ -11,6 +11,15 @@ partial failure should count as a read failure. The agency keys are listed in
 
 Done when verksamheten has answered and `SsbtekAvailability` follows the answer.
 
+## Tell an agency error from an empty answer
+
+financial-aid never sends an agency's `error`. An agency that answers SSBTEK with an error comes back as an empty
+object, `{}`, in a 200, the same as an agency with nothing to report (`SSBTEKIntegration.mapResponse` and
+`ResponseMapper` in api-service-financial-aid). So `SsbtekAvailability.hasReadFailure` never sees an agency error, and a
+failed agency reads as "no incomes".
+
+Done when financial-aid tells an agency error from an empty answer and `SsbtekAvailability` reads what it sends.
+
 ## Bound the run of the income step by its lock
 
 `PrepareIncomeBasisTask` holds a 20-minute lock, but its calls grow with the household: one SSBTEK read per person
