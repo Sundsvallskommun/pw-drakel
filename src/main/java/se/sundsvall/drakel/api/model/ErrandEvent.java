@@ -32,7 +32,7 @@ public class ErrandEvent {
 	@ValidUuid
 	private String errandId;
 
-	@Schema(description = "Key of the process to start for the errand, by its type", example = "rakel-ekonomiskt-bistand")
+	@Schema(description = "Key of the process to start for the errand, by its type", example = "rakel-ekonomiskt-bistand-ateransokan")
 	private String processKey;
 
 	@Schema(description = """

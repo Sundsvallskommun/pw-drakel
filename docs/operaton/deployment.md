@@ -8,12 +8,12 @@ How the BPMN models reach the Operaton engine, and how the DMN decisions do. Dec
 `TenantAwareAutoDeployment` runs when the service starts. For each entry in `process-engine.deployment.processes` it
 looks up the files that match the entry's patterns and sends each one to the engine with `POST deployment/create`:
 
-|       Part        |                                               Value                                               |
-|-------------------|---------------------------------------------------------------------------------------------------|
-| Tenant            | The entry's `tenant`, `DRAKEL`                                                                    |
-| Deployment name   | `<name> (<tenant>) - <file>`, such as `Drakel processes (DRAKEL) - rakel-ekonomiskt-bistand.bpmn` |
-| Deployment source | The file name                                                                                     |
-| Flags             | `deploy-changed-only` and duplicate filtering on                                                  |
+|       Part        |                                                     Value                                                     |
+|-------------------|---------------------------------------------------------------------------------------------------------------|
+| Tenant            | The entry's `tenant`, `DRAKEL`                                                                                |
+| Deployment name   | `<name> (<tenant>) - <file>`, such as `Drakel processes (DRAKEL) - rakel-ekonomiskt-bistand-ateransokan.bpmn` |
+| Deployment source | The file name                                                                                                 |
+| Flags             | `deploy-changed-only` and duplicate filtering on                                                              |
 
 Each file is a deployment of its own. With the two flags on, the engine compares the file with the last deployment
 of the same name in the tenant:
@@ -24,13 +24,20 @@ of the same name in the tenant:
 New instances start on the latest version in the tenant. Instances already running stay on the version they started
 on. Nothing migrates them.
 
+A process given a new key, or a model file given a new name, is a new process definition. Nothing removes the old
+one, and its running instances go on: the workers fetch by topic, not by key, and report the old key to
+care-management. An errand event finds instances by the key it carries, so an event with the new key never reaches
+an instance of the old one, and a start finds no running instance and starts another. Instances of the old key are
+finished or deleted when the key changes.
+
 A deployment that fails stops the service at startup, and so does an engine that does not answer. The service never
 runs workers against models it could not deploy.
 
 `process-engine.deployment.autoDeployEnabled: false` deploys nothing. The junit profile sets it.
 
 The models are the three in `src/main/resources/processmodels/`, one per process in [processes/](../processes/).
-They have the same keys as the definitions deployed without a tenant in the Drakel engine today. care-management
+Two of them, the new and the supplementary application, have the same keys as definitions deployed without a tenant
+in the Drakel engine today. care-management
 starts by key without a tenant, which works only while a key exists in one tenant, so those definitions must be gone
 before the first deployment there, see [todo/deploy.md](../todo/deploy.md).
 

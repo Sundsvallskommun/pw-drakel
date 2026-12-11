@@ -1,13 +1,13 @@
-# rakel-ekonomiskt-bistand
+# rakel-ekonomiskt-bistand-ateransokan
 
 The renewal application (återansökan) for financial assistance. Model:
-`src/main/resources/processmodels/rakel-ekonomiskt-bistand.bpmn`, deployed under tenant `DRAKEL`, see
+`src/main/resources/processmodels/rakel-ekonomiskt-bistand-ateransokan.bpmn`, deployed under tenant `DRAKEL`, see
 [operaton/deployment.md](../operaton/deployment.md).
 
 ## Started by
 
 This service, in tenant `DRAKEL`, on an errand event from api-service-caremanagement that carries `processKey`
-`rakel-ekonomiskt-bistand` and `startAllowed`, when the errand has no running instance of the process. Which events
+`rakel-ekonomiskt-bistand-ateransokan` and `startAllowed`, when the errand has no running instance of the process. Which events
 start a process is in [operaton/process-instances.md](../operaton/process-instances.md#errand-events). The business
 key is the errand id. Whether care-management in Drakel sends these events yet is in
 [architecture.md](../architecture.md).

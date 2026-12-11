@@ -9,7 +9,7 @@ CSN and Arbetsförmedlingen have paid out or decided. This service reads it to p
 |----------------------------|--------------------------|-----------------------------------------------------------------------------------------------|---------------|
 | `PrepareIncomeBasisWorker` | `PrepareIncomeBasisTask` | Reads the household's SSBTEK data, runs the income rules, posts the result to care-management | `ssbtekError` |
 
-The step runs in the renewal process, [processes/rakel-ekonomiskt-bistand.md](../processes/rakel-ekonomiskt-bistand.md).
+The step runs in the renewal process, [processes/rakel-ekonomiskt-bistand-ateransokan.md](../processes/rakel-ekonomiskt-bistand-ateransokan.md).
 
 The worker goes through `IncomeBasisService`, which reads through `FinancialAidIntegration` and classifies with the
 rules in `service/incomerules`. Those evaluate two DMN decisions in tenant `DRAKEL`, see

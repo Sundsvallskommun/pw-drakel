@@ -50,7 +50,7 @@ class ProcessServiceTest {
 	private static final String MUNICIPALITY_ID = "2281";
 	private static final String NAMESPACE = "FINANCIAL_ASSISTANCE";
 	private static final String ERRAND_ID = "3ddab9bd-2913-479c-bcba-2bdedc372d0b";
-	private static final String RENEWAL = "rakel-ekonomiskt-bistand";
+	private static final String RENEWAL = "rakel-ekonomiskt-bistand-ateransokan";
 	private static final String NEW_APPLICATION = "rakel-ekonomiskt-bistand-nyansokan";
 	private static final String APPLICANT = "cbfdcea3-72d9-40ee-ad9c-4472b6b37bd1";
 	private static final String DEFINITION_ID = "rakel-ekonomiskt-bistand-nyansokan:1:3c3755ad";

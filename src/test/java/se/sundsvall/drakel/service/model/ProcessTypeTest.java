@@ -8,7 +8,7 @@ class ProcessTypeTest {
 
 	@Test
 	void fromKeyFindsEachProcess() {
-		assertThat(ProcessType.fromKey("rakel-ekonomiskt-bistand")).contains(ProcessType.RENEWAL);
+		assertThat(ProcessType.fromKey("rakel-ekonomiskt-bistand-ateransokan")).contains(ProcessType.RENEWAL);
 		assertThat(ProcessType.fromKey("rakel-ekonomiskt-bistand-nyansokan")).contains(ProcessType.NEW_APPLICATION);
 		assertThat(ProcessType.fromKey("rakel-ekonomiskt-bistand-tillaggsansokan")).contains(ProcessType.SUPPLEMENTARY_APPLICATION);
 	}

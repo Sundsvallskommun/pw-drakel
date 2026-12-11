@@ -136,22 +136,22 @@ class CareManagementMapperTest {
 		when(externalTask.getVariable("namespace")).thenReturn("FINANCIAL_ASSISTANCE");
 		when(externalTask.getBusinessKey()).thenReturn("errand-id");
 		when(externalTask.getProcessInstanceId()).thenReturn("instance-id");
-		when(externalTask.getProcessDefinitionKey()).thenReturn("rakel-ekonomiskt-bistand");
+		when(externalTask.getProcessDefinitionKey()).thenReturn("rakel-ekonomiskt-bistand-ateransokan");
 		when(externalTask.getId()).thenReturn("task-id");
 
 		assertThat(CareManagementMapper.toReportTarget(externalTask))
-			.isEqualTo(new ReportTarget("2281", "FINANCIAL_ASSISTANCE", "errand-id", "instance-id", "rakel-ekonomiskt-bistand", "task-id"));
+			.isEqualTo(new ReportTarget("2281", "FINANCIAL_ASSISTANCE", "errand-id", "instance-id", "rakel-ekonomiskt-bistand-ateransokan", "task-id"));
 	}
 
 	@Test
 	void toErrandProcessReportCarriesTheStateWithoutActivities() {
-		final var target = new ReportTarget("2281", "FINANCIAL_ASSISTANCE", "errand-id", "instance-id", "rakel-ekonomiskt-bistand", "task-id");
+		final var target = new ReportTarget("2281", "FINANCIAL_ASSISTANCE", "errand-id", "instance-id", "rakel-ekonomiskt-bistand-ateransokan", "task-id");
 		final var report = new ProcessStateReport(FAILED, "close_errand", "Close errand", new ProcessError().code("INCIDENT").message("Timeout"), null);
 
 		final var result = CareManagementMapper.toErrandProcessReport(target, report);
 
 		assertThat(result.getProcessService()).isEqualTo("pw-drakel");
-		assertThat(result.getProcessKey()).isEqualTo("rakel-ekonomiskt-bistand");
+		assertThat(result.getProcessKey()).isEqualTo("rakel-ekonomiskt-bistand-ateransokan");
 		assertThat(result.getProcessInstanceId()).isNull();
 		assertThat(result.getProcessStatus()).isEqualTo(ErrandProcessReport.ProcessStatusEnum.FAILED);
 		assertThat(result.getCurrentActivityId()).isEqualTo("close_errand");
@@ -165,7 +165,7 @@ class CareManagementMapperTest {
 
 	@Test
 	void toErrandProcessReportCarriesTheActivitiesOfTheStep() {
-		final var target = new ReportTarget("2281", "FINANCIAL_ASSISTANCE", "errand-id", "instance-id", "rakel-ekonomiskt-bistand", "task-id");
+		final var target = new ReportTarget("2281", "FINANCIAL_ASSISTANCE", "errand-id", "instance-id", "rakel-ekonomiskt-bistand-ateransokan", "task-id");
 		final var activity = new ProcessActivity("ARCHIVE", OffsetDateTime.parse("2026-11-10T10:00:00Z")).message("No application documents to archive.");
 
 		final var result = CareManagementMapper.toErrandProcessReport(target, ProcessStateReport.completed().withActivities(List.of(activity)));

@@ -4,7 +4,7 @@ pw-drakel runs the BPMN processes behind financial assistance (ekonomiskt bistå
 of pw-alkt, which does the same for alcohol and tobacco permits.
 
 The service deploys the three financial assistance processes in `processmodels/` under tenant `DRAKEL` at
-startup, see [processes/](processes/): [renewal](processes/rakel-ekonomiskt-bistand.md),
+startup, see [processes/](processes/): [renewal](processes/rakel-ekonomiskt-bistand-ateransokan.md),
 [new application](processes/rakel-ekonomiskt-bistand-nyansokan.md) and
 [supplementary application](processes/rakel-ekonomiskt-bistand-tillaggsansokan.md). It is an external task client
 against Operaton's `/engine-rest`, and its six workers run their steps: they update an errand, create and record its

@@ -6,7 +6,7 @@ import java.util.Optional;
 /** The processes an errand can start. Each key must match the id of the process in its bpmn model. */
 public enum ProcessType {
 
-	RENEWAL("rakel-ekonomiskt-bistand", true),
+	RENEWAL("rakel-ekonomiskt-bistand-ateransokan", true),
 	NEW_APPLICATION("rakel-ekonomiskt-bistand-nyansokan", false),
 	SUPPLEMENTARY_APPLICATION("rakel-ekonomiskt-bistand-tillaggsansokan", false);
 
