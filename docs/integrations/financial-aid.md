@@ -86,7 +86,7 @@ A run of `PrepareIncomeBasisTask`:
    who has none of it in the control period: the applicant, the co-applicant and each child are kept apart
    ([adr/0015](../adr/0015-comparison-period-per-person-october-read-once.md)).
 6. In October the applicant and every child are read once, from June 1 (or `fromDate` when earlier) to the end of
-   October (or `toDate` when later). That read serves both the income rules, which see only the incomes dated from
+   October or today when earlier, since financial-aid refuses an end in the future (or `toDate` when later). That read serves both the income rules, which see only the incomes dated from
    `fromDate` to `toDate`, and the studiehjälp September rule. It is the read of steps 3 and 4, so a failure is
    retried and becomes a read failure on the last attempt; the warning is never dropped by a passing error. The
    a-kassors' answers and the day-check facts come from the same wider read.

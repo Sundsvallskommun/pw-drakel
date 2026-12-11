@@ -18,7 +18,7 @@ that read skipped the rule for the run, with nothing but a log line.
 
 - The comparison period fills in a benefit per person: the applicant, the co-applicant and each child are kept apart.
 - In October the applicant and every child are read once, from June 1 of the same year, or `fromDate` when earlier,
-  to the end of October, or `toDate` when later. The income rules see only the incomes dated from `fromDate` to `toDate`. The
+  to the end of October or today when earlier, or `toDate` when later. The income rules see only the incomes dated from `fromDate` to `toDate`. The
   September rule sees the whole read. A failure of that read is a read failure like any other.
 
 ## Consequences

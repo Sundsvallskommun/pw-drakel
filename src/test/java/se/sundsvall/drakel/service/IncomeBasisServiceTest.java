@@ -7,6 +7,7 @@ import generated.se.sundsvall.caremanagement.CalculationRequest;
 import generated.se.sundsvall.caremanagement.HouseholdChild;
 import generated.se.sundsvall.caremanagement.HouseholdIdentifiers;
 import java.math.BigDecimal;
+import java.time.Clock;
 import java.time.LocalDate;
 import java.time.YearMonth;
 import java.util.List;
@@ -42,6 +43,7 @@ import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.verifyNoMoreInteractions;
 import static org.mockito.Mockito.when;
+import static se.sundsvall.drakel.configuration.ClockConfiguration.SWEDISH_TIME;
 
 @ExtendWith(MockitoExtension.class)
 class IncomeBasisServiceTest {
@@ -72,7 +74,12 @@ class IncomeBasisServiceTest {
 
 	@BeforeEach
 	void setUp() {
-		incomeBasisService = new IncomeBasisService(careManagementIntegrationMock, financialAidIntegrationMock, incomeRulesEvaluatorMock, JsonMapper.builder().build());
+		incomeBasisService = createIncomeBasisService(LocalDate.of(2026, 11, 15));
+	}
+
+	private IncomeBasisService createIncomeBasisService(final LocalDate today) {
+		return new IncomeBasisService(careManagementIntegrationMock, financialAidIntegrationMock, incomeRulesEvaluatorMock, JsonMapper.builder().build(),
+			Clock.fixed(today.atStartOfDay(SWEDISH_TIME).toInstant(), SWEDISH_TIME));
 	}
 
 	private boolean prepareJune(final boolean lastAttempt) {
@@ -334,6 +341,19 @@ class IncomeBasisServiceTest {
 		assertThatThrownBy(this::prepareOctober).isInstanceOf(IllegalStateException.class);
 
 		verify(careManagementIntegrationMock, never()).prepareCalculation(any(), any(), any());
+	}
+
+	/** financial-aid refuses an end in the future, so a read during October ends today. */
+	@Test
+	void endsTheOctoberReadTodayWhileOctoberIsRunning() {
+		incomeBasisService = createIncomeBasisService(LocalDate.of(2026, 10, 12));
+		mockHousehold(APPLICANT_PNR, null);
+		when(financialAidIntegrationMock.getFinancialAidBasis(MUNICIPALITY_ID, APPLICANT_PNR, LocalDate.of(2026, 6, 1), LocalDate.of(2026, 10, 12))).thenReturn(createEmptyFkBasis());
+		mockNoRulesFiring();
+
+		incomeBasisService.prepareIncomeBasis(MUNICIPALITY_ID, NAMESPACE, ERRAND_ID, APPLICANT_PARTY_ID, null, OCTOBER, LocalDate.of(2026, 8, 1), LocalDate.of(2026, 10, 12), false);
+
+		verify(financialAidIntegrationMock).getFinancialAidBasis(MUNICIPALITY_ID, APPLICANT_PNR, LocalDate.of(2026, 6, 1), LocalDate.of(2026, 10, 12));
 	}
 
 	/** Phrased as a statement about our check, never about the applicant, and never read as "this person has nothing". */

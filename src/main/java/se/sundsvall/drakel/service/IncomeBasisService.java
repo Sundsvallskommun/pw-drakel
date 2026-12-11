@@ -2,6 +2,7 @@ package se.sundsvall.drakel.service;
 
 import generated.se.sundsvall.caremanagement.HouseholdChild;
 import generated.se.sundsvall.caremanagement.HouseholdIdentifiers;
+import java.time.Clock;
 import java.time.LocalDate;
 import java.time.YearMonth;
 import java.util.ArrayList;
@@ -57,13 +58,15 @@ public class IncomeBasisService {
 	private final FinancialAidIntegration financialAidIntegration;
 	private final IncomeRulesEvaluator incomeRulesEvaluator;
 	private final JsonMapper jsonMapper;
+	private final Clock clock;
 
 	IncomeBasisService(final CareManagementIntegration careManagementIntegration, final FinancialAidIntegration financialAidIntegration,
-		final IncomeRulesEvaluator incomeRulesEvaluator, final JsonMapper jsonMapper) {
+		final IncomeRulesEvaluator incomeRulesEvaluator, final JsonMapper jsonMapper, final Clock clock) {
 		this.careManagementIntegration = careManagementIntegration;
 		this.financialAidIntegration = financialAidIntegration;
 		this.incomeRulesEvaluator = incomeRulesEvaluator;
 		this.jsonMapper = jsonMapper;
+		this.clock = clock;
 	}
 
 	/**
@@ -117,23 +120,25 @@ public class IncomeBasisService {
 
 	/**
 	 * In October the applicant and the children are read from June on, one window that serves both the income rules and
-	 * the studiehjälp September rule.
+	 * the studiehjälp September rule. It ends at the end of October, or today when earlier, since financial-aid refuses an
+	 * end in the future.
 	 */
 	private HouseholdBasis readHouseholdBasis(final String municipalityId, final String errandId, final HouseholdIdentifiers household, final String coApplicant,
 		final YearMonth applicationMonth, final LocalDate fromDate, final LocalDate toDate) {
-		final var window = toApplicantAndChildrenWindow(applicationMonth, fromDate, toDate);
+		final var window = toApplicantAndChildrenWindow(applicationMonth, fromDate, toDate, LocalDate.now(clock));
 		return new HouseholdBasis(
 			financialAidIntegration.getFinancialAidBasis(municipalityId, household.getApplicantPersonId(), window.fromDate(), window.toDate()),
 			readCoApplicantBasis(municipalityId, errandId, household, coApplicant, fromDate, toDate),
 			readChildBases(municipalityId, household, window.fromDate(), window.toDate()));
 	}
 
-	private static ReadWindow toApplicantAndChildrenWindow(final YearMonth applicationMonth, final LocalDate fromDate, final LocalDate toDate) {
+	private static ReadWindow toApplicantAndChildrenWindow(final YearMonth applicationMonth, final LocalDate fromDate, final LocalDate toDate, final LocalDate today) {
 		if (!StudiehjalpSeptemberRule.appliesTo(applicationMonth)) {
 			return new ReadWindow(fromDate, toDate);
 		}
 		final var from = Stream.of(fromDate, StudiehjalpSeptemberRule.toFirstMonthToRead(applicationMonth).atDay(1)).min(naturalOrder()).orElseThrow();
-		final var to = Stream.of(toDate, applicationMonth.atEndOfMonth()).max(naturalOrder()).orElseThrow();
+		final var endOfMonthSoFar = Stream.of(applicationMonth.atEndOfMonth(), today).min(naturalOrder()).orElseThrow();
+		final var to = Stream.of(toDate, endOfMonthSoFar).max(naturalOrder()).orElseThrow();
 		return new ReadWindow(from, to);
 	}
 

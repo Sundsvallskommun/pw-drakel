@@ -2,6 +2,10 @@
 
 Every change to the service, newest date first. One short line per change.
 
+## 2026-12-11
+
+- Stop reading SSBTEK past today when an October application widens the read window.
+
 ## 2026-12-09
 
 - Raise an incident at once when the income basis step gets a fromDate or toDate that is not a date.
