@@ -95,8 +95,9 @@ public class IncomeBasisService {
 			return true;
 		}
 
-		if (hasReadFailure(basis)) {
-			LOG.warn("An income-bearing agency could not answer - skipping the income rules this run");
+		final var readFailures = collectReadFailures(basis);
+		if (!readFailures.isEmpty()) {
+			LOG.warn("An income-bearing agency could not answer ({}) - skipping the income rules this run", String.join(", ", readFailures));
 			prepareCalculationAsReadFailure(municipalityId, namespace, errandId, applicant, coApplicant, applicationMonth);
 			return true;
 		}
@@ -184,9 +185,11 @@ public class IncomeBasisService {
 			.filter(child -> hasText(child.getPartyId()));
 	}
 
-	private boolean hasReadFailure(final HouseholdBasis basis) {
+	private static List<String> collectReadFailures(final HouseholdBasis basis) {
 		return basis.streamMemberBases()
-			.anyMatch(memberBasis -> SsbtekAvailability.hasReadFailure(jsonMapper.valueToTree(memberBasis)));
+			.flatMap(memberBasis -> SsbtekAvailability.describeReadFailures(memberBasis).stream())
+			.distinct()
+			.toList();
 	}
 
 	private void prepareCalculationAsReadFailure(final String municipalityId, final String namespace, final String errandId, final String applicant,

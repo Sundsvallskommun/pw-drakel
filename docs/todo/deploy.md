@@ -27,3 +27,12 @@ while each key exists in one tenant. Whether the modeler can publish under a ten
 [adr/0002](../adr/0002-tenant-drakel.md).
 
 Done when `PrepareIncomeBasisTask` runs without an incident in Drakel.
+
+## Deploy financial-aid's agency status
+
+`SsbtekAvailability` tells an agency that could not answer from one with nothing to report by the `status` in
+financial-aid's answer. That `status` is on api-service-financial-aid's branch `agency-status-in-response`, which is not
+merged or deployed. Until it is, financial-aid sends no `status`, and an agency that could not answer reads as one with
+no incomes, as before.
+
+Done when financial-aid sends `status` in every environment this service runs in.

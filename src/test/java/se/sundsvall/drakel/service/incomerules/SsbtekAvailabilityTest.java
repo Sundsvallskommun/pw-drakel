@@ -1,62 +1,73 @@
 package se.sundsvall.drakel.service.incomerules;
 
+import generated.se.sundsvall.financialaid.AgencyStatus;
+import generated.se.sundsvall.financialaid.AgencyStatuses;
+import generated.se.sundsvall.financialaid.FinancialAidResponse;
+import java.util.Map;
 import org.junit.jupiter.api.Test;
-import tools.jackson.databind.JsonNode;
-import tools.jackson.databind.ObjectMapper;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.EnumSource;
 
+import static generated.se.sundsvall.financialaid.AgencyStatus.ErrorSourceEnum.BT;
+import static generated.se.sundsvall.financialaid.AgencyStatus.ErrorSourceEnum.SSBT;
+import static generated.se.sundsvall.financialaid.AgencyStatus.ResultEnum.ERROR;
 import static org.assertj.core.api.Assertions.assertThat;
 
 class SsbtekAvailabilityTest {
 
-	private static final String ERROR = "{\"kalla\":\"FK\",\"felkod\":\"2001\",\"felmeddelande\":[\"Tjänsten svarar inte\"]}";
+	private static FinancialAidResponse createBasis(final AgencyStatuses statuses) {
+		return new FinancialAidResponse().fk(Map.of()).status(statuses);
+	}
 
-	private final ObjectMapper objectMapper = new ObjectMapper();
-
-	@Test
-	void countsATopLevelErrorAsAReadFailure() {
-		assertThat(SsbtekAvailability.hasReadFailure(parse("{\"error\":" + ERROR + "}"))).isTrue();
+	private static AgencyStatus createError(final AgencyStatus.ErrorSourceEnum errorSource, final String errorCode) {
+		return new AgencyStatus().result(ERROR).errorSource(errorSource).errorCode(errorCode);
 	}
 
 	@Test
-	void countsAnIncomeBearingAgencyErrorAsAReadFailure() {
-		assertThat(SsbtekAvailability.hasReadFailure(parse("{\"fk\":{\"error\":" + ERROR + "}}"))).isTrue();
-		assertThat(SsbtekAvailability.hasReadFailure(parse("{\"so\":{\"error\":" + ERROR + "}}"))).isTrue();
-		assertThat(SsbtekAvailability.hasReadFailure(parse("{\"csn\":{\"error\":" + ERROR + "}}"))).isTrue();
+	void describesAnIncomeBearingAgencyThatAnsweredWithAnError() {
+		assertThat(SsbtekAvailability.describeReadFailures(createBasis(new AgencyStatuses().fk(createError(BT, "403"))))).containsExactly("fk ERROR BT/403");
+		assertThat(SsbtekAvailability.describeReadFailures(createBasis(new AgencyStatuses().so(createError(SSBT, "1"))))).containsExactly("so ERROR SSBT/1");
+		assertThat(SsbtekAvailability.describeReadFailures(createBasis(new AgencyStatuses().csn(createError(BT, "2001"))))).containsExactly("csn ERROR BT/2001");
 	}
 
+	/** SSBTEK can leave an agency out of its answer, which financial-aid reports as ERROR without a source or code. */
+	@Test
+	void describesAnAgencyLeftOutOfTheAnswerWithoutACause() {
+		assertThat(SsbtekAvailability.describeReadFailures(createBasis(new AgencyStatuses().fk(createError(null, null))))).containsExactly("fk ERROR");
+	}
+
+	@Test
+	void describesEveryFailedIncomeBearingAgency() {
+		assertThat(SsbtekAvailability.describeReadFailures(createBasis(new AgencyStatuses()
+			.fk(new AgencyStatus().result(AgencyStatus.ResultEnum.DATA))
+			.so(createError(BT, "303"))
+			.csn(createError(SSBT, "1")))))
+			.containsExactly("so ERROR BT/303", "csn ERROR SSBT/1");
+	}
+
+	/** af, skv, tns and miv carry no income the rules evaluate, so an error there does not stop the run. */
 	@Test
 	void ignoresAnErrorInAnAgencyTheRulesDoNotRead() {
-		// af/skv/tns/miv carry no income the rules evaluate, so stopping the whole run over one would leave the
-		// handläggare without an assessment for a block we never use.
-		assertThat(SsbtekAvailability.hasReadFailure(parse("{\"af\":{\"error\":" + ERROR + "}}"))).isFalse();
-		assertThat(SsbtekAvailability.hasReadFailure(parse("{\"skv\":{\"error\":" + ERROR + "}}"))).isFalse();
-		assertThat(SsbtekAvailability.hasReadFailure(parse("{\"tns\":{\"error\":" + ERROR + "}}"))).isFalse();
-		assertThat(SsbtekAvailability.hasReadFailure(parse("{\"miv\":{\"error\":" + ERROR + "}}"))).isFalse();
+		assertThat(SsbtekAvailability.describeReadFailures(createBasis(new AgencyStatuses()
+			.af(createError(BT, "303"))
+			.skv(createError(BT, "1"))
+			.tns(createError(BT, "1"))
+			.miv(createError(BT, "1"))))).isEmpty();
 	}
 
+	@ParameterizedTest
+	@EnumSource(value = AgencyStatus.ResultEnum.class, names = "ERROR", mode = EnumSource.Mode.EXCLUDE)
+	void countsAnAgencyThatDidNotAnswerWithAnErrorAsNoReadFailure(final AgencyStatus.ResultEnum result) {
+		final var status = new AgencyStatus().result(result);
+
+		assertThat(SsbtekAvailability.describeReadFailures(createBasis(new AgencyStatuses().fk(status).so(status).csn(status)))).isEmpty();
+	}
+
+	/** A co-applicant who was not read, or an answer from a financial-aid that sends no status. */
 	@Test
-	void countsOneFailedAgencyAmongAnsweringOnesAsAReadFailure() {
-		assertThat(SsbtekAvailability.hasReadFailure(parse("{\"fk\":{\"utbetalningar\":[]},\"csn\":{\"error\":" + ERROR + "}}"))).isTrue();
-	}
-
-	@Test
-	void countsAnsweredAgenciesAsNoReadFailure() {
-		assertThat(SsbtekAvailability.hasReadFailure(parse("{\"fk\":{\"utbetalningar\":[]},\"so\":{}}"))).isFalse();
-	}
-
-	@Test
-	void countsAnEmptyOrAbsentBasisAsNoReadFailure() {
-		// A person with nothing at any agency, or a co-applicant who does not exist — both are answers, not failures.
-		assertThat(SsbtekAvailability.hasReadFailure(parse("{}"))).isFalse();
-		assertThat(SsbtekAvailability.hasReadFailure(null)).isFalse();
-	}
-
-	@Test
-	void countsAnAgencyBlockThatIsNotAnObjectAsNoReadFailure() {
-		assertThat(SsbtekAvailability.hasReadFailure(parse("{\"fk\":\"unexpected\"}"))).isFalse();
-	}
-
-	private JsonNode parse(final String json) {
-		return objectMapper.readTree(json);
+	void countsABasisWithoutStatusAsNoReadFailure() {
+		assertThat(SsbtekAvailability.describeReadFailures(new FinancialAidResponse())).isEmpty();
+		assertThat(SsbtekAvailability.describeReadFailures(createBasis(new AgencyStatuses()))).isEmpty();
+		assertThat(SsbtekAvailability.describeReadFailures(null)).isEmpty();
 	}
 }

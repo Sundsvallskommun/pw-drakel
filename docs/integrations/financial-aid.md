@@ -33,8 +33,18 @@ The answer's agency keys, as `SsbtekIncomeExtractor` reads them:
 
 Each a-kassa's answer under `so` is rated by `Decision_ssbtekSvarKvalitet`. One rated unverifiable, or one the
 decision cannot rate, becomes an unhandled item for the caseworker and never reads as "no income", see
-[dmn/rakel-eb-svarskvalitet.md](../dmn/rakel-eb-svarskvalitet.md). An `error` on `so` as a whole is a read failure,
-see step 4 below.
+[dmn/rakel-eb-svarskvalitet.md](../dmn/rakel-eb-svarskvalitet.md). `so` answering with an error as a whole is a read
+failure, see step 4 below.
+
+An agency that gave no data is an empty object. The answer's `status` tells why, with one entry per agency:
+
+|     Field     |                                                   Meaning                                                    |
+|---------------|--------------------------------------------------------------------------------------------------------------|
+| `result`      | `DATA`, `NO_DATA` (answered with neither data nor an error), `ERROR` or `NOT_ASKED`                          |
+| `fromDate`    | First day the agency was asked about. For `af` and `csn` it can be later than the `fromDate` sent            |
+| `toDate`      | Last day the agency was asked about                                                                          |
+| `errorSource` | `SSBT` when the error is SSBTEK's, `BT` when it is the agency's. Absent unless the agency gave an error code |
+| `errorCode`   | The agency's error code. The agency's message is never passed on, since it may hold personal data            |
 
 ## Authentication
 
@@ -71,9 +81,11 @@ A run of `PrepareIncomeBasisTask`:
    - `coApplicant` not set and care-management names a co-applicant anyway: nothing is read and a warning is logged.
      care-management's household answer has no party id for the co-applicant, so this service cannot fill in
      `coApplicant` itself, and the calculation has no column for incomes without one.
-4. Reports a read failure when a person's whole answer, or one of the agencies the income rules read (`fk`, `so`,
-   `csn`), carries an error ([todo/ssbtek.md](../todo/ssbtek.md)), or when a read throws on the last attempt. An earlier
-   attempt that throws is retried. A read failure posts `errandId`, `applicationMonth`, `applicant`, `coApplicant`
+4. Reports a read failure when, for any person, `status` gives `ERROR` for one of the agencies the income rules read
+   (`fk`, `so`, `csn`) ([todo/ssbtek.md](../todo/ssbtek.md)), or when a read throws on the last attempt. An earlier
+   attempt that throws is retried. An answer without `status`, as from a financial-aid that does not send it yet,
+   counts as no read failure. The warning logged names each failed agency with its error source and code, such as
+   `fk ERROR BT/403`, never the agency's message. A read failure posts `errandId`, `applicationMonth`, `applicant`, `coApplicant`
    when the process names one, `ssbtekError: true`, `classifiedIncomes` as the empty string `""`, and
    `unhandledIncomes` and `changeWarnings` as empty lists. It sends no `dayCheckBasis`. `classifiedIncomes` is a
    string holding a JSON list, and it is blank rather than `"[]"` because care-management reads an empty list as "no

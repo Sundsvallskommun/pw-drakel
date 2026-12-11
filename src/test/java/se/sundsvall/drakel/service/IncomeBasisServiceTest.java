@@ -6,6 +6,8 @@ import ch.qos.logback.core.read.ListAppender;
 import generated.se.sundsvall.caremanagement.CalculationRequest;
 import generated.se.sundsvall.caremanagement.HouseholdChild;
 import generated.se.sundsvall.caremanagement.HouseholdIdentifiers;
+import generated.se.sundsvall.financialaid.AgencyStatus;
+import generated.se.sundsvall.financialaid.AgencyStatuses;
 import generated.se.sundsvall.financialaid.FinancialAidResponse;
 import java.math.BigDecimal;
 import java.time.Clock;
@@ -113,7 +115,8 @@ class IncomeBasisServiceTest {
 	}
 
 	private static FinancialAidResponse createAgencyError() {
-		return new FinancialAidResponse().fk(Map.of("error", Map.of("kalla", "financial-aid")));
+		return new FinancialAidResponse().fk(Map.of())
+			.status(new AgencyStatuses().fk(new AgencyStatus().result(AgencyStatus.ResultEnum.ERROR).errorSource(AgencyStatus.ErrorSourceEnum.BT).errorCode("403")));
 	}
 
 	private CalculationRequest captureRequest() {
@@ -249,6 +252,27 @@ class IncomeBasisServiceTest {
 		assertThat(request.getClassifiedIncomes()).isEqualTo("");
 		assertThat(request.getChangeWarnings()).isEmpty();
 		verifyNoInteractions(incomeRulesEvaluatorMock);
+	}
+
+	/** The log names the agency and its error code, which is how the codes seen in production become known. */
+	@Test
+	void logsWhichAgencyCouldNotAnswerWithoutThePersonalNumber() {
+		final var logAppender = new ListAppender<ILoggingEvent>();
+		logAppender.start();
+		final var logger = (Logger) LoggerFactory.getLogger(IncomeBasisService.class);
+		logger.addAppender(logAppender);
+		mockHousehold(APPLICANT_PNR, null);
+		mockBasisInJune(APPLICANT_PNR, createAgencyError());
+
+		try {
+			prepareJune(false);
+		} finally {
+			logger.detachAppender(logAppender);
+		}
+
+		assertThat(logAppender.list).extracting(ILoggingEvent::getFormattedMessage)
+			.anySatisfy(message -> assertThat(message).contains("fk ERROR BT/403"))
+			.allSatisfy(message -> assertThat(message).doesNotContain(APPLICANT_PNR));
 	}
 
 	/** A downstream blip rides the retries rather than degrading a recoverable outage into a warning. */

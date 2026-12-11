@@ -6,6 +6,7 @@ Every change to the service, newest date first. One short line per change.
 
 - Stop reading SSBTEK past today when an October application widens the read window.
 - Raise an incident at once on any client error from financial-aid instead of retrying it as a failed SSBTEK read.
+- Count an income agency that financial-aid reports as failed as an SSBTEK read failure instead of as no incomes.
 
 ## 2026-12-09
 
