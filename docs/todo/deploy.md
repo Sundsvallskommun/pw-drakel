@@ -43,10 +43,10 @@ process rows in care-management, then the old definition.
 Done when no environment holds `rakel-ekonomiskt-bistand` in `DRAKEL` and care-management starts the renewal by the
 new key.
 
-## Set the studiehjälp warning text in the config server
+## Set the October rule warning text in the config server
 
-`studiehjalp.warning` has no default; only the test profiles carry a provisional text. Verksamheten
-writes the real one, set per environment in the config server.
+`october-rule.warning` has no default, and the service does not start without it; only the test profiles carry a
+provisional text. Verksamheten writes the real one, set per environment in the config server.
 
 Done when every environment has the property set to verksamhetens text.
 

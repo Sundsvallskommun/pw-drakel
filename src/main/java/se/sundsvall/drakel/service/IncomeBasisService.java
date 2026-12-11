@@ -19,10 +19,10 @@ import se.sundsvall.drakel.service.incomerules.ApplicantRole;
 import se.sundsvall.drakel.service.incomerules.ClassifiedAgencyAnswer;
 import se.sundsvall.drakel.service.incomerules.IncomeRulesEvaluator;
 import se.sundsvall.drakel.service.incomerules.IncomeRulesResult;
+import se.sundsvall.drakel.service.incomerules.OctoberRule;
 import se.sundsvall.drakel.service.incomerules.SsbtekAvailability;
 import se.sundsvall.drakel.service.incomerules.SsbtekIncome;
 import se.sundsvall.drakel.service.incomerules.SsbtekIncomeExtractor;
-import se.sundsvall.drakel.service.incomerules.StudiehjalpOctoberRule;
 import tools.jackson.databind.json.JsonMapper;
 
 import static java.util.Optional.ofNullable;
@@ -55,15 +55,15 @@ public class IncomeBasisService {
 	private final FinancialAidIntegration financialAidIntegration;
 	private final IncomeRulesEvaluator incomeRulesEvaluator;
 	private final JsonMapper jsonMapper;
-	private final StudiehjalpProperties studiehjalpProperties;
+	private final OctoberRuleProperties octoberRuleProperties;
 
 	IncomeBasisService(final CareManagementIntegration careManagementIntegration, final FinancialAidIntegration financialAidIntegration,
-		final IncomeRulesEvaluator incomeRulesEvaluator, final JsonMapper jsonMapper, final StudiehjalpProperties studiehjalpProperties) {
+		final IncomeRulesEvaluator incomeRulesEvaluator, final JsonMapper jsonMapper, final OctoberRuleProperties octoberRuleProperties) {
 		this.careManagementIntegration = careManagementIntegration;
 		this.financialAidIntegration = financialAidIntegration;
 		this.incomeRulesEvaluator = incomeRulesEvaluator;
 		this.jsonMapper = jsonMapper;
-		this.studiehjalpProperties = studiehjalpProperties;
+		this.octoberRuleProperties = octoberRuleProperties;
 	}
 
 	/**
@@ -179,7 +179,7 @@ public class IncomeBasisService {
 		careManagementIntegration.prepareCalculation(municipalityId, namespace, toCalculationRequest(errandId, applicationMonth, applicant, coApplicant)
 			.classifiedIncomes(NO_CLASSIFIED_INCOMES)
 			.unhandledIncomes(List.of())
-			.changeWarnings(collectStudiehjalpWarnings(household, applicationMonth))
+			.changeWarnings(collectOctoberRuleWarnings(household, applicationMonth))
 			.ssbtekError(true));
 	}
 
@@ -189,7 +189,7 @@ public class IncomeBasisService {
 		final var incomes = collectIncomes(basis);
 		final var result = incomeRulesEvaluator.evaluate(incomes, collectAnswers(basis), applicationMonth);
 		final var unhandled = collectUnhandledIncomes(result, household, coApplicant);
-		final var changeWarnings = collectStudiehjalpWarnings(household, applicationMonth);
+		final var changeWarnings = collectOctoberRuleWarnings(household, applicationMonth);
 
 		careManagementIntegration.prepareCalculation(municipalityId, namespace, toCalculationRequest(errandId, applicationMonth, applicant, coApplicant)
 			.classifiedIncomes(jsonMapper.writeValueAsString(result.classified()))
@@ -270,19 +270,19 @@ public class IncomeBasisService {
 	}
 
 	/** One warning per household, for anyone in it: the applicant, the co-applicant and every child, read or not. */
-	private List<String> collectStudiehjalpWarnings(final HouseholdIdentifiers household, final YearMonth applicationMonth) {
-		if (!StudiehjalpOctoberRule.appliesTo(applicationMonth)) {
+	private List<String> collectOctoberRuleWarnings(final HouseholdIdentifiers household, final YearMonth applicationMonth) {
+		if (!OctoberRule.appliesTo(applicationMonth)) {
 			return List.of();
 		}
 		final var personIds = concat(Stream.of(household.getApplicantPersonId(), household.getCoApplicantPersonId()),
 			ofNullable(household.getChildren()).orElseGet(List::of).stream().map(HouseholdChild::getPersonId))
 			.toList();
-		final var hasYouth = StudiehjalpOctoberRule.hasYouth(applicationMonth, personIds);
-		LOG.info("Studiehjälp October rule evaluated (warning: {})", hasYouth);
+		final var hasYouth = OctoberRule.hasYouth(applicationMonth, personIds);
+		LOG.info("October rule evaluated (warning: {})", hasYouth);
 		if (!hasYouth) {
 			return List.of();
 		}
-		return List.of(studiehjalpProperties.warning());
+		return List.of(octoberRuleProperties.warning());
 	}
 
 	private record ChildBasis(String partyId, FinancialAidResponse basis) {}

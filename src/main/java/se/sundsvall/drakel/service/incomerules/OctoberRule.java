@@ -8,16 +8,17 @@ import java.util.Optional;
 import java.util.stream.Stream;
 
 /**
- * Verksamhetens säsongsregel: an October application warns when someone in the household turns 18, 19 or 20 that year,
- * counted on the birth year alone, whether or not CSN paid them studiehjälp (verksamheten 2026-12-11).
+ * The business's seasonal rule: an October application warns when someone in the household turns 18, 19 or 20 that
+ * year, counted on the birth year alone, whether or not CSN has paid them a study grant. Decided by the business on
+ * 2026-12-11.
  */
-public final class StudiehjalpOctoberRule {
+public final class OctoberRule {
 
 	static final Month APPLICATION_MONTH = Month.OCTOBER;
 	static final int YOUNGEST_AGE = 18;
 	static final int OLDEST_AGE = 20;
 
-	private StudiehjalpOctoberRule() {}
+	private OctoberRule() {}
 
 	public static boolean appliesTo(final YearMonth applicationMonth) {
 		return (applicationMonth != null) && applicationMonth.getMonth().equals(APPLICATION_MONTH);
@@ -28,7 +29,7 @@ public final class StudiehjalpOctoberRule {
 			return false;
 		}
 		return Optional.ofNullable(personIds).orElseGet(List::of).stream()
-			.flatMap(StudiehjalpOctoberRule::toBirthYear)
+			.flatMap(OctoberRule::toBirthYear)
 			.map(birthYear -> applicationMonth.getYear() - birthYear)
 			.anyMatch(age -> (age >= YOUNGEST_AGE) && (age <= OLDEST_AGE));
 	}

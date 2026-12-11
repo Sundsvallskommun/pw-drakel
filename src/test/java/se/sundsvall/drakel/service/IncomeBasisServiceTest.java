@@ -57,7 +57,7 @@ class IncomeBasisServiceTest {
 	private static final String CO_APPLICANT_PNR = "198505050505";
 	private static final String CHILD_PNR = "201001010003";
 	private static final String YOUTH_PNR = "200801011234";
-	private static final String STUDIEHJALP_WARNING = "Hushållet har en ungdom 18–20 år";
+	private static final String OCTOBER_RULE_WARNING = "Hushållet har en ungdom 18–20 år";
 	private static final YearMonth JUNE = YearMonth.of(2026, 6);
 	private static final YearMonth OCTOBER = YearMonth.of(2026, 10);
 
@@ -78,7 +78,7 @@ class IncomeBasisServiceTest {
 	@BeforeEach
 	void setUp() {
 		incomeBasisService = new IncomeBasisService(careManagementIntegrationMock, financialAidIntegrationMock, incomeRulesEvaluatorMock, JsonMapper.builder().build(),
-			new StudiehjalpProperties(STUDIEHJALP_WARNING));
+			new OctoberRuleProperties(OCTOBER_RULE_WARNING));
 	}
 
 	private boolean prepareJune(final boolean lastAttempt) {
@@ -387,14 +387,14 @@ class IncomeBasisServiceTest {
 
 	/** Two youths in the household, and the caseworker needs the warning once. */
 	@Test
-	void addsTheStudiehjalpWarningOncePerHousehold() {
+	void addsTheOctoberRuleWarningOncePerHousehold() {
 		mockHousehold(APPLICANT_PNR, null, new HouseholdChild().partyId("child-1").personId(YOUTH_PNR), new HouseholdChild().partyId("child-2").personId("200701011234"));
 		when(financialAidIntegrationMock.getFinancialAidBasis(eq(MUNICIPALITY_ID), any(), any(), any())).thenReturn(createEmptyFkBasis());
 		mockNoRulesFiring();
 
 		prepareOctober();
 
-		assertThat(captureRequest().getChangeWarnings()).containsExactly(STUDIEHJALP_WARNING);
+		assertThat(captureRequest().getChangeWarnings()).containsExactly(OCTOBER_RULE_WARNING);
 	}
 
 	@Test
@@ -405,7 +405,7 @@ class IncomeBasisServiceTest {
 
 		prepareOctober();
 
-		assertThat(captureRequest().getChangeWarnings()).containsExactly(STUDIEHJALP_WARNING);
+		assertThat(captureRequest().getChangeWarnings()).containsExactly(OCTOBER_RULE_WARNING);
 	}
 
 	/** A child without a party id is not read, but is still in the household. */
@@ -417,11 +417,11 @@ class IncomeBasisServiceTest {
 
 		prepareOctober();
 
-		assertThat(captureRequest().getChangeWarnings()).containsExactly(STUDIEHJALP_WARNING);
+		assertThat(captureRequest().getChangeWarnings()).containsExactly(OCTOBER_RULE_WARNING);
 	}
 
 	@Test
-	void sendsNoStudiehjalpWarningWithoutAYouth() {
+	void sendsNoOctoberRuleWarningWithoutAYouth() {
 		mockHousehold(APPLICANT_PNR, null, new HouseholdChild().partyId("child-1").personId(CHILD_PNR), new HouseholdChild().partyId("child-2"));
 		when(financialAidIntegrationMock.getFinancialAidBasis(eq(MUNICIPALITY_ID), any(), any(), any())).thenReturn(createEmptyFkBasis());
 		mockNoRulesFiring();
@@ -432,7 +432,7 @@ class IncomeBasisServiceTest {
 	}
 
 	@Test
-	void sendsNoStudiehjalpWarningOutsideOctober() {
+	void sendsNoOctoberRuleWarningOutsideOctober() {
 		mockHousehold(APPLICANT_PNR, null, new HouseholdChild().partyId("child-1").personId(YOUTH_PNR));
 		when(financialAidIntegrationMock.getFinancialAidBasis(eq(MUNICIPALITY_ID), any(), any(), any())).thenReturn(createEmptyFkBasis());
 		mockNoRulesFiring();
@@ -444,7 +444,7 @@ class IncomeBasisServiceTest {
 
 	/** The warning rests on the personal numbers alone, so a failed SSBTEK read keeps it. */
 	@Test
-	void keepsTheStudiehjalpWarningOnAReadFailure() {
+	void keepsTheOctoberRuleWarningOnAReadFailure() {
 		mockHousehold(APPLICANT_PNR, null, new HouseholdChild().partyId("child-1").personId(YOUTH_PNR));
 		when(financialAidIntegrationMock.getFinancialAidBasis(eq(MUNICIPALITY_ID), any(), any(), any())).thenReturn(createAgencyError());
 
@@ -452,7 +452,7 @@ class IncomeBasisServiceTest {
 
 		final var request = captureRequest();
 		assertThat(request.getSsbtekError()).isTrue();
-		assertThat(request.getChangeWarnings()).containsExactly(STUDIEHJALP_WARNING);
+		assertThat(request.getChangeWarnings()).containsExactly(OCTOBER_RULE_WARNING);
 	}
 
 	private static SsbtekIncome createIncome(final String benefit) {

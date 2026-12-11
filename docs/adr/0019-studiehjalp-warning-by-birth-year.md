@@ -16,7 +16,7 @@ asked every other agency about the whole household from June, data no rule used.
   household, the applicant, the co-applicant or any child, turns 18, 19 or 20 that year, counted on the birth year in
   the personal number alone.
 - A person without a personal number, or with one whose birth year cannot be read, gives no warning.
-- One warning per household. Its text is the property `studiehjalp.warning`, so verksamheten can change it without a
+- One warning per household. Its text is the property `october-rule.warning`, so verksamheten can change it without a
   release.
 - October reads SSBTEK over the process's window like every other month.
 

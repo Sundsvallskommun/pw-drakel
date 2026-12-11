@@ -94,7 +94,7 @@ A run of `PrepareIncomeBasisTask`:
    `ssbtekError: false` with the classified incomes, the unhandled items, the change warnings and the applicant's
    day-check facts. An a-kassa answer that could not be verified, a co-applicant without a personal number and a child
    without one become unhandled items for the caseworker. The change warnings carry only the studiehjälp
-   warning: in October, the text of `studiehjalp.warning` once when someone in the household turns 18 to 20 that year
+   warning: in October, the text of `october-rule.warning` once when someone in the household turns 18 to 20 that year
    ([adr/0019](../adr/0019-studiehjalp-warning-by-birth-year.md)). It needs no SSBTEK data, so the read failure of
    step 4 carries it too. care-management compares the incomes with the previous normberäkning itself
    ([adr/0010](../adr/0010-ssbtek-with-the-process.md)). The comparison period fills in a benefit only for the person
