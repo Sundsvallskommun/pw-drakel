@@ -15,7 +15,7 @@
     <bpmn:documentation>Rakel 2.0 – ärendeberedning för ekonomiskt bistånd (VOF/IFO), NYANSÖKAN.
 
 Flöde: status UNDER_REVIEW → aktualisera/arkivera ansökan i Lifecare → status AWAITING_DECISION → vänta på
-handläggarens beslut → samma effektuering som återansökansprocessen (rakel-ekonomiskt-bistand).
+handläggarens beslut → samma effektuering som återansökansprocessen (rakel-ekonomiskt-bistand-ateransokan).
 
 Sedan 2026-09-30 väntar processen på beslutet (kvarlistan A1). Tidigare slutade den efter aktualiseringen och ärendet blev
 kvar i UNDER_REVIEW för alltid: careM:s finalize kräver AWAITING_DECISION, beslutet korreleras som PaymentDecisionReceived

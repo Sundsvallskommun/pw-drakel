@@ -2,6 +2,17 @@
 
 Every change to the service, newest date first. One short line per change.
 
+## 2026-12-11
+
+- Raise an incident at once on any client error from financial-aid instead of retrying it as a failed SSBTEK read.
+- Count an income agency that financial-aid reports as failed as an SSBTEK read failure instead of as no incomes.
+- Rename the renewal process to rakel-ekonomiskt-bistand-ateransokan, to be deployed together with api-service-caremanagement.
+- Warn in an October application when someone in the household turns 18 to 20 that year, instead of comparing studiehjälp payments in June and September, and stop reading SSBTEK from June in October.
+
+## 2026-12-09
+
+- Raise an incident at once when the income basis step gets a fromDate or toDate that is not a date.
+
 ## 2026-12-07
 
 - Split the actualisation into a create step and a record step, and record it in api-service-caremanagement with one call.

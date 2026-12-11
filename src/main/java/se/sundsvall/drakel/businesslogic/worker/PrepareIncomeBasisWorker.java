@@ -48,8 +48,8 @@ public class PrepareIncomeBasisWorker extends AbstractTaskWorker {
 			getRequiredVariable(externalTask, PROCESS_VARIABLE_APPLICANT),
 			getOptionalVariable(externalTask, PROCESS_VARIABLE_CO_APPLICANT),
 			getRequiredMonthVariable(externalTask, PROCESS_VARIABLE_APPLICATION_MONTH),
-			getRequiredVariable(externalTask, PROCESS_VARIABLE_FROM_DATE),
-			getRequiredVariable(externalTask, PROCESS_VARIABLE_TO_DATE),
+			getRequiredDateVariable(externalTask, PROCESS_VARIABLE_FROM_DATE),
+			getRequiredDateVariable(externalTask, PROCESS_VARIABLE_TO_DATE),
 			lastAttempt);
 
 		logInfo("Income basis of errand {} prepared (SSBTEK error: {})", sanitizeForLogging(errandId), ssbtekError);

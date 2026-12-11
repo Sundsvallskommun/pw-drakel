@@ -42,7 +42,7 @@ class ProcessResourceTest {
 		errandEvent.setEventType("UPDATE");
 		errandEvent.setEventSubType("ERRAND");
 		errandEvent.setErrandId(errandId);
-		errandEvent.setProcessKey("rakel-ekonomiskt-bistand");
+		errandEvent.setProcessKey("rakel-ekonomiskt-bistand-ateransokan");
 		errandEvent.setStartAllowed(false);
 
 		// Act

@@ -125,7 +125,7 @@ components:
         processKey:
           type: string
           description: "Key of the process to start for the errand, by its type"
-          example: rakel-ekonomiskt-bistand
+          example: rakel-ekonomiskt-bistand-ateransokan
         startAllowed:
           type: boolean
           description: |

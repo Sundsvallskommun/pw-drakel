@@ -62,7 +62,7 @@ First row only.
 `IncomeChangeFeeder.threshold` in careM, on every daily prepare. Once per Lifecare income type that is new or has
 changed amount since the previous normberäkning. Not called when there is no previous normberäkning.
 
-This service does not call it. Its change warnings carry only the studiehjälp September rule, see
+This service does not call it. Its change warnings carry only the studiehjälp warning, see
 [integrations/financial-aid.md](../integrations/financial-aid.md).
 
 ### Inputs

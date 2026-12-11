@@ -11,7 +11,7 @@
   <bpmn:message id="Message_PaymentDecision" name="PaymentDecisionReceived" />
   <bpmn:message id="Message_ErrandWithdrawn" name="ErrandWithdrawn" />
 
-  <bpmn:process id="rakel-ekonomiskt-bistand" name="rakel-ekonomiskt-bistand" isExecutable="true" camunda:historyTimeToLive="P180D">
+  <bpmn:process id="rakel-ekonomiskt-bistand-ateransokan" name="rakel-ekonomiskt-bistand-ateransokan" isExecutable="true" camunda:historyTimeToLive="P180D">
     <bpmn:documentation>Rakel 2.0 – automatiserad ärendeberedning för ekonomiskt bistånd (VOF/IFO), återansökan.
 
 Startas av pw-drakel (tenant DRAKEL) på api-service-caremanagements ärendehändelse när ett EB-återansökansärende
@@ -369,7 +369,7 @@ Ingenting skrivs till Lifecare på vägen ut: inget beslut, ingen utbetalning, i
   </bpmn:process>
 
   <bpmndi:BPMNDiagram id="BPMNDiagram_1">
-    <bpmndi:BPMNPlane id="BPMNPlane_1" bpmnElement="rakel-ekonomiskt-bistand">
+    <bpmndi:BPMNPlane id="BPMNPlane_1" bpmnElement="rakel-ekonomiskt-bistand-ateransokan">
       <bpmndi:BPMNShape id="Shape_start" bpmnElement="start">
         <dc:Bounds x="160" y="182" width="36" height="36" />
       </bpmndi:BPMNShape>

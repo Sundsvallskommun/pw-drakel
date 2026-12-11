@@ -1,28 +1,53 @@
 package se.sundsvall.drakel.service.incomerules;
 
+import generated.se.sundsvall.financialaid.AgencyStatus;
+import generated.se.sundsvall.financialaid.AgencyStatuses;
+import generated.se.sundsvall.financialaid.FinancialAidResponse;
 import java.util.List;
-import tools.jackson.databind.JsonNode;
+import java.util.Objects;
+import java.util.Optional;
+import java.util.stream.Stream;
+
+import static generated.se.sundsvall.financialaid.AgencyStatus.ResultEnum.ERROR;
+import static java.util.stream.Collectors.joining;
 
 /**
- * Reads the JSON tree rather than a {@code Map}: the FEEL engine's Jackson module binds nested objects to its own map
- * type, which an {@code instanceof Map} test misses. Only the agencies the income rules read count.
+ * Whether an agency the income rules read could not answer, by financial-aid's status per agency. A basis without
+ * status, such as a co-applicant who was not read, is no failure.
  */
 public final class SsbtekAvailability {
 
-	private static final String KEY_ERROR = "error";
-
-	private static final List<String> INCOME_BEARING_AGENCIES = List.of("fk", "so", "csn");
-
 	private SsbtekAvailability() {}
 
-	/** An empty basis is a person with no data, not a failure. */
-	public static boolean hasReadFailure(final JsonNode basis) {
-		if (basis == null || basis.isNull() || basis.isMissingNode() || basis.isEmpty()) {
-			return false;
-		}
-		if (basis.has(KEY_ERROR)) {
-			return true;
-		}
-		return INCOME_BEARING_AGENCIES.stream().anyMatch(agency -> basis.path(agency).has(KEY_ERROR));
+	/**
+	 * Each income-bearing agency that answered with an error, as agency, error source and code, such as "fk ERROR BT/403".
+	 */
+	public static List<String> describeReadFailures(final FinancialAidResponse basis) {
+		return Optional.ofNullable(basis)
+			.map(FinancialAidResponse::getStatus)
+			.map(SsbtekAvailability::streamIncomeBearingAgencies)
+			.orElseGet(Stream::empty)
+			.filter(agency -> (agency.status() != null) && (agency.status().getResult() == ERROR))
+			.map(SsbtekAvailability::toDescription)
+			.toList();
 	}
+
+	private static Stream<AgencyOutcome> streamIncomeBearingAgencies(final AgencyStatuses statuses) {
+		return Stream.of(
+			new AgencyOutcome("fk", statuses.getFk()),
+			new AgencyOutcome("so", statuses.getSo()),
+			new AgencyOutcome("csn", statuses.getCsn()));
+	}
+
+	private static String toDescription(final AgencyOutcome agency) {
+		final var errorSource = Optional.ofNullable(agency.status().getErrorSource()).map(AgencyStatus.ErrorSourceEnum::getValue).orElse(null);
+		final var cause = Stream.of(errorSource, agency.status().getErrorCode())
+			.filter(Objects::nonNull)
+			.collect(joining("/"));
+		return Stream.of(agency.name(), ERROR.getValue(), cause)
+			.filter(part -> !part.isEmpty())
+			.collect(joining(" "));
+	}
+
+	private record AgencyOutcome(String name, AgencyStatus status) {}
 }

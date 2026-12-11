@@ -16,7 +16,7 @@
 
 Speglar nyansökansprocessen (rakel-ekonomiskt-bistand-nyansokan): status UNDER_REVIEW → aktualisera/arkivera
 ansökan i Lifecare → status AWAITING_DECISION → vänta på handläggarens beslut → samma effektuering som
-återansökansprocessen (rakel-ekonomiskt-bistand). En tilläggsansökan kompletterar ett pågående bistånd, så careM
+återansökansprocessen (rakel-ekonomiskt-bistand-ateransokan). En tilläggsansökan kompletterar ett pågående bistånd, så careM
 bygger ingen ny normberäkning här.
 
 Sedan 2026-09-30 väntar processen på beslutet (kvarlistan A1). Tidigare slutade den efter aktualiseringen och ärendet blev

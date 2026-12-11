@@ -19,6 +19,51 @@
 		"headers": {
 			"Content-Type": "application/json"
 		},
-		"jsonBody": {}
+		"jsonBody": {
+			"af": {},
+			"csn": {},
+			"fk": {},
+			"skv": {},
+			"so": {},
+			"tns": {},
+			"miv": {},
+			"status": {
+				"af": {
+					"result": "NO_DATA",
+					"fromDate": "2026-10-01",
+					"toDate": "2026-12-31"
+				},
+				"csn": {
+					"result": "NO_DATA",
+					"fromDate": "2026-10-01",
+					"toDate": "2026-12-31"
+				},
+				"fk": {
+					"result": "NO_DATA",
+					"fromDate": "2026-10-01",
+					"toDate": "2026-12-31"
+				},
+				"skv": {
+					"result": "NO_DATA",
+					"fromDate": "2026-10-01",
+					"toDate": "2026-12-31"
+				},
+				"so": {
+					"result": "NO_DATA",
+					"fromDate": "2026-10-01",
+					"toDate": "2026-12-31"
+				},
+				"tns": {
+					"result": "NO_DATA",
+					"fromDate": "2026-10-01",
+					"toDate": "2026-12-31"
+				},
+				"miv": {
+					"result": "NO_DATA",
+					"fromDate": "2026-10-01",
+					"toDate": "2026-12-31"
+				}
+			}
+		}
 	}
 }

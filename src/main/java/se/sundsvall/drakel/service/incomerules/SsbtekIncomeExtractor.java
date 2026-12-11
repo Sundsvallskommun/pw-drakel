@@ -1,5 +1,6 @@
 package se.sundsvall.drakel.service.incomerules;
 
+import generated.se.sundsvall.financialaid.FinancialAidResponse;
 import java.math.BigDecimal;
 import java.time.DayOfWeek;
 import java.time.LocalDate;
@@ -16,17 +17,15 @@ import java.util.stream.Stream;
 import static java.util.Optional.ofNullable;
 
 /**
- * Reads the untyped financial-aid basis defensively: most agencies are SSBTEK XML converted to JSON, where a repeated
- * element arrives as either an object or a list. fk is LEFI JSON, and PM's payments arrive inside it. Amounts are
- * always the payment's own net, never a sum of its rows, and sub-benefit and amount type are only read from a payment
- * with exactly one row. A payment without a readable net amount is skipped, so it is no income.
+ * Reads each agency's untyped answer in the financial-aid basis defensively: most agencies are SSBTEK XML converted to
+ * JSON, where a repeated element arrives as either an object or a list. fk is LEFI JSON, and PM's payments arrive
+ * inside
+ * it. Amounts are always the payment's own net, never a sum of its rows, and sub-benefit and amount type are only read
+ * from a payment with exactly one row. A payment without a readable net amount is skipped, so it is no income.
  */
 public final class SsbtekIncomeExtractor {
 
-	private static final String AGENCY_AF = "af";
-	private static final String AGENCY_FK = "fk";
 	private static final String AGENCY_SO = "so";
-	private static final String AGENCY_CSN = "csn";
 
 	private static final String PM_BENEFIT = "PM";
 	private static final String PM_BENEFIT_PRELIMINARY = "PM-Prel";
@@ -41,17 +40,17 @@ public final class SsbtekIncomeExtractor {
 
 	private SsbtekIncomeExtractor() {}
 
-	public static List<SsbtekIncome> extractIncomes(final Map<String, ?> agencyBasis, final ApplicantRole role) {
-		if (agencyBasis == null) {
+	public static List<SsbtekIncome> extractIncomes(final FinancialAidResponse basis, final ApplicantRole role) {
+		if (basis == null) {
 			return List.of();
 		}
 
-		final var fk = asMap(agencyBasis.get(AGENCY_FK));
+		final var fk = asMap(basis.getFk());
 		final var incomes = new ArrayList<SsbtekIncome>();
 		incomes.addAll(extractSocialInsurancePayments(fk, role));
 		incomes.addAll(extractPensionAuthorityPayments(fk, role));
-		incomes.addAll(extractUnemploymentBenefitPayments(asMap(agencyBasis.get(AGENCY_SO)), role));
-		incomes.addAll(extractStudySupportPayments(asMap(agencyBasis.get(AGENCY_CSN)), role));
+		incomes.addAll(extractUnemploymentBenefitPayments(asMap(basis.getSo()), role));
+		incomes.addAll(extractStudySupportPayments(asMap(basis.getCsn()), role));
 		return List.copyOf(incomes);
 	}
 
@@ -210,23 +209,23 @@ public final class SsbtekIncomeExtractor {
 	}
 
 	/** Separate from the incomes: an a-kassa that could not answer yields no incomes, as one with nothing to report. */
-	public static List<AgencyAnswer> extractAnswers(final Map<String, ?> agencyBasis) {
-		if (agencyBasis == null) {
+	public static List<AgencyAnswer> extractAnswers(final FinancialAidResponse basis) {
+		if (basis == null) {
 			return List.of();
 		}
-		return extractUnemploymentBenefitAnswers(asMap(agencyBasis.get(AGENCY_SO)));
+		return extractUnemploymentBenefitAnswers(asMap(basis.getSo()));
 	}
 
 	/**
-	 * An agency absent or answering with an {@code error} is unread ({@code null}), never "answered with nothing". Both
-	 * paths come from the AF XSD and the LEFI schema and have not yet been seen in a real SSBTEK answer.
+	 * An agency that gave no data, financial-aid's empty object, is unread ({@code null}), never "answered with nothing".
+	 * Both paths come from the AF XSD and the LEFI schema and have not yet been seen in a real SSBTEK answer.
 	 */
-	public static DayCheckFacts extractDayCheckFacts(final Map<String, ?> agencyBasis) {
-		if (agencyBasis == null) {
+	public static DayCheckFacts extractDayCheckFacts(final FinancialAidResponse basis) {
+		if (basis == null) {
 			return new DayCheckFacts(null, null, null);
 		}
-		final var af = toAnsweredAgency(agencyBasis.get(AGENCY_AF));
-		final var fk = toAnsweredAgency(agencyBasis.get(AGENCY_FK));
+		final var af = asMap(basis.getAf());
+		final var fk = asMap(basis.getFk());
 		return new DayCheckFacts(extractEconomicDecisionPeriods(af), extractConsumedDays(fk), hasConsumedAllDays(fk));
 	}
 
@@ -264,14 +263,6 @@ public final class SsbtekIncomeExtractor {
 			.map(decision -> new DayCheckFacts.DecisionPeriod(toDate(decision.get("BeslutFrom")), toDate(decision.get("BeslutTom"))))
 			.filter(period -> (period.from() != null) || (period.to() != null))
 			.toList();
-	}
-
-	private static Map<String, Object> toAnsweredAgency(final Object agency) {
-		final var map = asMap(agency);
-		if (map.containsKey("error")) {
-			return Map.of();
-		}
-		return map;
 	}
 
 	private static List<AgencyAnswer> extractUnemploymentBenefitAnswers(final Map<String, Object> so) {

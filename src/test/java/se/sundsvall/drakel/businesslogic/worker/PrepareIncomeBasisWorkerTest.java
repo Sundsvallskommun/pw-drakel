@@ -1,5 +1,6 @@
 package se.sundsvall.drakel.businesslogic.worker;
 
+import java.time.LocalDate;
 import java.time.YearMonth;
 import java.util.HashMap;
 import java.util.Map;
@@ -59,7 +60,7 @@ class PrepareIncomeBasisWorkerTest {
 		mockVariables(present);
 		when(failureHandlerMock.isLastAttempt(externalTaskMock)).thenReturn(false);
 		when(incomeBasisServiceMock.prepareIncomeBasis("2281", "FINANCIAL_ASSISTANCE", "errand-id", "party-id", "co-party-id", YearMonth.of(2026, 6),
-			"2026-04-01", "2026-06-30", false)).thenReturn(true);
+			LocalDate.of(2026, 4, 1), LocalDate.of(2026, 6, 30), false)).thenReturn(true);
 
 		assertThat(worker.executeBusinessLogic(externalTaskMock)).isEqualTo(Map.of("ssbtekError", true));
 	}
@@ -69,7 +70,7 @@ class PrepareIncomeBasisWorkerTest {
 		mockVariables(VARIABLES);
 		when(failureHandlerMock.isLastAttempt(externalTaskMock)).thenReturn(true);
 		when(incomeBasisServiceMock.prepareIncomeBasis("2281", "FINANCIAL_ASSISTANCE", "errand-id", "party-id", null, YearMonth.of(2026, 6),
-			"2026-04-01", "2026-06-30", true)).thenReturn(false);
+			LocalDate.of(2026, 4, 1), LocalDate.of(2026, 6, 30), true)).thenReturn(false);
 
 		assertThat(worker.executeBusinessLogic(externalTaskMock)).isEqualTo(Map.of("ssbtekError", false));
 	}
@@ -111,6 +112,21 @@ class PrepareIncomeBasisWorkerTest {
 		assertThatThrownBy(() -> worker.executeBusinessLogic(externalTaskMock))
 			.isInstanceOf(NonRetryableException.class)
 			.hasMessage("Process variable 'applicationMonth' is not a month (yyyy-MM)");
+		verifyNoInteractions(incomeBasisServiceMock);
+	}
+
+	@ParameterizedTest
+	@ValueSource(strings = {
+		"fromDate", "toDate"
+	})
+	void raisesAnIncidentWithoutPreparingTheBasisWhenADateIsNoDate(final String name) {
+		final var present = new HashMap<>(VARIABLES);
+		present.put(name, "2026-06");
+		mockVariables(present);
+
+		assertThatThrownBy(() -> worker.executeBusinessLogic(externalTaskMock))
+			.isInstanceOf(NonRetryableException.class)
+			.hasMessage("Process variable '%s' is not a date (yyyy-MM-dd)".formatted(name));
 		verifyNoInteractions(incomeBasisServiceMock);
 	}
 

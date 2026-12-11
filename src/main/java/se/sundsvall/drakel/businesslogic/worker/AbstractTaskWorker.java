@@ -1,5 +1,6 @@
 package se.sundsvall.drakel.businesslogic.worker;
 
+import java.time.LocalDate;
 import java.time.YearMonth;
 import java.time.format.DateTimeParseException;
 import java.util.List;
@@ -123,6 +124,16 @@ public abstract class AbstractTaskWorker implements ExternalTaskHandler {
 			return YearMonth.parse(value);
 		} catch (final DateTimeParseException e) {
 			throw new NonRetryableException("Process variable '%s' is not a month (yyyy-MM)".formatted(name), e);
+		}
+	}
+
+	/** A required variable that must be a date, {@code yyyy-MM-dd}. Another form is wrong on every retry. */
+	protected LocalDate getRequiredDateVariable(final ExternalTask externalTask, final String name) {
+		final var value = getRequiredVariable(externalTask, name);
+		try {
+			return LocalDate.parse(value);
+		} catch (final DateTimeParseException e) {
+			throw new NonRetryableException("Process variable '%s' is not a date (yyyy-MM-dd)".formatted(name), e);
 		}
 	}
 

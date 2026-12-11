@@ -17,7 +17,7 @@
 			{
 				"matchesJsonPath": {
 					"expression": "$.processKey",
-					"equalTo": "rakel-ekonomiskt-bistand"
+					"equalTo": "rakel-ekonomiskt-bistand-ateransokan"
 				}
 			},
 			{

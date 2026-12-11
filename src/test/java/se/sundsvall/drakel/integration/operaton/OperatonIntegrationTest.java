@@ -45,7 +45,7 @@ class OperatonIntegrationTest {
 
 	private static final String DECISION_KEY = "Decision_inkomstRalista";
 	private static final String ERRAND_ID = "3ddab9bd-2913-479c-bcba-2bdedc372d0b";
-	private static final String PROCESS_KEY = "rakel-ekonomiskt-bistand";
+	private static final String PROCESS_KEY = "rakel-ekonomiskt-bistand-ateransokan";
 	private static final String DEFINITION_ID = "rakel-ekonomiskt-bistand-nyansokan:1:3c3755ad-b1a7-11f1-af7f-7aca4f79b75a";
 
 	@Mock

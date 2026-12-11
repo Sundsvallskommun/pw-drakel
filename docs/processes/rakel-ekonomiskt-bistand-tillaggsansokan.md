@@ -15,7 +15,7 @@ The model is the new application's, step for step. Two things differ:
 
 ## Started by
 
-As the renewal, see [rakel-ekonomiskt-bistand.md](rakel-ekonomiskt-bistand.md#started-by), on an event with
+As the renewal, see [rakel-ekonomiskt-bistand-ateransokan.md](rakel-ekonomiskt-bistand-ateransokan.md#started-by), on an event with
 `processKey` `rakel-ekonomiskt-bistand-tillaggsansokan`. Start variables as in
 [rakel-ekonomiskt-bistand-nyansokan.md](rakel-ekonomiskt-bistand-nyansokan.md#started-by).
 
@@ -33,4 +33,4 @@ As in [rakel-ekonomiskt-bistand-nyansokan.md](rakel-ekonomiskt-bistand-nyansokan
 
 ## When a step fails
 
-As in [rakel-ekonomiskt-bistand.md](rakel-ekonomiskt-bistand.md#when-a-step-fails).
+As in [rakel-ekonomiskt-bistand-ateransokan.md](rakel-ekonomiskt-bistand-ateransokan.md#when-a-step-fails).

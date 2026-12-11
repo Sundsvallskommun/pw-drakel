@@ -1,19 +1,19 @@
-# rakel-ekonomiskt-bistand
+# rakel-ekonomiskt-bistand-ateransokan
 
 The renewal application (återansökan) for financial assistance. Model:
-`src/main/resources/processmodels/rakel-ekonomiskt-bistand.bpmn`, deployed under tenant `DRAKEL`, see
+`src/main/resources/processmodels/rakel-ekonomiskt-bistand-ateransokan.bpmn`, deployed under tenant `DRAKEL`, see
 [operaton/deployment.md](../operaton/deployment.md).
 
 ## Started by
 
 This service, in tenant `DRAKEL`, on an errand event from api-service-caremanagement that carries `processKey`
-`rakel-ekonomiskt-bistand` and `startAllowed`, when the errand has no running instance of the process. Which events
+`rakel-ekonomiskt-bistand-ateransokan` and `startAllowed`, when the errand has no running instance of the process. Which events
 start a process is in [operaton/process-instances.md](../operaton/process-instances.md#errand-events). The business
 key is the errand id. Whether care-management in Drakel sends these events yet is in
 [architecture.md](../architecture.md).
 
 Start variables, all strings: `municipalityId`, `namespace`, `applicant` (party id), `coApplicant` (party id,
-optional), `applicationMonth` (`yyyy-MM`), `fromDate` and `toDate` (the SSBTEK window). care-management works the
+optional), `applicationMonth` (`yyyy-MM`), `fromDate` and `toDate` (`yyyy-MM-dd`, the SSBTEK window). care-management works the
 window out: from the first day of the month two months before the application month to the last day of the
 application month, such as `2026-10-01` to `2026-12-31` for `2026-12`. This service takes the dates as sent. No
 personal numbers are start variables.
@@ -94,5 +94,5 @@ whose worker takes the business key. Variables written during the run:
 No step can be skipped: the model catches no error. A failing worker is retried and then raises an incident, which
 stops the instance at that step, see [operaton/external-tasks.md](../operaton/external-tasks.md#when-a-worker-fails)
 and the rules in [architecture.md](../architecture.md#rules-for-every-step).
-An SSBTEK read that fails on the last attempt does not raise one: `PrepareIncomeBasisTask` reports it as
+An SSBTEK read that fails on the last attempt for any reason but a client error does not raise one: `PrepareIncomeBasisTask` reports it as
 `ssbtekError`, and `daily_retry` tries again after 30 minutes.

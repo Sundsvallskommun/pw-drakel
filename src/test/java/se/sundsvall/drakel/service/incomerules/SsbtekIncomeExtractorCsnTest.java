@@ -1,5 +1,6 @@
 package se.sundsvall.drakel.service.incomerules;
 
+import generated.se.sundsvall.financialaid.FinancialAidResponse;
 import java.math.BigDecimal;
 import java.time.LocalDate;
 import java.time.Month;
@@ -18,8 +19,8 @@ import static se.sundsvall.drakel.service.incomerules.ApplicantRole.APPLICANT;
  */
 class SsbtekIncomeExtractorCsnTest {
 
-	private static Map<String, Object> createPersonBasis(final Map<String, Object> person) {
-		return Map.of("csn", Map.of("Personer", Map.of("Person", person)));
+	private static FinancialAidResponse createPersonBasis(final Map<String, Object> person) {
+		return new FinancialAidResponse().csn(Map.of("Personer", Map.of("Person", person)));
 	}
 
 	@Test

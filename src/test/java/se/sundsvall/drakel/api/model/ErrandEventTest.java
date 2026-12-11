@@ -52,7 +52,7 @@ class ErrandEventTest {
 			.withEventType(UPDATE)
 			.withEventSubType("DECISION")
 			.withErrandId(errandId)
-			.withProcessKey("rakel-ekonomiskt-bistand")
+			.withProcessKey("rakel-ekonomiskt-bistand-ateransokan")
 			.withStartAllowed(true)
 			.withStartVariables(startVariables)
 			.withDecision(APPROVED)
@@ -63,7 +63,7 @@ class ErrandEventTest {
 		assertThat(bean.getEventType()).isEqualTo(UPDATE);
 		assertThat(bean.getEventSubType()).isEqualTo("DECISION");
 		assertThat(bean.getErrandId()).isEqualTo(errandId);
-		assertThat(bean.getProcessKey()).isEqualTo("rakel-ekonomiskt-bistand");
+		assertThat(bean.getProcessKey()).isEqualTo("rakel-ekonomiskt-bistand-ateransokan");
 		assertThat(bean.isStartAllowed()).isTrue();
 		assertThat(bean.getStartVariables()).isSameAs(startVariables);
 		assertThat(bean.getDecision()).isEqualTo(APPROVED);
