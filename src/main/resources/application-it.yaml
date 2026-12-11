@@ -41,3 +41,5 @@ config:
     token-uri: http://localhost:${wiremock.server.port:}/api-gateway/token
     client-id: client.id
     client-secret: client.secret
+studiehjalp:
+  warning: Hushållet har en ungdom 18–20 år – kontrollera om ungdomen ska ha studiehjälp

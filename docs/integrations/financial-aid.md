@@ -87,25 +87,21 @@ A run of `PrepareIncomeBasisTask`:
    counts as no read failure. The warning logged names each failed agency with its error source and code, such as
    `fk ERROR BT/403`, never the agency's message. A read failure posts `errandId`, `applicationMonth`, `applicant`, `coApplicant`
    when the process names one, `ssbtekError: true`, `classifiedIncomes` as the empty string `""`, and
-   `unhandledIncomes` and `changeWarnings` as empty lists. It sends no `dayCheckBasis`. `classifiedIncomes` is a
+   `unhandledIncomes` as an empty list, and `changeWarnings` as in step 5. It sends no `dayCheckBasis`. `classifiedIncomes` is a
    string holding a JSON list, and it is blank rather than `"[]"` because care-management reads an empty list as "no
    incomes this month" and would clear last run's rows.
 5. Otherwise classifies the incomes and the a-kassors' answers with the DMN decisions, and posts
    `ssbtekError: false` with the classified incomes, the unhandled items, the change warnings and the applicant's
    day-check facts. An a-kassa answer that could not be verified, a co-applicant without a personal number and a child
-   without one become unhandled items for the caseworker. The change warnings carry only the studiehjälp September
-   rule of step 6: care-management compares the incomes with the previous normberäkning itself
+   without one become unhandled items for the caseworker. The change warnings carry only the studiehjälp
+   warning: in October, the text of `studiehjalp.warning` once when someone in the household turns 18 to 20 that year
+   ([adr/0019](../adr/0019-studiehjalp-warning-by-birth-year.md)). It needs no SSBTEK data, so the read failure of
+   step 4 carries it too. care-management compares the incomes with the previous normberäkning itself
    ([adr/0010](../adr/0010-ssbtek-with-the-process.md)). The comparison period fills in a benefit only for the person
    who has none of it in the control period: the applicant, the co-applicant and each child are kept apart
    ([adr/0015](../adr/0015-comparison-period-per-person-october-read-once.md)).
-6. In October the applicant and every child are read once, from June 1 (or `fromDate` when earlier) to the end of
-   October or today when earlier, since financial-aid refuses an end in the future (or `toDate` when later). That read serves both the income rules, which see only the incomes dated from
-   `fromDate` to `toDate`, and the studiehjälp September rule. It is the read of steps 3 and 4, so a failure is
-   retried and becomes a read failure on the last attempt; the warning is never dropped by a passing error. The
-   a-kassors' answers and the day-check facts come from the same wider read.
-
-Only `ssbtekError` becomes a process variable. The SSBTEK data and the classification leave as the body of the call
-to care-management.
+   Only `ssbtekError` becomes a process variable. The SSBTEK data and the classification leave as the body of the call
+   to care-management.
 
 The step takes the 20-minute lock every worker takes, which a large household can outlive, see
 [operaton/external-tasks.md](../operaton/external-tasks.md#locks). A client error (4xx) from financial-aid refuses

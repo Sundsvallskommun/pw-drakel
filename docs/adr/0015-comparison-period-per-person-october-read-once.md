@@ -1,6 +1,7 @@
 # 0015 The comparison period per person, one SSBTEK read in October
 
-**Status:** accepted, 2026-12-02
+**Status:** accepted, 2026-12-02. The October read part is superseded by
+[0019](0019-studiehjalp-warning-by-birth-year.md).
 
 ## Context
 

@@ -49,3 +49,5 @@ process-engine:
         bpmnResourcePattern: bpmnResourcePattern_2
         dmnResourcePattern: dmnResourcePattern_2
         formResourcePattern: formResourcePattern_2
+studiehjalp:
+  warning: Hushållet har en ungdom 18–20 år – kontrollera om ungdomen ska ha studiehjälp
