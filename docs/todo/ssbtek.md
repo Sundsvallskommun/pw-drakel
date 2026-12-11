@@ -20,6 +20,24 @@ failed agency reads as "no incomes".
 
 Done when financial-aid tells an agency error from an empty answer and `SsbtekAvailability` reads what it sends.
 
+## Decide the studiehjälp September rule
+
+`StudiehjalpSeptemberRule` warns in an October application when studiehjälp was paid in June but not in September. To
+see June, `IncomeBasisService` reads the applicant and every child from June 1 in October
+([adr/0015](../adr/0015-comparison-period-per-person-october-read-once.md)). The rule never fires:
+
+- CSN refuses a question more than two months back from today, so financial-aid asks CSN only from that day on. An
+  October read gets CSN's payments from mid-August at the earliest, never June, and the rule stays silent. Silent reads
+  as "nothing to warn about".
+- The wider read covers every agency, not only CSN. Every October errand reads Försäkringskassan, the a-kassor and the
+  rest from June for the whole household, data no rule uses.
+
+financial-aid suggests keeping an earlier CSN answer instead of reading CSN again. That breaks the rule that agency data
+never becomes a process variable, since the engine keeps every variable in its history.
+
+Done when verksamheten has decided whether the rule stays, where the June payment comes from if it does, and the
+October read is narrowed back to the process's window if it does not.
+
 ## Bound the run of the income step by its lock
 
 `PrepareIncomeBasisTask` holds a 20-minute lock, but its calls grow with the household: one SSBTEK read per person
