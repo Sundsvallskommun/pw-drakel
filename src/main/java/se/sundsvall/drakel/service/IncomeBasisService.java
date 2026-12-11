@@ -99,7 +99,7 @@ public class IncomeBasisService {
 			return true;
 		}
 
-		prepareCalculation(municipalityId, namespace, errandId, applicant, coApplicant, applicationMonth, fromDate, toDate, household, basis);
+		prepareCalculation(municipalityId, namespace, errandId, applicant, coApplicant, applicationMonth, household, basis);
 		return false;
 	}
 
@@ -184,7 +184,7 @@ public class IncomeBasisService {
 	}
 
 	private void prepareCalculation(final String municipalityId, final String namespace, final String errandId, final String applicant, final String coApplicant,
-		final YearMonth applicationMonth, final LocalDate fromDate, final LocalDate toDate, final HouseholdIdentifiers household, final HouseholdBasis basis) {
+		final YearMonth applicationMonth, final HouseholdIdentifiers household, final HouseholdBasis basis) {
 
 		final var incomes = collectIncomes(basis);
 		final var result = incomeRulesEvaluator.evaluate(incomes, collectAnswers(basis), applicationMonth);
