@@ -1,14 +1,10 @@
 package se.sundsvall.drakel.integration.lifecareintegrator;
 
-import generated.se.sundsvall.lifecareintegrator.ActualisationProposal;
-import generated.se.sundsvall.lifecareintegrator.Caseworker;
-import generated.se.sundsvall.lifecareintegrator.CreateActualisationRequest;
-import generated.se.sundsvall.lifecareintegrator.CreateResponse;
+import generated.se.sundsvall.lifecareintegrator.ActualisationIntakeResponse;
+import generated.se.sundsvall.lifecareintegrator.CreateActualisationIntakeRequest;
 import generated.se.sundsvall.lifecareintegrator.PagedPaymentResponse;
-import generated.se.sundsvall.lifecareintegrator.PagedServiceResponse;
 import io.github.resilience4j.circuitbreaker.annotation.CircuitBreaker;
 import java.time.LocalDate;
-import java.util.List;
 import org.springframework.cloud.openfeign.FeignClient;
 import org.springframework.format.annotation.DateTimeFormat;
 import org.springframework.http.ResponseEntity;
@@ -42,31 +38,11 @@ public interface LifecareIntegratorClient {
 		@RequestParam @DateTimeFormat(iso = DATE) LocalDate from,
 		@RequestParam @DateTimeFormat(iso = DATE) LocalDate to);
 
-	@GetMapping(path = "/{municipalityId}/services", produces = APPLICATION_JSON_VALUE)
-	ResponseEntity<PagedServiceResponse> getServices(
+	@PostMapping(path = "/{municipalityId}/actualisations/intake", consumes = APPLICATION_JSON_VALUE, produces = APPLICATION_JSON_VALUE)
+	ResponseEntity<ActualisationIntakeResponse> createActualisationIntake(
 		@RequestHeader(ERRAND_ID_HEADER) String errandId,
 		@PathVariable String municipalityId,
-		@RequestParam String partyId,
-		@RequestParam @DateTimeFormat(iso = DATE) LocalDate from,
-		@RequestParam @DateTimeFormat(iso = DATE) LocalDate to);
-
-	@GetMapping(path = "/{municipalityId}/users", produces = APPLICATION_JSON_VALUE)
-	ResponseEntity<List<Caseworker>> getUsers(
-		@RequestHeader(ERRAND_ID_HEADER) String errandId,
-		@PathVariable String municipalityId,
-		@RequestParam Integer limit);
-
-	@GetMapping(path = "/{municipalityId}/actualisations/proposal", produces = APPLICATION_JSON_VALUE)
-	ResponseEntity<ActualisationProposal> getActualisationProposal(
-		@RequestHeader(ERRAND_ID_HEADER) String errandId,
-		@PathVariable String municipalityId,
-		@RequestParam String partyId);
-
-	@PostMapping(path = "/{municipalityId}/actualisations", consumes = APPLICATION_JSON_VALUE, produces = APPLICATION_JSON_VALUE)
-	ResponseEntity<CreateResponse> createActualisation(
-		@RequestHeader(ERRAND_ID_HEADER) String errandId,
-		@PathVariable String municipalityId,
-		@RequestBody CreateActualisationRequest request);
+		@RequestBody CreateActualisationIntakeRequest request);
 
 	@PostMapping(path = "/{municipalityId}/actualisations/{actualisationId}/attachments", consumes = MULTIPART_FORM_DATA_VALUE, produces = ALL_VALUE)
 	ResponseEntity<Void> addActualisationAttachment(

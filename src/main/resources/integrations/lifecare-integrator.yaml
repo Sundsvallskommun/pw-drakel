@@ -35,6 +35,9 @@ tags:
 - name: ProfessionalWeb calculations
   description: "Lifecare ProfessionalWeb calculations (beräkningar), with Lifecare's\
     \ JSON passed through untouched"
+- name: Access log
+  description: "Who accessed which Lifecare object, read one key at a time within\
+    \ a municipality"
 - name: ProfessionalWeb payments
   description: "Lifecare ProfessionalWeb payments (utbetalningar), payees and households,\
     \ with Lifecare's JSON passed through untouched"
@@ -45,8 +48,6 @@ tags:
 - name: Decisions
   description: "Unified decision resource, merging the Lifecare elderly care (SoL\
     \ + LSS) and family care decision sources"
-- name: ProfessionalWeb
-  description: Pass-through to Lifecare ProfessionalWeb for api-service-caremanagement
 - name: Calculations
   description: Calculation (normberäkning) resource for the Lifecare family care system
 - name: Services
@@ -81,6 +82,23 @@ paths:
           format: int64
           exclusiveMinimum: 0
         example: 7
+      - name: X-Sent-By
+        in: header
+        description: "The user in the client system, at most 255 characters with a\
+          \ type of at most 64"
+        required: true
+        schema:
+          type: string
+        example: joe01doe; type=adAccount
+      - name: X-Reference
+        in: header
+        description: "The client's own reference for the call, such as an errand id,\
+          \ stored with every access it logs"
+        required: false
+        schema:
+          type: string
+          maxLength: 255
+        example: ERRAND-42
       responses:
         "200":
           description: Lifecare's answer
@@ -88,6 +106,13 @@ paths:
             application/json:
               schema:
                 type: object
+        "503":
+          description: "An integration is refused at once while its circuit breaker\
+            \ is open, or the access could not be logged so the answer is withheld"
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/Problem"
         "400":
           description: Bad request
           content:
@@ -121,9 +146,9 @@ paths:
             application/problem+json:
               schema:
                 $ref: "#/components/schemas/Problem"
-        "503":
-          description: An integration is refused at once while its circuit breaker
-            is open
+        "401":
+          description: A JWT naming the calling system in 'sub' is required in the
+            X-JWT-Assertion header
           content:
             application/problem+json:
               schema:
@@ -152,6 +177,23 @@ paths:
           format: int64
           exclusiveMinimum: 0
         example: 7
+      - name: X-Sent-By
+        in: header
+        description: "The user in the client system, at most 255 characters with a\
+          \ type of at most 64"
+        required: true
+        schema:
+          type: string
+        example: joe01doe; type=adAccount
+      - name: X-Reference
+        in: header
+        description: "The client's own reference for the call, such as an errand id,\
+          \ stored with every access it logs"
+        required: false
+        schema:
+          type: string
+          maxLength: 255
+        example: ERRAND-42
       requestBody:
         content:
           application/json:
@@ -161,6 +203,13 @@ paths:
       responses:
         "204":
           description: Updated
+        "503":
+          description: An integration is refused at once while its circuit breaker
+            is open
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/Problem"
         "400":
           description: Bad request
           content:
@@ -194,9 +243,9 @@ paths:
             application/problem+json:
               schema:
                 $ref: "#/components/schemas/Problem"
-        "503":
-          description: An integration is refused at once while its circuit breaker
-            is open
+        "401":
+          description: A JWT naming the calling system in 'sub' is required in the
+            X-JWT-Assertion header
           content:
             application/problem+json:
               schema:
@@ -224,9 +273,33 @@ paths:
           format: int64
           exclusiveMinimum: 0
         example: 7
+      - name: X-Sent-By
+        in: header
+        description: "The user in the client system, at most 255 characters with a\
+          \ type of at most 64"
+        required: true
+        schema:
+          type: string
+        example: joe01doe; type=adAccount
+      - name: X-Reference
+        in: header
+        description: "The client's own reference for the call, such as an errand id,\
+          \ stored with every access it logs"
+        required: false
+        schema:
+          type: string
+          maxLength: 255
+        example: ERRAND-42
       responses:
         "204":
           description: Removed
+        "503":
+          description: An integration is refused at once while its circuit breaker
+            is open
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/Problem"
         "400":
           description: Bad request
           content:
@@ -260,9 +333,9 @@ paths:
             application/problem+json:
               schema:
                 $ref: "#/components/schemas/Problem"
-        "503":
-          description: An integration is refused at once while its circuit breaker
-            is open
+        "401":
+          description: A JWT naming the calling system in 'sub' is required in the
+            X-JWT-Assertion header
           content:
             application/problem+json:
               schema:
@@ -291,6 +364,23 @@ paths:
           format: int64
           exclusiveMinimum: 0
         example: 1
+      - name: X-Sent-By
+        in: header
+        description: "The user in the client system, at most 255 characters with a\
+          \ type of at most 64"
+        required: true
+        schema:
+          type: string
+        example: joe01doe; type=adAccount
+      - name: X-Reference
+        in: header
+        description: "The client's own reference for the call, such as an errand id,\
+          \ stored with every access it logs"
+        required: false
+        schema:
+          type: string
+          maxLength: 255
+        example: ERRAND-42
       responses:
         "200":
           description: Lifecare's answer
@@ -298,6 +388,13 @@ paths:
             application/json:
               schema:
                 type: object
+        "503":
+          description: "An integration is refused at once while its circuit breaker\
+            \ is open, or the access could not be logged so the answer is withheld"
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/Problem"
         "400":
           description: Bad request
           content:
@@ -332,9 +429,9 @@ paths:
             application/problem+json:
               schema:
                 $ref: "#/components/schemas/Problem"
-        "503":
-          description: An integration is refused at once while its circuit breaker
-            is open
+        "401":
+          description: A JWT naming the calling system in 'sub' is required in the
+            X-JWT-Assertion header
           content:
             application/problem+json:
               schema:
@@ -363,6 +460,23 @@ paths:
           format: int64
           exclusiveMinimum: 0
         example: 1
+      - name: X-Sent-By
+        in: header
+        description: "The user in the client system, at most 255 characters with a\
+          \ type of at most 64"
+        required: true
+        schema:
+          type: string
+        example: joe01doe; type=adAccount
+      - name: X-Reference
+        in: header
+        description: "The client's own reference for the call, such as an errand id,\
+          \ stored with every access it logs"
+        required: false
+        schema:
+          type: string
+          maxLength: 255
+        example: ERRAND-42
       requestBody:
         content:
           application/json:
@@ -383,6 +497,13 @@ paths:
               schema:
                 type: string
                 format: byte
+        "503":
+          description: An integration is refused at once while its circuit breaker
+            is open
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/Problem"
         "400":
           description: Bad request
           content:
@@ -417,9 +538,9 @@ paths:
             application/problem+json:
               schema:
                 $ref: "#/components/schemas/Problem"
-        "503":
-          description: An integration is refused at once while its circuit breaker
-            is open
+        "401":
+          description: A JWT naming the calling system in 'sub' is required in the
+            X-JWT-Assertion header
           content:
             application/problem+json:
               schema:
@@ -448,6 +569,23 @@ paths:
           format: int64
           exclusiveMinimum: 0
         example: 1
+      - name: X-Sent-By
+        in: header
+        description: "The user in the client system, at most 255 characters with a\
+          \ type of at most 64"
+        required: true
+        schema:
+          type: string
+        example: joe01doe; type=adAccount
+      - name: X-Reference
+        in: header
+        description: "The client's own reference for the call, such as an errand id,\
+          \ stored with every access it logs"
+        required: false
+        schema:
+          type: string
+          maxLength: 255
+        example: ERRAND-42
       responses:
         "200":
           description: Lifecare's answer
@@ -455,6 +593,13 @@ paths:
             application/json:
               schema:
                 type: object
+        "503":
+          description: "An integration is refused at once while its circuit breaker\
+            \ is open, or the access could not be logged so the answer is withheld"
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/Problem"
         "400":
           description: Bad request
           content:
@@ -489,9 +634,9 @@ paths:
             application/problem+json:
               schema:
                 $ref: "#/components/schemas/Problem"
-        "503":
-          description: An integration is refused at once while its circuit breaker
-            is open
+        "401":
+          description: A JWT naming the calling system in 'sub' is required in the
+            X-JWT-Assertion header
           content:
             application/problem+json:
               schema:
@@ -520,6 +665,23 @@ paths:
           format: int64
           exclusiveMinimum: 0
         example: 1
+      - name: X-Sent-By
+        in: header
+        description: "The user in the client system, at most 255 characters with a\
+          \ type of at most 64"
+        required: true
+        schema:
+          type: string
+        example: joe01doe; type=adAccount
+      - name: X-Reference
+        in: header
+        description: "The client's own reference for the call, such as an errand id,\
+          \ stored with every access it logs"
+        required: false
+        schema:
+          type: string
+          maxLength: 255
+        example: ERRAND-42
       requestBody:
         content:
           application/json:
@@ -540,6 +702,13 @@ paths:
               schema:
                 type: string
                 format: byte
+        "503":
+          description: An integration is refused at once while its circuit breaker
+            is open
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/Problem"
         "400":
           description: Bad request
           content:
@@ -574,9 +743,9 @@ paths:
             application/problem+json:
               schema:
                 $ref: "#/components/schemas/Problem"
-        "503":
-          description: An integration is refused at once while its circuit breaker
-            is open
+        "401":
+          description: A JWT naming the calling system in 'sub' is required in the
+            X-JWT-Assertion header
           content:
             application/problem+json:
               schema:
@@ -605,6 +774,23 @@ paths:
           format: int64
           exclusiveMinimum: 0
         example: 9
+      - name: X-Sent-By
+        in: header
+        description: "The user in the client system, at most 255 characters with a\
+          \ type of at most 64"
+        required: true
+        schema:
+          type: string
+        example: joe01doe; type=adAccount
+      - name: X-Reference
+        in: header
+        description: "The client's own reference for the call, such as an errand id,\
+          \ stored with every access it logs"
+        required: false
+        schema:
+          type: string
+          maxLength: 255
+        example: ERRAND-42
       responses:
         "200":
           description: Lifecare's answer
@@ -612,6 +798,13 @@ paths:
             application/json:
               schema:
                 type: object
+        "503":
+          description: "An integration is refused at once while its circuit breaker\
+            \ is open, or the access could not be logged so the answer is withheld"
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/Problem"
         "400":
           description: Bad request
           content:
@@ -645,9 +838,9 @@ paths:
             application/problem+json:
               schema:
                 $ref: "#/components/schemas/Problem"
-        "503":
-          description: An integration is refused at once while its circuit breaker
-            is open
+        "401":
+          description: A JWT naming the calling system in 'sub' is required in the
+            X-JWT-Assertion header
           content:
             application/problem+json:
               schema:
@@ -676,6 +869,23 @@ paths:
           format: int64
           exclusiveMinimum: 0
         example: 9
+      - name: X-Sent-By
+        in: header
+        description: "The user in the client system, at most 255 characters with a\
+          \ type of at most 64"
+        required: true
+        schema:
+          type: string
+        example: joe01doe; type=adAccount
+      - name: X-Reference
+        in: header
+        description: "The client's own reference for the call, such as an errand id,\
+          \ stored with every access it logs"
+        required: false
+        schema:
+          type: string
+          maxLength: 255
+        example: ERRAND-42
       requestBody:
         content:
           application/json:
@@ -696,6 +906,13 @@ paths:
               schema:
                 type: string
                 format: byte
+        "503":
+          description: An integration is refused at once while its circuit breaker
+            is open
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/Problem"
         "400":
           description: Bad request
           content:
@@ -729,9 +946,9 @@ paths:
             application/problem+json:
               schema:
                 $ref: "#/components/schemas/Problem"
-        "503":
-          description: An integration is refused at once while its circuit breaker
-            is open
+        "401":
+          description: A JWT naming the calling system in 'sub' is required in the
+            X-JWT-Assertion header
           content:
             application/problem+json:
               schema:
@@ -760,6 +977,23 @@ paths:
           format: int64
           exclusiveMinimum: 0
         example: 7
+      - name: X-Sent-By
+        in: header
+        description: "The user in the client system, at most 255 characters with a\
+          \ type of at most 64"
+        required: true
+        schema:
+          type: string
+        example: joe01doe; type=adAccount
+      - name: X-Reference
+        in: header
+        description: "The client's own reference for the call, such as an errand id,\
+          \ stored with every access it logs"
+        required: false
+        schema:
+          type: string
+          maxLength: 255
+        example: ERRAND-42
       responses:
         "200":
           description: Lifecare's answer
@@ -767,6 +1001,13 @@ paths:
             application/json:
               schema:
                 type: object
+        "503":
+          description: "An integration is refused at once while its circuit breaker\
+            \ is open, or the access could not be logged so the answer is withheld"
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/Problem"
         "400":
           description: Bad request
           content:
@@ -800,9 +1041,9 @@ paths:
             application/problem+json:
               schema:
                 $ref: "#/components/schemas/Problem"
-        "503":
-          description: An integration is refused at once while its circuit breaker
-            is open
+        "401":
+          description: A JWT naming the calling system in 'sub' is required in the
+            X-JWT-Assertion header
           content:
             application/problem+json:
               schema:
@@ -831,6 +1072,23 @@ paths:
           format: int64
           exclusiveMinimum: 0
         example: 7
+      - name: X-Sent-By
+        in: header
+        description: "The user in the client system, at most 255 characters with a\
+          \ type of at most 64"
+        required: true
+        schema:
+          type: string
+        example: joe01doe; type=adAccount
+      - name: X-Reference
+        in: header
+        description: "The client's own reference for the call, such as an errand id,\
+          \ stored with every access it logs"
+        required: false
+        schema:
+          type: string
+          maxLength: 255
+        example: ERRAND-42
       requestBody:
         content:
           application/json:
@@ -851,6 +1109,13 @@ paths:
               schema:
                 type: string
                 format: byte
+        "503":
+          description: An integration is refused at once while its circuit breaker
+            is open
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/Problem"
         "400":
           description: Bad request
           content:
@@ -884,9 +1149,9 @@ paths:
             application/problem+json:
               schema:
                 $ref: "#/components/schemas/Problem"
-        "503":
-          description: An integration is refused at once while its circuit breaker
-            is open
+        "401":
+          description: A JWT naming the calling system in 'sub' is required in the
+            X-JWT-Assertion header
           content:
             application/problem+json:
               schema:
@@ -914,9 +1179,33 @@ paths:
           format: int64
           exclusiveMinimum: 0
         example: 7
+      - name: X-Sent-By
+        in: header
+        description: "The user in the client system, at most 255 characters with a\
+          \ type of at most 64"
+        required: true
+        schema:
+          type: string
+        example: joe01doe; type=adAccount
+      - name: X-Reference
+        in: header
+        description: "The client's own reference for the call, such as an errand id,\
+          \ stored with every access it logs"
+        required: false
+        schema:
+          type: string
+          maxLength: 255
+        example: ERRAND-42
       responses:
         "204":
           description: Removed
+        "503":
+          description: An integration is refused at once while its circuit breaker
+            is open
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/Problem"
         "400":
           description: Bad request
           content:
@@ -950,9 +1239,9 @@ paths:
             application/problem+json:
               schema:
                 $ref: "#/components/schemas/Problem"
-        "503":
-          description: An integration is refused at once while its circuit breaker
-            is open
+        "401":
+          description: A JWT naming the calling system in 'sub' is required in the
+            X-JWT-Assertion header
           content:
             application/problem+json:
               schema:
@@ -982,6 +1271,23 @@ paths:
           format: int64
           exclusiveMinimum: 0
         example: 42
+      - name: X-Sent-By
+        in: header
+        description: "The user in the client system, at most 255 characters with a\
+          \ type of at most 64"
+        required: true
+        schema:
+          type: string
+        example: joe01doe; type=adAccount
+      - name: X-Reference
+        in: header
+        description: "The client's own reference for the call, such as an errand id,\
+          \ stored with every access it logs"
+        required: false
+        schema:
+          type: string
+          maxLength: 255
+        example: ERRAND-42
       requestBody:
         content:
           application/json:
@@ -1002,6 +1308,13 @@ paths:
               schema:
                 type: string
                 format: byte
+        "503":
+          description: An integration is refused at once while its circuit breaker
+            is open
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/Problem"
         "400":
           description: Bad request
           content:
@@ -1035,9 +1348,9 @@ paths:
             application/problem+json:
               schema:
                 $ref: "#/components/schemas/Problem"
-        "503":
-          description: An integration is refused at once while its circuit breaker
-            is open
+        "401":
+          description: A JWT naming the calling system in 'sub' is required in the
+            X-JWT-Assertion header
           content:
             application/problem+json:
               schema:
@@ -1067,6 +1380,23 @@ paths:
           format: int64
           exclusiveMinimum: 0
         example: 42
+      - name: X-Sent-By
+        in: header
+        description: "The user in the client system, at most 255 characters with a\
+          \ type of at most 64"
+        required: true
+        schema:
+          type: string
+        example: joe01doe; type=adAccount
+      - name: X-Reference
+        in: header
+        description: "The client's own reference for the call, such as an errand id,\
+          \ stored with every access it logs"
+        required: false
+        schema:
+          type: string
+          maxLength: 255
+        example: ERRAND-42
       requestBody:
         content:
           application/json:
@@ -1087,6 +1417,13 @@ paths:
               schema:
                 type: string
                 format: byte
+        "503":
+          description: An integration is refused at once while its circuit breaker
+            is open
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/Problem"
         "400":
           description: Bad request
           content:
@@ -1120,9 +1457,9 @@ paths:
             application/problem+json:
               schema:
                 $ref: "#/components/schemas/Problem"
-        "503":
-          description: An integration is refused at once while its circuit breaker
-            is open
+        "401":
+          description: A JWT naming the calling system in 'sub' is required in the
+            X-JWT-Assertion header
           content:
             application/problem+json:
               schema:
@@ -1152,6 +1489,23 @@ paths:
           format: int64
           exclusiveMinimum: 0
         example: 42
+      - name: X-Sent-By
+        in: header
+        description: "The user in the client system, at most 255 characters with a\
+          \ type of at most 64"
+        required: true
+        schema:
+          type: string
+        example: joe01doe; type=adAccount
+      - name: X-Reference
+        in: header
+        description: "The client's own reference for the call, such as an errand id,\
+          \ stored with every access it logs"
+        required: false
+        schema:
+          type: string
+          maxLength: 255
+        example: ERRAND-42
       requestBody:
         content:
           application/json:
@@ -1172,6 +1526,13 @@ paths:
               schema:
                 type: string
                 format: byte
+        "503":
+          description: An integration is refused at once while its circuit breaker
+            is open
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/Problem"
         "400":
           description: Bad request
           content:
@@ -1205,9 +1566,9 @@ paths:
             application/problem+json:
               schema:
                 $ref: "#/components/schemas/Problem"
-        "503":
-          description: An integration is refused at once while its circuit breaker
-            is open
+        "401":
+          description: A JWT naming the calling system in 'sub' is required in the
+            X-JWT-Assertion header
           content:
             application/problem+json:
               schema:
@@ -1228,6 +1589,23 @@ paths:
         schema:
           type: string
         example: 2281
+      - name: X-Sent-By
+        in: header
+        description: "The user in the client system, at most 255 characters with a\
+          \ type of at most 64"
+        required: true
+        schema:
+          type: string
+        example: joe01doe; type=adAccount
+      - name: X-Reference
+        in: header
+        description: "The client's own reference for the call, such as an errand id,\
+          \ stored with every access it logs"
+        required: false
+        schema:
+          type: string
+          maxLength: 255
+        example: ERRAND-42
       requestBody:
         content:
           application/json:
@@ -1248,6 +1626,13 @@ paths:
               schema:
                 type: string
                 format: byte
+        "503":
+          description: An integration is refused at once while its circuit breaker
+            is open
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/Problem"
         "400":
           description: Bad request
           content:
@@ -1281,9 +1666,9 @@ paths:
             application/problem+json:
               schema:
                 $ref: "#/components/schemas/Problem"
-        "503":
-          description: An integration is refused at once while its circuit breaker
-            is open
+        "401":
+          description: A JWT naming the calling system in 'sub' is required in the
+            X-JWT-Assertion header
           content:
             application/problem+json:
               schema:
@@ -1304,6 +1689,23 @@ paths:
         schema:
           type: string
         example: 2281
+      - name: X-Sent-By
+        in: header
+        description: "The user in the client system, at most 255 characters with a\
+          \ type of at most 64"
+        required: true
+        schema:
+          type: string
+        example: joe01doe; type=adAccount
+      - name: X-Reference
+        in: header
+        description: "The client's own reference for the call, such as an errand id,\
+          \ stored with every access it logs"
+        required: false
+        schema:
+          type: string
+          maxLength: 255
+        example: ERRAND-42
       requestBody:
         content:
           application/json:
@@ -1324,6 +1726,13 @@ paths:
               schema:
                 type: string
                 format: byte
+        "503":
+          description: An integration is refused at once while its circuit breaker
+            is open
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/Problem"
         "400":
           description: Bad request
           content:
@@ -1357,9 +1766,9 @@ paths:
             application/problem+json:
               schema:
                 $ref: "#/components/schemas/Problem"
-        "503":
-          description: An integration is refused at once while its circuit breaker
-            is open
+        "401":
+          description: A JWT naming the calling system in 'sub' is required in the
+            X-JWT-Assertion header
           content:
             application/problem+json:
               schema:
@@ -1380,6 +1789,23 @@ paths:
         schema:
           type: string
         example: 2281
+      - name: X-Sent-By
+        in: header
+        description: "The user in the client system, at most 255 characters with a\
+          \ type of at most 64"
+        required: true
+        schema:
+          type: string
+        example: joe01doe; type=adAccount
+      - name: X-Reference
+        in: header
+        description: "The client's own reference for the call, such as an errand id,\
+          \ stored with every access it logs"
+        required: false
+        schema:
+          type: string
+          maxLength: 255
+        example: ERRAND-42
       requestBody:
         content:
           application/json:
@@ -1400,6 +1826,13 @@ paths:
               schema:
                 type: string
                 format: byte
+        "503":
+          description: An integration is refused at once while its circuit breaker
+            is open
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/Problem"
         "400":
           description: Bad request
           content:
@@ -1434,9 +1867,9 @@ paths:
             application/problem+json:
               schema:
                 $ref: "#/components/schemas/Problem"
-        "503":
-          description: An integration is refused at once while its circuit breaker
-            is open
+        "401":
+          description: A JWT naming the calling system in 'sub' is required in the
+            X-JWT-Assertion header
           content:
             application/problem+json:
               schema:
@@ -1457,6 +1890,23 @@ paths:
         schema:
           type: string
         example: 2281
+      - name: X-Sent-By
+        in: header
+        description: "The user in the client system, at most 255 characters with a\
+          \ type of at most 64"
+        required: true
+        schema:
+          type: string
+        example: joe01doe; type=adAccount
+      - name: X-Reference
+        in: header
+        description: "The client's own reference for the call, such as an errand id,\
+          \ stored with every access it logs"
+        required: false
+        schema:
+          type: string
+          maxLength: 255
+        example: ERRAND-42
       requestBody:
         content:
           application/json:
@@ -1477,6 +1927,13 @@ paths:
               schema:
                 type: string
                 format: byte
+        "503":
+          description: An integration is refused at once while its circuit breaker
+            is open
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/Problem"
         "400":
           description: Bad request
           content:
@@ -1510,58 +1967,9 @@ paths:
             application/problem+json:
               schema:
                 $ref: "#/components/schemas/Problem"
-        "503":
-          description: An integration is refused at once while its circuit breaker
-            is open
-          content:
-            application/problem+json:
-              schema:
-                $ref: "#/components/schemas/Problem"
-  /{municipalityId}/professional-web/exchange:
-    post:
-      tags:
-      - ProfessionalWeb
-      summary: Make one Lifecare ProfessionalWeb call through the integration account's
-        session
-      description: "For api-service-caremanagement, which cannot reach Lifecare from\
-        \ outside the municipal network. The integrator signs in as its integration\
-        \ account, keeps the session and handles Lifecare's session escalation; the\
-        \ caller decides what to call and interprets the answer. Lifecare's answer\
-        \ is returned as data with this endpoint's own status 200, whatever Lifecare\
-        \ answered, so the gateway cannot rewrite Lifecare's own codes or a PDF. Only\
-        \ api2 and RenderPdf paths are reachable. A POST can carry either a JSON body\
-        \ or the fields of a browser form, for pages that answer with a form to fill\
-        \ in."
-      operationId: exchange
-      parameters:
-      - name: municipalityId
-        in: path
-        required: true
-        schema:
-          type: string
-      requestBody:
-        content:
-          application/json:
-            schema:
-              $ref: "#/components/schemas/ProfessionalWebExchangeRequest"
-        required: true
-      responses:
-        "200":
-          description: Lifecare answered
-          content:
-            application/json:
-              schema:
-                $ref: "#/components/schemas/ProfessionalWebExchangeResponse"
-        "400":
-          description: Bad request
-          content:
-            application/problem+json:
-              schema:
-                oneOf:
-                - $ref: "#/components/schemas/Problem"
-                - $ref: "#/components/schemas/ConstraintViolationProblem"
-        "502":
-          description: Lifecare could not be reached or would not give a session
+        "401":
+          description: A JWT naming the calling system in 'sub' is required in the
+            X-JWT-Assertion header
           content:
             application/problem+json:
               schema:
@@ -1582,6 +1990,23 @@ paths:
         schema:
           type: string
         example: 2281
+      - name: X-Sent-By
+        in: header
+        description: "The user in the client system, at most 255 characters with a\
+          \ type of at most 64"
+        required: true
+        schema:
+          type: string
+        example: joe01doe; type=adAccount
+      - name: X-Reference
+        in: header
+        description: "The client's own reference for the call, such as an errand id,\
+          \ stored with every access it logs"
+        required: false
+        schema:
+          type: string
+          maxLength: 255
+        example: ERRAND-42
       requestBody:
         content:
           application/json:
@@ -1602,6 +2027,13 @@ paths:
               schema:
                 type: string
                 format: byte
+        "503":
+          description: An integration is refused at once while its circuit breaker
+            is open
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/Problem"
         "400":
           description: Bad request
           content:
@@ -1636,9 +2068,9 @@ paths:
             application/problem+json:
               schema:
                 $ref: "#/components/schemas/Problem"
-        "503":
-          description: An integration is refused at once while its circuit breaker
-            is open
+        "401":
+          description: A JWT naming the calling system in 'sub' is required in the
+            X-JWT-Assertion header
           content:
             application/problem+json:
               schema:
@@ -1659,6 +2091,23 @@ paths:
         schema:
           type: string
         example: 2281
+      - name: X-Sent-By
+        in: header
+        description: "The user in the client system, at most 255 characters with a\
+          \ type of at most 64"
+        required: true
+        schema:
+          type: string
+        example: joe01doe; type=adAccount
+      - name: X-Reference
+        in: header
+        description: "The client's own reference for the call, such as an errand id,\
+          \ stored with every access it logs"
+        required: false
+        schema:
+          type: string
+          maxLength: 255
+        example: ERRAND-42
       requestBody:
         content:
           application/json:
@@ -1672,6 +2121,13 @@ paths:
             application/json:
               schema:
                 type: number
+        "503":
+          description: An integration is refused at once while its circuit breaker
+            is open
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/Problem"
         "400":
           description: Bad request
           content:
@@ -1705,9 +2161,9 @@ paths:
             application/problem+json:
               schema:
                 $ref: "#/components/schemas/Problem"
-        "503":
-          description: An integration is refused at once while its circuit breaker
-            is open
+        "401":
+          description: A JWT naming the calling system in 'sub' is required in the
+            X-JWT-Assertion header
           content:
             application/problem+json:
               schema:
@@ -1728,6 +2184,23 @@ paths:
         schema:
           type: string
         example: 2281
+      - name: X-Sent-By
+        in: header
+        description: "The user in the client system, at most 255 characters with a\
+          \ type of at most 64"
+        required: true
+        schema:
+          type: string
+        example: joe01doe; type=adAccount
+      - name: X-Reference
+        in: header
+        description: "The client's own reference for the call, such as an errand id,\
+          \ stored with every access it logs"
+        required: false
+        schema:
+          type: string
+          maxLength: 255
+        example: ERRAND-42
       requestBody:
         content:
           application/json:
@@ -1741,6 +2214,13 @@ paths:
             application/json:
               schema:
                 type: object
+        "503":
+          description: An integration is refused at once while its circuit breaker
+            is open
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/Problem"
         "400":
           description: Bad request
           content:
@@ -1774,9 +2254,9 @@ paths:
             application/problem+json:
               schema:
                 $ref: "#/components/schemas/Problem"
-        "503":
-          description: An integration is refused at once while its circuit breaker
-            is open
+        "401":
+          description: A JWT naming the calling system in 'sub' is required in the
+            X-JWT-Assertion header
           content:
             application/problem+json:
               schema:
@@ -1797,6 +2277,23 @@ paths:
         schema:
           type: string
         example: 2281
+      - name: X-Sent-By
+        in: header
+        description: "The user in the client system, at most 255 characters with a\
+          \ type of at most 64"
+        required: true
+        schema:
+          type: string
+        example: joe01doe; type=adAccount
+      - name: X-Reference
+        in: header
+        description: "The client's own reference for the call, such as an errand id,\
+          \ stored with every access it logs"
+        required: false
+        schema:
+          type: string
+          maxLength: 255
+        example: ERRAND-42
       requestBody:
         content:
           application/json:
@@ -1810,6 +2307,13 @@ paths:
             application/json:
               schema:
                 type: object
+        "503":
+          description: An integration is refused at once while its circuit breaker
+            is open
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/Problem"
         "400":
           description: Bad request
           content:
@@ -1843,9 +2347,9 @@ paths:
             application/problem+json:
               schema:
                 $ref: "#/components/schemas/Problem"
-        "503":
-          description: An integration is refused at once while its circuit breaker
-            is open
+        "401":
+          description: A JWT naming the calling system in 'sub' is required in the
+            X-JWT-Assertion header
           content:
             application/problem+json:
               schema:
@@ -1866,6 +2370,23 @@ paths:
         schema:
           type: string
         example: 2281
+      - name: X-Sent-By
+        in: header
+        description: "The user in the client system, at most 255 characters with a\
+          \ type of at most 64"
+        required: true
+        schema:
+          type: string
+        example: joe01doe; type=adAccount
+      - name: X-Reference
+        in: header
+        description: "The client's own reference for the call, such as an errand id,\
+          \ stored with every access it logs"
+        required: false
+        schema:
+          type: string
+          maxLength: 255
+        example: ERRAND-42
       requestBody:
         content:
           application/json:
@@ -1879,6 +2400,13 @@ paths:
             application/json:
               schema:
                 type: object
+        "503":
+          description: An integration is refused at once while its circuit breaker
+            is open
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/Problem"
         "400":
           description: Bad request
           content:
@@ -1912,9 +2440,9 @@ paths:
             application/problem+json:
               schema:
                 $ref: "#/components/schemas/Problem"
-        "503":
-          description: An integration is refused at once while its circuit breaker
-            is open
+        "401":
+          description: A JWT naming the calling system in 'sub' is required in the
+            X-JWT-Assertion header
           content:
             application/problem+json:
               schema:
@@ -1995,6 +2523,23 @@ paths:
           examples:
           - 15
           minimum: 1
+      - name: X-Sent-By
+        in: header
+        description: "The user in the client system, at most 255 characters with a\
+          \ type of at most 64"
+        required: true
+        schema:
+          type: string
+        example: joe01doe; type=adAccount
+      - name: X-Reference
+        in: header
+        description: "The client's own reference for the call, such as an errand id,\
+          \ stored with every access it logs"
+        required: false
+        schema:
+          type: string
+          maxLength: 255
+        example: ERRAND-42
       responses:
         "200":
           description: Successful operation
@@ -2002,6 +2547,13 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/PagedCalculationResponse"
+        "503":
+          description: "An integration is refused at once while its circuit breaker\
+            \ is open, or the access could not be logged so the answer is withheld"
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/Problem"
         "404":
           description: Not found
           content:
@@ -2022,6 +2574,13 @@ paths:
             application/problem+json:
               schema:
                 $ref: "#/components/schemas/Problem"
+        "401":
+          description: A JWT naming the calling system in 'sub' is required in the
+            X-JWT-Assertion header
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/Problem"
     post:
       tags:
       - Calculations
@@ -2036,6 +2595,23 @@ paths:
         schema:
           type: string
         example: 2281
+      - name: X-Sent-By
+        in: header
+        description: "The user in the client system, at most 255 characters with a\
+          \ type of at most 64"
+        required: true
+        schema:
+          type: string
+        example: joe01doe; type=adAccount
+      - name: X-Reference
+        in: header
+        description: "The client's own reference for the call, such as an errand id,\
+          \ stored with every access it logs"
+        required: false
+        schema:
+          type: string
+          maxLength: 255
+        example: ERRAND-42
       requestBody:
         content:
           application/json:
@@ -2065,6 +2641,13 @@ paths:
                 - $ref: "#/components/schemas/ConstraintViolationProblem"
         "500":
           description: Internal server error
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/Problem"
+        "401":
+          description: A JWT naming the calling system in 'sub' is required in the
+            X-JWT-Assertion header
           content:
             application/problem+json:
               schema:
@@ -2146,6 +2729,23 @@ paths:
           examples:
           - 15
           minimum: 1
+      - name: X-Sent-By
+        in: header
+        description: "The user in the client system, at most 255 characters with a\
+          \ type of at most 64"
+        required: true
+        schema:
+          type: string
+        example: joe01doe; type=adAccount
+      - name: X-Reference
+        in: header
+        description: "The client's own reference for the call, such as an errand id,\
+          \ stored with every access it logs"
+        required: false
+        schema:
+          type: string
+          maxLength: 255
+        example: ERRAND-42
       responses:
         "200":
           description: Successful operation
@@ -2153,6 +2753,13 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/PagedActualisationResponse"
+        "503":
+          description: "An integration is refused at once while its circuit breaker\
+            \ is open, or the access could not be logged so the answer is withheld"
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/Problem"
         "404":
           description: Not found
           content:
@@ -2173,6 +2780,13 @@ paths:
             application/problem+json:
               schema:
                 $ref: "#/components/schemas/Problem"
+        "401":
+          description: A JWT naming the calling system in 'sub' is required in the
+            X-JWT-Assertion header
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/Problem"
     post:
       tags:
       - Actualisations
@@ -2187,6 +2801,23 @@ paths:
         schema:
           type: string
         example: 2281
+      - name: X-Sent-By
+        in: header
+        description: "The user in the client system, at most 255 characters with a\
+          \ type of at most 64"
+        required: true
+        schema:
+          type: string
+        example: joe01doe; type=adAccount
+      - name: X-Reference
+        in: header
+        description: "The client's own reference for the call, such as an errand id,\
+          \ stored with every access it logs"
+        required: false
+        schema:
+          type: string
+          maxLength: 255
+        example: ERRAND-42
       requestBody:
         content:
           application/json:
@@ -2220,6 +2851,13 @@ paths:
             application/problem+json:
               schema:
                 $ref: "#/components/schemas/Problem"
+        "401":
+          description: A JWT naming the calling system in 'sub' is required in the
+            X-JWT-Assertion header
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/Problem"
   /{municipalityId}/actualisations/{actualisationId}/attachments:
     post:
       tags:
@@ -2243,6 +2881,23 @@ paths:
           type: integer
           format: int32
         example: 12345
+      - name: X-Sent-By
+        in: header
+        description: "The user in the client system, at most 255 characters with a\
+          \ type of at most 64"
+        required: true
+        schema:
+          type: string
+        example: joe01doe; type=adAccount
+      - name: X-Reference
+        in: header
+        description: "The client's own reference for the call, such as an errand id,\
+          \ stored with every access it logs"
+        required: false
+        schema:
+          type: string
+          maxLength: 255
+        example: ERRAND-42
       requestBody:
         content:
           multipart/form-data:
@@ -2294,6 +2949,94 @@ paths:
             application/problem+json:
               schema:
                 $ref: "#/components/schemas/Problem"
+        "401":
+          description: A JWT naming the calling system in 'sub' is required in the
+            X-JWT-Assertion header
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/Problem"
+  /{municipalityId}/actualisations/intake:
+    post:
+      tags:
+      - Actualisations
+      description: "Create an actualisation in Lifecare family care from catalogue\
+        \ names. The service looks up the ids in Lifecare's proposal, links an existing\
+        \ case when asked, and sets the caseworker of the person's open service when\
+        \ it finds one"
+      operationId: createActualisationIntake
+      parameters:
+      - name: municipalityId
+        in: path
+        description: Municipality id
+        required: true
+        schema:
+          type: string
+        example: 2281
+      - name: X-Sent-By
+        in: header
+        description: "The user in the client system, at most 255 characters with a\
+          \ type of at most 64"
+        required: true
+        schema:
+          type: string
+        example: joe01doe; type=adAccount
+      - name: X-Reference
+        in: header
+        description: "The client's own reference for the call, such as an errand id,\
+          \ stored with every access it logs"
+        required: false
+        schema:
+          type: string
+          maxLength: 255
+        example: ERRAND-42
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/CreateActualisationIntakeRequest"
+        required: true
+      responses:
+        "201":
+          description: Created
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ActualisationIntakeResponse"
+        "404":
+          description: Not found
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/Problem"
+        "422":
+          description: "Lifecare's catalogue has no entry with one of the names, with\
+            \ a detail starting 'Lifecare offers no actualisation'. Nothing is created"
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/Problem"
+        "400":
+          description: Bad request
+          content:
+            application/problem+json:
+              schema:
+                oneOf:
+                - $ref: "#/components/schemas/Problem"
+                - $ref: "#/components/schemas/ConstraintViolationProblem"
+        "500":
+          description: Internal server error
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/Problem"
+        "401":
+          description: A JWT naming the calling system in 'sub' is required in the
+            X-JWT-Assertion header
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/Problem"
   /{municipalityId}/users:
     get:
       tags:
@@ -2341,6 +3084,23 @@ paths:
         schema:
           type: string
           format: date-time
+      - name: X-Sent-By
+        in: header
+        description: "The user in the client system, at most 255 characters with a\
+          \ type of at most 64"
+        required: true
+        schema:
+          type: string
+        example: joe01doe; type=adAccount
+      - name: X-Reference
+        in: header
+        description: "The client's own reference for the call, such as an errand id,\
+          \ stored with every access it logs"
+        required: false
+        schema:
+          type: string
+          maxLength: 255
+        example: ERRAND-42
       responses:
         "200":
           description: Successful operation
@@ -2360,6 +3120,13 @@ paths:
                 - $ref: "#/components/schemas/ConstraintViolationProblem"
         "500":
           description: Internal server error
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/Problem"
+        "401":
+          description: A JWT naming the calling system in 'sub' is required in the
+            X-JWT-Assertion header
           content:
             application/problem+json:
               schema:
@@ -2440,6 +3207,23 @@ paths:
           examples:
           - 15
           minimum: 1
+      - name: X-Sent-By
+        in: header
+        description: "The user in the client system, at most 255 characters with a\
+          \ type of at most 64"
+        required: true
+        schema:
+          type: string
+        example: joe01doe; type=adAccount
+      - name: X-Reference
+        in: header
+        description: "The client's own reference for the call, such as an errand id,\
+          \ stored with every access it logs"
+        required: false
+        schema:
+          type: string
+          maxLength: 255
+        example: ERRAND-42
       responses:
         "200":
           description: Successful operation
@@ -2447,6 +3231,13 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/PagedServiceResponse"
+        "503":
+          description: "An integration is refused at once while its circuit breaker\
+            \ is open, or the access could not be logged so the answer is withheld"
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/Problem"
         "404":
           description: Not found
           content:
@@ -2463,6 +3254,13 @@ paths:
                 - $ref: "#/components/schemas/ConstraintViolationProblem"
         "500":
           description: Internal server error
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/Problem"
+        "401":
+          description: A JWT naming the calling system in 'sub' is required in the
+            X-JWT-Assertion header
           content:
             application/problem+json:
               schema:
@@ -2544,6 +3342,23 @@ paths:
           examples:
           - 15
           minimum: 1
+      - name: X-Sent-By
+        in: header
+        description: "The user in the client system, at most 255 characters with a\
+          \ type of at most 64"
+        required: true
+        schema:
+          type: string
+        example: joe01doe; type=adAccount
+      - name: X-Reference
+        in: header
+        description: "The client's own reference for the call, such as an errand id,\
+          \ stored with every access it logs"
+        required: false
+        schema:
+          type: string
+          maxLength: 255
+        example: ERRAND-42
       responses:
         "200":
           description: Successful operation
@@ -2551,6 +3366,13 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/PagedResourceAllocationResponse"
+        "503":
+          description: "An integration is refused at once while its circuit breaker\
+            \ is open, or the access could not be logged so the answer is withheld"
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/Problem"
         "404":
           description: Not found
           content:
@@ -2567,6 +3389,13 @@ paths:
                 - $ref: "#/components/schemas/ConstraintViolationProblem"
         "500":
           description: Internal server error
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/Problem"
+        "401":
+          description: A JWT naming the calling system in 'sub' is required in the
+            X-JWT-Assertion header
           content:
             application/problem+json:
               schema:
@@ -2595,6 +3424,23 @@ paths:
           format: int64
           exclusiveMinimum: 0
         example: 42
+      - name: X-Sent-By
+        in: header
+        description: "The user in the client system, at most 255 characters with a\
+          \ type of at most 64"
+        required: true
+        schema:
+          type: string
+        example: joe01doe; type=adAccount
+      - name: X-Reference
+        in: header
+        description: "The client's own reference for the call, such as an errand id,\
+          \ stored with every access it logs"
+        required: false
+        schema:
+          type: string
+          maxLength: 255
+        example: ERRAND-42
       responses:
         "200":
           description: Lifecare's answer
@@ -2602,6 +3448,13 @@ paths:
             application/json:
               schema:
                 type: object
+        "503":
+          description: "An integration is refused at once while its circuit breaker\
+            \ is open, or the access could not be logged so the answer is withheld"
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/Problem"
         "400":
           description: Bad request
           content:
@@ -2635,9 +3488,9 @@ paths:
             application/problem+json:
               schema:
                 $ref: "#/components/schemas/Problem"
-        "503":
-          description: An integration is refused at once while its circuit breaker
-            is open
+        "401":
+          description: A JWT naming the calling system in 'sub' is required in the
+            X-JWT-Assertion header
           content:
             application/problem+json:
               schema:
@@ -2666,6 +3519,23 @@ paths:
           format: int64
           exclusiveMinimum: 0
         example: 42
+      - name: X-Sent-By
+        in: header
+        description: "The user in the client system, at most 255 characters with a\
+          \ type of at most 64"
+        required: true
+        schema:
+          type: string
+        example: joe01doe; type=adAccount
+      - name: X-Reference
+        in: header
+        description: "The client's own reference for the call, such as an errand id,\
+          \ stored with every access it logs"
+        required: false
+        schema:
+          type: string
+          maxLength: 255
+        example: ERRAND-42
       responses:
         "200":
           description: Lifecare's answer
@@ -2673,6 +3543,13 @@ paths:
             application/json:
               schema:
                 type: object
+        "503":
+          description: "An integration is refused at once while its circuit breaker\
+            \ is open, or the access could not be logged so the answer is withheld"
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/Problem"
         "400":
           description: Bad request
           content:
@@ -2706,9 +3583,9 @@ paths:
             application/problem+json:
               schema:
                 $ref: "#/components/schemas/Problem"
-        "503":
-          description: An integration is refused at once while its circuit breaker
-            is open
+        "401":
+          description: A JWT naming the calling system in 'sub' is required in the
+            X-JWT-Assertion header
           content:
             application/problem+json:
               schema:
@@ -2737,6 +3614,23 @@ paths:
           format: int64
           exclusiveMinimum: 0
         example: 42
+      - name: X-Sent-By
+        in: header
+        description: "The user in the client system, at most 255 characters with a\
+          \ type of at most 64"
+        required: true
+        schema:
+          type: string
+        example: joe01doe; type=adAccount
+      - name: X-Reference
+        in: header
+        description: "The client's own reference for the call, such as an errand id,\
+          \ stored with every access it logs"
+        required: false
+        schema:
+          type: string
+          maxLength: 255
+        example: ERRAND-42
       responses:
         "200":
           description: Lifecare's answer
@@ -2744,6 +3638,13 @@ paths:
             application/json:
               schema:
                 type: object
+        "503":
+          description: "An integration is refused at once while its circuit breaker\
+            \ is open, or the access could not be logged so the answer is withheld"
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/Problem"
         "400":
           description: Bad request
           content:
@@ -2777,9 +3678,9 @@ paths:
             application/problem+json:
               schema:
                 $ref: "#/components/schemas/Problem"
-        "503":
-          description: An integration is refused at once while its circuit breaker
-            is open
+        "401":
+          description: A JWT naming the calling system in 'sub' is required in the
+            X-JWT-Assertion header
           content:
             application/problem+json:
               schema:
@@ -2808,6 +3709,23 @@ paths:
           format: int64
           exclusiveMinimum: 0
         example: 42
+      - name: X-Sent-By
+        in: header
+        description: "The user in the client system, at most 255 characters with a\
+          \ type of at most 64"
+        required: true
+        schema:
+          type: string
+        example: joe01doe; type=adAccount
+      - name: X-Reference
+        in: header
+        description: "The client's own reference for the call, such as an errand id,\
+          \ stored with every access it logs"
+        required: false
+        schema:
+          type: string
+          maxLength: 255
+        example: ERRAND-42
       responses:
         "200":
           description: Lifecare's answer
@@ -2815,6 +3733,13 @@ paths:
             application/json:
               schema:
                 type: array
+        "503":
+          description: "An integration is refused at once while its circuit breaker\
+            \ is open, or the access could not be logged so the answer is withheld"
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/Problem"
         "400":
           description: Bad request
           content:
@@ -2848,9 +3773,9 @@ paths:
             application/problem+json:
               schema:
                 $ref: "#/components/schemas/Problem"
-        "503":
-          description: An integration is refused at once while its circuit breaker
-            is open
+        "401":
+          description: A JWT naming the calling system in 'sub' is required in the
+            X-JWT-Assertion header
           content:
             application/problem+json:
               schema:
@@ -2879,6 +3804,23 @@ paths:
           format: int64
           exclusiveMinimum: 0
         example: 42
+      - name: X-Sent-By
+        in: header
+        description: "The user in the client system, at most 255 characters with a\
+          \ type of at most 64"
+        required: true
+        schema:
+          type: string
+        example: joe01doe; type=adAccount
+      - name: X-Reference
+        in: header
+        description: "The client's own reference for the call, such as an errand id,\
+          \ stored with every access it logs"
+        required: false
+        schema:
+          type: string
+          maxLength: 255
+        example: ERRAND-42
       responses:
         "200":
           description: Lifecare's answer
@@ -2886,6 +3828,13 @@ paths:
             application/json:
               schema:
                 type: object
+        "503":
+          description: "An integration is refused at once while its circuit breaker\
+            \ is open, or the access could not be logged so the answer is withheld"
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/Problem"
         "400":
           description: Bad request
           content:
@@ -2920,9 +3869,9 @@ paths:
             application/problem+json:
               schema:
                 $ref: "#/components/schemas/Problem"
-        "503":
-          description: An integration is refused at once while its circuit breaker
-            is open
+        "401":
+          description: A JWT naming the calling system in 'sub' is required in the
+            X-JWT-Assertion header
           content:
             application/problem+json:
               schema:
@@ -2951,6 +3900,23 @@ paths:
           format: int64
           exclusiveMinimum: 0
         example: 42
+      - name: X-Sent-By
+        in: header
+        description: "The user in the client system, at most 255 characters with a\
+          \ type of at most 64"
+        required: true
+        schema:
+          type: string
+        example: joe01doe; type=adAccount
+      - name: X-Reference
+        in: header
+        description: "The client's own reference for the call, such as an errand id,\
+          \ stored with every access it logs"
+        required: false
+        schema:
+          type: string
+          maxLength: 255
+        example: ERRAND-42
       responses:
         "200":
           description: Lifecare's answer
@@ -2958,6 +3924,13 @@ paths:
             application/json:
               schema:
                 type: object
+        "503":
+          description: "An integration is refused at once while its circuit breaker\
+            \ is open, or the access could not be logged so the answer is withheld"
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/Problem"
         "400":
           description: Bad request
           content:
@@ -2991,9 +3964,9 @@ paths:
             application/problem+json:
               schema:
                 $ref: "#/components/schemas/Problem"
-        "503":
-          description: An integration is refused at once while its circuit breaker
-            is open
+        "401":
+          description: A JWT naming the calling system in 'sub' is required in the
+            X-JWT-Assertion header
           content:
             application/problem+json:
               schema:
@@ -3032,6 +4005,23 @@ paths:
           type: string
           format: date
         example: 2026-11-01
+      - name: X-Sent-By
+        in: header
+        description: "The user in the client system, at most 255 characters with a\
+          \ type of at most 64"
+        required: true
+        schema:
+          type: string
+        example: joe01doe; type=adAccount
+      - name: X-Reference
+        in: header
+        description: "The client's own reference for the call, such as an errand id,\
+          \ stored with every access it logs"
+        required: false
+        schema:
+          type: string
+          maxLength: 255
+        example: ERRAND-42
       responses:
         "200":
           description: Lifecare's answer
@@ -3039,6 +4029,13 @@ paths:
             application/json:
               schema:
                 type: boolean
+        "503":
+          description: "An integration is refused at once while its circuit breaker\
+            \ is open, or the access could not be logged so the answer is withheld"
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/Problem"
         "400":
           description: Bad request
           content:
@@ -3072,9 +4069,9 @@ paths:
             application/problem+json:
               schema:
                 $ref: "#/components/schemas/Problem"
-        "503":
-          description: An integration is refused at once while its circuit breaker
-            is open
+        "401":
+          description: A JWT naming the calling system in 'sub' is required in the
+            X-JWT-Assertion header
           content:
             application/problem+json:
               schema:
@@ -3103,6 +4100,23 @@ paths:
           format: int64
           exclusiveMinimum: 0
         example: 42
+      - name: X-Sent-By
+        in: header
+        description: "The user in the client system, at most 255 characters with a\
+          \ type of at most 64"
+        required: true
+        schema:
+          type: string
+        example: joe01doe; type=adAccount
+      - name: X-Reference
+        in: header
+        description: "The client's own reference for the call, such as an errand id,\
+          \ stored with every access it logs"
+        required: false
+        schema:
+          type: string
+          maxLength: 255
+        example: ERRAND-42
       responses:
         "200":
           description: Lifecare's answer
@@ -3110,6 +4124,13 @@ paths:
             application/json:
               schema:
                 type: object
+        "503":
+          description: "An integration is refused at once while its circuit breaker\
+            \ is open, or the access could not be logged so the answer is withheld"
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/Problem"
         "400":
           description: Bad request
           content:
@@ -3144,9 +4165,9 @@ paths:
             application/problem+json:
               schema:
                 $ref: "#/components/schemas/Problem"
-        "503":
-          description: An integration is refused at once while its circuit breaker
-            is open
+        "401":
+          description: A JWT naming the calling system in 'sub' is required in the
+            X-JWT-Assertion header
           content:
             application/problem+json:
               schema:
@@ -3197,6 +4218,23 @@ paths:
           default: 0
           minimum: 0
         example: 7
+      - name: X-Sent-By
+        in: header
+        description: "The user in the client system, at most 255 characters with a\
+          \ type of at most 64"
+        required: true
+        schema:
+          type: string
+        example: joe01doe; type=adAccount
+      - name: X-Reference
+        in: header
+        description: "The client's own reference for the call, such as an errand id,\
+          \ stored with every access it logs"
+        required: false
+        schema:
+          type: string
+          maxLength: 255
+        example: ERRAND-42
       responses:
         "200":
           description: Lifecare's answer
@@ -3204,6 +4242,13 @@ paths:
             application/json:
               schema:
                 type: object
+        "503":
+          description: "An integration is refused at once while its circuit breaker\
+            \ is open, or the access could not be logged so the answer is withheld"
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/Problem"
         "400":
           description: Bad request
           content:
@@ -3237,9 +4282,9 @@ paths:
             application/problem+json:
               schema:
                 $ref: "#/components/schemas/Problem"
-        "503":
-          description: An integration is refused at once while its circuit breaker
-            is open
+        "401":
+          description: A JWT naming the calling system in 'sub' is required in the
+            X-JWT-Assertion header
           content:
             application/problem+json:
               schema:
@@ -3268,6 +4313,23 @@ paths:
           format: int64
           exclusiveMinimum: 0
         example: 42
+      - name: X-Sent-By
+        in: header
+        description: "The user in the client system, at most 255 characters with a\
+          \ type of at most 64"
+        required: true
+        schema:
+          type: string
+        example: joe01doe; type=adAccount
+      - name: X-Reference
+        in: header
+        description: "The client's own reference for the call, such as an errand id,\
+          \ stored with every access it logs"
+        required: false
+        schema:
+          type: string
+          maxLength: 255
+        example: ERRAND-42
       responses:
         "200":
           description: Lifecare's answer
@@ -3275,6 +4337,13 @@ paths:
             application/json:
               schema:
                 type: object
+        "503":
+          description: "An integration is refused at once while its circuit breaker\
+            \ is open, or the access could not be logged so the answer is withheld"
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/Problem"
         "400":
           description: Bad request
           content:
@@ -3308,9 +4377,9 @@ paths:
             application/problem+json:
               schema:
                 $ref: "#/components/schemas/Problem"
-        "503":
-          description: An integration is refused at once while its circuit breaker
-            is open
+        "401":
+          description: A JWT naming the calling system in 'sub' is required in the
+            X-JWT-Assertion header
           content:
             application/problem+json:
               schema:
@@ -3339,6 +4408,23 @@ paths:
           format: int64
           exclusiveMinimum: 0
         example: 42
+      - name: X-Sent-By
+        in: header
+        description: "The user in the client system, at most 255 characters with a\
+          \ type of at most 64"
+        required: true
+        schema:
+          type: string
+        example: joe01doe; type=adAccount
+      - name: X-Reference
+        in: header
+        description: "The client's own reference for the call, such as an errand id,\
+          \ stored with every access it logs"
+        required: false
+        schema:
+          type: string
+          maxLength: 255
+        example: ERRAND-42
       responses:
         "200":
           description: Lifecare's answer
@@ -3346,6 +4432,13 @@ paths:
             application/json:
               schema:
                 type: array
+        "503":
+          description: "An integration is refused at once while its circuit breaker\
+            \ is open, or the access could not be logged so the answer is withheld"
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/Problem"
         "400":
           description: Bad request
           content:
@@ -3379,9 +4472,9 @@ paths:
             application/problem+json:
               schema:
                 $ref: "#/components/schemas/Problem"
-        "503":
-          description: An integration is refused at once while its circuit breaker
-            is open
+        "401":
+          description: A JWT naming the calling system in 'sub' is required in the
+            X-JWT-Assertion header
           content:
             application/problem+json:
               schema:
@@ -3408,6 +4501,23 @@ paths:
         schema:
           type: string
         example: 81471222-5798-11e9-ae24-57fa13b361e1
+      - name: X-Sent-By
+        in: header
+        description: "The user in the client system, at most 255 characters with a\
+          \ type of at most 64"
+        required: true
+        schema:
+          type: string
+        example: joe01doe; type=adAccount
+      - name: X-Reference
+        in: header
+        description: "The client's own reference for the call, such as an errand id,\
+          \ stored with every access it logs"
+        required: false
+        schema:
+          type: string
+          maxLength: 255
+        example: ERRAND-42
       responses:
         "200":
           description: Lifecare's answer
@@ -3415,6 +4525,13 @@ paths:
             application/json:
               schema:
                 type: object
+        "503":
+          description: An integration is refused at once while its circuit breaker
+            is open
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/Problem"
         "400":
           description: Bad request
           content:
@@ -3449,9 +4566,9 @@ paths:
             application/problem+json:
               schema:
                 $ref: "#/components/schemas/Problem"
-        "503":
-          description: An integration is refused at once while its circuit breaker
-            is open
+        "401":
+          description: A JWT naming the calling system in 'sub' is required in the
+            X-JWT-Assertion header
           content:
             application/problem+json:
               schema:
@@ -3481,6 +4598,23 @@ paths:
           format: int64
           exclusiveMinimum: 0
         example: 1
+      - name: X-Sent-By
+        in: header
+        description: "The user in the client system, at most 255 characters with a\
+          \ type of at most 64"
+        required: true
+        schema:
+          type: string
+        example: joe01doe; type=adAccount
+      - name: X-Reference
+        in: header
+        description: "The client's own reference for the call, such as an errand id,\
+          \ stored with every access it logs"
+        required: false
+        schema:
+          type: string
+          maxLength: 255
+        example: ERRAND-42
       responses:
         "200":
           description: Lifecare's answer
@@ -3488,6 +4622,13 @@ paths:
             application/json:
               schema:
                 type: object
+        "503":
+          description: "An integration is refused at once while its circuit breaker\
+            \ is open, or the access could not be logged so the answer is withheld"
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/Problem"
         "400":
           description: Bad request
           content:
@@ -3522,9 +4663,9 @@ paths:
             application/problem+json:
               schema:
                 $ref: "#/components/schemas/Problem"
-        "503":
-          description: An integration is refused at once while its circuit breaker
-            is open
+        "401":
+          description: A JWT naming the calling system in 'sub' is required in the
+            X-JWT-Assertion header
           content:
             application/problem+json:
               schema:
@@ -3553,6 +4694,23 @@ paths:
           type: string
           format: date
         example: 2026-11-01
+      - name: X-Sent-By
+        in: header
+        description: "The user in the client system, at most 255 characters with a\
+          \ type of at most 64"
+        required: true
+        schema:
+          type: string
+        example: joe01doe; type=adAccount
+      - name: X-Reference
+        in: header
+        description: "The client's own reference for the call, such as an errand id,\
+          \ stored with every access it logs"
+        required: false
+        schema:
+          type: string
+          maxLength: 255
+        example: ERRAND-42
       responses:
         "200":
           description: Lifecare's answer
@@ -3560,6 +4718,13 @@ paths:
             application/json:
               schema:
                 type: string
+        "503":
+          description: An integration is refused at once while its circuit breaker
+            is open
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/Problem"
         "400":
           description: Bad request
           content:
@@ -3593,9 +4758,9 @@ paths:
             application/problem+json:
               schema:
                 $ref: "#/components/schemas/Problem"
-        "503":
-          description: An integration is refused at once while its circuit breaker
-            is open
+        "401":
+          description: A JWT naming the calling system in 'sub' is required in the
+            X-JWT-Assertion header
           content:
             application/problem+json:
               schema:
@@ -3625,6 +4790,23 @@ paths:
           format: int64
           exclusiveMinimum: 0
         example: 1
+      - name: X-Sent-By
+        in: header
+        description: "The user in the client system, at most 255 characters with a\
+          \ type of at most 64"
+        required: true
+        schema:
+          type: string
+        example: joe01doe; type=adAccount
+      - name: X-Reference
+        in: header
+        description: "The client's own reference for the call, such as an errand id,\
+          \ stored with every access it logs"
+        required: false
+        schema:
+          type: string
+          maxLength: 255
+        example: ERRAND-42
       responses:
         "200":
           description: Lifecare's PDF
@@ -3633,6 +4815,13 @@ paths:
               schema:
                 type: string
                 format: binary
+        "503":
+          description: "An integration is refused at once while its circuit breaker\
+            \ is open, or the access could not be logged so the answer is withheld"
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/Problem"
         "400":
           description: Bad request
           content:
@@ -3666,9 +4855,9 @@ paths:
             application/problem+json:
               schema:
                 $ref: "#/components/schemas/Problem"
-        "503":
-          description: An integration is refused at once while its circuit breaker
-            is open
+        "401":
+          description: A JWT naming the calling system in 'sub' is required in the
+            X-JWT-Assertion header
           content:
             application/problem+json:
               schema:
@@ -3698,6 +4887,23 @@ paths:
           format: int64
           exclusiveMinimum: 0
         example: 1
+      - name: X-Sent-By
+        in: header
+        description: "The user in the client system, at most 255 characters with a\
+          \ type of at most 64"
+        required: true
+        schema:
+          type: string
+        example: joe01doe; type=adAccount
+      - name: X-Reference
+        in: header
+        description: "The client's own reference for the call, such as an errand id,\
+          \ stored with every access it logs"
+        required: false
+        schema:
+          type: string
+          maxLength: 255
+        example: ERRAND-42
       responses:
         "200":
           description: Lifecare's answer
@@ -3705,6 +4911,13 @@ paths:
             application/json:
               schema:
                 type: object
+        "503":
+          description: "An integration is refused at once while its circuit breaker\
+            \ is open, or the access could not be logged so the answer is withheld"
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/Problem"
         "400":
           description: Bad request
           content:
@@ -3739,9 +4952,9 @@ paths:
             application/problem+json:
               schema:
                 $ref: "#/components/schemas/Problem"
-        "503":
-          description: An integration is refused at once while its circuit breaker
-            is open
+        "401":
+          description: A JWT naming the calling system in 'sub' is required in the
+            X-JWT-Assertion header
           content:
             application/problem+json:
               schema:
@@ -3771,6 +4984,23 @@ paths:
           format: int64
           exclusiveMinimum: 0
         example: 9
+      - name: X-Sent-By
+        in: header
+        description: "The user in the client system, at most 255 characters with a\
+          \ type of at most 64"
+        required: true
+        schema:
+          type: string
+        example: joe01doe; type=adAccount
+      - name: X-Reference
+        in: header
+        description: "The client's own reference for the call, such as an errand id,\
+          \ stored with every access it logs"
+        required: false
+        schema:
+          type: string
+          maxLength: 255
+        example: ERRAND-42
       responses:
         "200":
           description: Lifecare's PDF
@@ -3779,6 +5009,13 @@ paths:
               schema:
                 type: string
                 format: binary
+        "503":
+          description: "An integration is refused at once while its circuit breaker\
+            \ is open, or the access could not be logged so the answer is withheld"
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/Problem"
         "400":
           description: Bad request
           content:
@@ -3812,9 +5049,9 @@ paths:
             application/problem+json:
               schema:
                 $ref: "#/components/schemas/Problem"
-        "503":
-          description: An integration is refused at once while its circuit breaker
-            is open
+        "401":
+          description: A JWT naming the calling system in 'sub' is required in the
+            X-JWT-Assertion header
           content:
             application/problem+json:
               schema:
@@ -3843,6 +5080,23 @@ paths:
           format: int64
           exclusiveMinimum: 0
         example: 5
+      - name: X-Sent-By
+        in: header
+        description: "The user in the client system, at most 255 characters with a\
+          \ type of at most 64"
+        required: true
+        schema:
+          type: string
+        example: joe01doe; type=adAccount
+      - name: X-Reference
+        in: header
+        description: "The client's own reference for the call, such as an errand id,\
+          \ stored with every access it logs"
+        required: false
+        schema:
+          type: string
+          maxLength: 255
+        example: ERRAND-42
       responses:
         "200":
           description: Lifecare's answer
@@ -3850,6 +5104,13 @@ paths:
             application/json:
               schema:
                 type: array
+        "503":
+          description: An integration is refused at once while its circuit breaker
+            is open
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/Problem"
         "400":
           description: Bad request
           content:
@@ -3883,9 +5144,9 @@ paths:
             application/problem+json:
               schema:
                 $ref: "#/components/schemas/Problem"
-        "503":
-          description: An integration is refused at once while its circuit breaker
-            is open
+        "401":
+          description: A JWT naming the calling system in 'sub' is required in the
+            X-JWT-Assertion header
           content:
             application/problem+json:
               schema:
@@ -3915,6 +5176,23 @@ paths:
           format: int64
           exclusiveMinimum: 0
         example: 7
+      - name: X-Sent-By
+        in: header
+        description: "The user in the client system, at most 255 characters with a\
+          \ type of at most 64"
+        required: true
+        schema:
+          type: string
+        example: joe01doe; type=adAccount
+      - name: X-Reference
+        in: header
+        description: "The client's own reference for the call, such as an errand id,\
+          \ stored with every access it logs"
+        required: false
+        schema:
+          type: string
+          maxLength: 255
+        example: ERRAND-42
       responses:
         "200":
           description: Lifecare's PDF
@@ -3923,6 +5201,13 @@ paths:
               schema:
                 type: string
                 format: binary
+        "503":
+          description: "An integration is refused at once while its circuit breaker\
+            \ is open, or the access could not be logged so the answer is withheld"
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/Problem"
         "400":
           description: Bad request
           content:
@@ -3956,9 +5241,9 @@ paths:
             application/problem+json:
               schema:
                 $ref: "#/components/schemas/Problem"
-        "503":
-          description: An integration is refused at once while its circuit breaker
-            is open
+        "401":
+          description: A JWT naming the calling system in 'sub' is required in the
+            X-JWT-Assertion header
           content:
             application/problem+json:
               schema:
@@ -3988,6 +5273,23 @@ paths:
           format: int64
           exclusiveMinimum: 0
         example: 7
+      - name: X-Sent-By
+        in: header
+        description: "The user in the client system, at most 255 characters with a\
+          \ type of at most 64"
+        required: true
+        schema:
+          type: string
+        example: joe01doe; type=adAccount
+      - name: X-Reference
+        in: header
+        description: "The client's own reference for the call, such as an errand id,\
+          \ stored with every access it logs"
+        required: false
+        schema:
+          type: string
+          maxLength: 255
+        example: ERRAND-42
       responses:
         "200":
           description: Lifecare's answer
@@ -3995,6 +5297,13 @@ paths:
             application/json:
               schema:
                 type: object
+        "503":
+          description: "An integration is refused at once while its circuit breaker\
+            \ is open, or the access could not be logged so the answer is withheld"
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/Problem"
         "400":
           description: Bad request
           content:
@@ -4028,9 +5337,9 @@ paths:
             application/problem+json:
               schema:
                 $ref: "#/components/schemas/Problem"
-        "503":
-          description: An integration is refused at once while its circuit breaker
-            is open
+        "401":
+          description: A JWT naming the calling system in 'sub' is required in the
+            X-JWT-Assertion header
           content:
             application/problem+json:
               schema:
@@ -4056,6 +5365,23 @@ paths:
         schema:
           type: string
         example: 81471222-5798-11e9-ae24-57fa13b361e1
+      - name: X-Sent-By
+        in: header
+        description: "The user in the client system, at most 255 characters with a\
+          \ type of at most 64"
+        required: true
+        schema:
+          type: string
+        example: joe01doe; type=adAccount
+      - name: X-Reference
+        in: header
+        description: "The client's own reference for the call, such as an errand id,\
+          \ stored with every access it logs"
+        required: false
+        schema:
+          type: string
+          maxLength: 255
+        example: ERRAND-42
       responses:
         "200":
           description: Successful operation
@@ -4064,7 +5390,16 @@ paths:
               schema:
                 $ref: "#/components/schemas/Person"
         "404":
-          description: Not found
+          description: "Lifecare holds no such person, with a detail starting 'No\
+            \ person found for partyId', or Party cannot resolve the partyId, with\
+            \ a detail starting 'No person number found for partyId'"
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/Problem"
+        "503":
+          description: "An integration is refused at once while its circuit breaker\
+            \ is open, or the access could not be logged so the answer is withheld"
           content:
             application/problem+json:
               schema:
@@ -4079,6 +5414,13 @@ paths:
                 - $ref: "#/components/schemas/ConstraintViolationProblem"
         "500":
           description: Internal server error
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/Problem"
+        "401":
+          description: A JWT naming the calling system in 'sub' is required in the
+            X-JWT-Assertion header
           content:
             application/problem+json:
               schema:
@@ -4159,6 +5501,23 @@ paths:
           examples:
           - 15
           minimum: 1
+      - name: X-Sent-By
+        in: header
+        description: "The user in the client system, at most 255 characters with a\
+          \ type of at most 64"
+        required: true
+        schema:
+          type: string
+        example: joe01doe; type=adAccount
+      - name: X-Reference
+        in: header
+        description: "The client's own reference for the call, such as an errand id,\
+          \ stored with every access it logs"
+        required: false
+        schema:
+          type: string
+          maxLength: 255
+        example: ERRAND-42
       responses:
         "200":
           description: Successful operation
@@ -4166,6 +5525,13 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/PagedPaymentResponse"
+        "503":
+          description: "An integration is refused at once while its circuit breaker\
+            \ is open, or the access could not be logged so the answer is withheld"
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/Problem"
         "404":
           description: Not found
           content:
@@ -4182,6 +5548,13 @@ paths:
                 - $ref: "#/components/schemas/ConstraintViolationProblem"
         "500":
           description: Internal server error
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/Problem"
+        "401":
+          description: A JWT naming the calling system in 'sub' is required in the
+            X-JWT-Assertion header
           content:
             application/problem+json:
               schema:
@@ -4262,6 +5635,23 @@ paths:
           examples:
           - 15
           minimum: 1
+      - name: X-Sent-By
+        in: header
+        description: "The user in the client system, at most 255 characters with a\
+          \ type of at most 64"
+        required: true
+        schema:
+          type: string
+        example: joe01doe; type=adAccount
+      - name: X-Reference
+        in: header
+        description: "The client's own reference for the call, such as an errand id,\
+          \ stored with every access it logs"
+        required: false
+        schema:
+          type: string
+          maxLength: 255
+        example: ERRAND-42
       responses:
         "200":
           description: Successful operation
@@ -4269,6 +5659,13 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/PagedInvestigationResponse"
+        "503":
+          description: "An integration is refused at once while its circuit breaker\
+            \ is open, or the access could not be logged so the answer is withheld"
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/Problem"
         "404":
           description: Not found
           content:
@@ -4285,6 +5682,13 @@ paths:
                 - $ref: "#/components/schemas/ConstraintViolationProblem"
         "500":
           description: Internal server error
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/Problem"
+        "401":
+          description: A JWT naming the calling system in 'sub' is required in the
+            X-JWT-Assertion header
           content:
             application/problem+json:
               schema:
@@ -4365,6 +5769,23 @@ paths:
           examples:
           - 15
           minimum: 1
+      - name: X-Sent-By
+        in: header
+        description: "The user in the client system, at most 255 characters with a\
+          \ type of at most 64"
+        required: true
+        schema:
+          type: string
+        example: joe01doe; type=adAccount
+      - name: X-Reference
+        in: header
+        description: "The client's own reference for the call, such as an errand id,\
+          \ stored with every access it logs"
+        required: false
+        schema:
+          type: string
+          maxLength: 255
+        example: ERRAND-42
       responses:
         "200":
           description: Successful operation
@@ -4372,6 +5793,13 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/PagedExecutionResponse"
+        "503":
+          description: "An integration is refused at once while its circuit breaker\
+            \ is open, or the access could not be logged so the answer is withheld"
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/Problem"
         "404":
           description: Not found
           content:
@@ -4388,6 +5816,13 @@ paths:
                 - $ref: "#/components/schemas/ConstraintViolationProblem"
         "500":
           description: Internal server error
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/Problem"
+        "401":
+          description: A JWT naming the calling system in 'sub' is required in the
+            X-JWT-Assertion header
           content:
             application/problem+json:
               schema:
@@ -4469,6 +5904,23 @@ paths:
           examples:
           - 15
           minimum: 1
+      - name: X-Sent-By
+        in: header
+        description: "The user in the client system, at most 255 characters with a\
+          \ type of at most 64"
+        required: true
+        schema:
+          type: string
+        example: joe01doe; type=adAccount
+      - name: X-Reference
+        in: header
+        description: "The client's own reference for the call, such as an errand id,\
+          \ stored with every access it logs"
+        required: false
+        schema:
+          type: string
+          maxLength: 255
+        example: ERRAND-42
       responses:
         "200":
           description: Successful operation
@@ -4496,6 +5948,13 @@ paths:
             application/problem+json:
               schema:
                 $ref: "#/components/schemas/Problem"
+        "401":
+          description: A JWT naming the calling system in 'sub' is required in the
+            X-JWT-Assertion header
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/Problem"
   /{municipalityId}/documents/{documentId}/content:
     get:
       tags:
@@ -4516,8 +5975,26 @@ paths:
         required: true
         schema:
           type: string
+          maxLength: 255
           minLength: 1
         example: 12345
+      - name: X-Sent-By
+        in: header
+        description: "The user in the client system, at most 255 characters with a\
+          \ type of at most 64"
+        required: true
+        schema:
+          type: string
+        example: joe01doe; type=adAccount
+      - name: X-Reference
+        in: header
+        description: "The client's own reference for the call, such as an errand id,\
+          \ stored with every access it logs"
+        required: false
+        schema:
+          type: string
+          maxLength: 255
+        example: ERRAND-42
       responses:
         "200":
           description: Successful operation
@@ -4526,6 +6003,13 @@ paths:
               schema:
                 type: string
                 format: byte
+        "503":
+          description: "An integration is refused at once while its circuit breaker\
+            \ is open, or the access could not be logged so the answer is withheld"
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/Problem"
         "404":
           description: Not found
           content:
@@ -4542,6 +6026,13 @@ paths:
                 - $ref: "#/components/schemas/ConstraintViolationProblem"
         "500":
           description: Internal server error
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/Problem"
+        "401":
+          description: A JWT naming the calling system in 'sub' is required in the
+            X-JWT-Assertion header
           content:
             application/problem+json:
               schema:
@@ -4585,6 +6076,23 @@ paths:
           type: string
           format: date
         example: 2026-12-31
+      - name: X-Sent-By
+        in: header
+        description: "The user in the client system, at most 255 characters with a\
+          \ type of at most 64"
+        required: true
+        schema:
+          type: string
+        example: joe01doe; type=adAccount
+      - name: X-Reference
+        in: header
+        description: "The client's own reference for the call, such as an errand id,\
+          \ stored with every access it logs"
+        required: false
+        schema:
+          type: string
+          maxLength: 255
+        example: ERRAND-42
       responses:
         "200":
           description: Successful operation
@@ -4599,7 +6107,8 @@ paths:
               schema:
                 $ref: "#/components/schemas/Problem"
         "503":
-          description: Party is refused at once while its circuit breaker is open
+          description: "Party is refused at once while its circuit breaker is open,\
+            \ or the access could not be logged so the answer is withheld"
           content:
             application/problem+json:
               schema:
@@ -4614,6 +6123,13 @@ paths:
                 - $ref: "#/components/schemas/ConstraintViolationProblem"
         "500":
           description: Internal server error
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/Problem"
+        "401":
+          description: A JWT naming the calling system in 'sub' is required in the
+            X-JWT-Assertion header
           content:
             application/problem+json:
               schema:
@@ -4668,6 +6184,23 @@ paths:
         schema:
           type: string
         example: SOL
+      - name: X-Sent-By
+        in: header
+        description: "The user in the client system, at most 255 characters with a\
+          \ type of at most 64"
+        required: true
+        schema:
+          type: string
+        example: joe01doe; type=adAccount
+      - name: X-Reference
+        in: header
+        description: "The client's own reference for the call, such as an errand id,\
+          \ stored with every access it logs"
+        required: false
+        schema:
+          type: string
+          maxLength: 255
+        example: ERRAND-42
       responses:
         "200":
           description: Successful operation
@@ -4688,8 +6221,8 @@ paths:
               schema:
                 $ref: "#/components/schemas/Problem"
         "503":
-          description: An integration is refused at once while its circuit breaker
-            is open
+          description: "An integration is refused at once while its circuit breaker\
+            \ is open, or the access could not be logged so the answer is withheld"
           content:
             application/problem+json:
               schema:
@@ -4704,6 +6237,13 @@ paths:
                 - $ref: "#/components/schemas/ConstraintViolationProblem"
         "500":
           description: Internal server error
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/Problem"
+        "401":
+          description: A JWT naming the calling system in 'sub' is required in the
+            X-JWT-Assertion header
           content:
             application/problem+json:
               schema:
@@ -4729,6 +6269,23 @@ paths:
         schema:
           type: string
         example: 81471222-5798-11e9-ae24-57fa13b361e1
+      - name: X-Sent-By
+        in: header
+        description: "The user in the client system, at most 255 characters with a\
+          \ type of at most 64"
+        required: true
+        schema:
+          type: string
+        example: joe01doe; type=adAccount
+      - name: X-Reference
+        in: header
+        description: "The client's own reference for the call, such as an errand id,\
+          \ stored with every access it logs"
+        required: false
+        schema:
+          type: string
+          maxLength: 255
+        example: ERRAND-42
       responses:
         "200":
           description: Successful operation
@@ -4738,6 +6295,13 @@ paths:
                 type: array
                 items:
                   $ref: "#/components/schemas/Contact"
+        "503":
+          description: "An integration is refused at once while its circuit breaker\
+            \ is open, or the access could not be logged so the answer is withheld"
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/Problem"
         "404":
           description: Not found
           content:
@@ -4754,6 +6318,13 @@ paths:
                 - $ref: "#/components/schemas/ConstraintViolationProblem"
         "500":
           description: Internal server error
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/Problem"
+        "401":
+          description: A JWT naming the calling system in 'sub' is required in the
+            X-JWT-Assertion header
           content:
             application/problem+json:
               schema:
@@ -4782,6 +6353,23 @@ paths:
         schema:
           type: string
         example: 81471222-5798-11e9-ae24-57fa13b361e1
+      - name: X-Sent-By
+        in: header
+        description: "The user in the client system, at most 255 characters with a\
+          \ type of at most 64"
+        required: true
+        schema:
+          type: string
+        example: joe01doe; type=adAccount
+      - name: X-Reference
+        in: header
+        description: "The client's own reference for the call, such as an errand id,\
+          \ stored with every access it logs"
+        required: false
+        schema:
+          type: string
+          maxLength: 255
+        example: ERRAND-42
       responses:
         "200":
           description: Successful operation
@@ -4789,6 +6377,13 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/CalculationProposal"
+        "503":
+          description: "An integration is refused at once while its circuit breaker\
+            \ is open, or the access could not be logged so the answer is withheld"
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/Problem"
         "404":
           description: Not found
           content:
@@ -4805,6 +6400,13 @@ paths:
                 - $ref: "#/components/schemas/ConstraintViolationProblem"
         "500":
           description: Internal server error
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/Problem"
+        "401":
+          description: A JWT naming the calling system in 'sub' is required in the
+            X-JWT-Assertion header
           content:
             application/problem+json:
               schema:
@@ -4831,6 +6433,23 @@ paths:
         schema:
           type: string
         example: 81471222-5798-11e9-ae24-57fa13b361e1
+      - name: X-Sent-By
+        in: header
+        description: "The user in the client system, at most 255 characters with a\
+          \ type of at most 64"
+        required: true
+        schema:
+          type: string
+        example: joe01doe; type=adAccount
+      - name: X-Reference
+        in: header
+        description: "The client's own reference for the call, such as an errand id,\
+          \ stored with every access it logs"
+        required: false
+        schema:
+          type: string
+          maxLength: 255
+        example: ERRAND-42
       responses:
         "200":
           description: Successful operation
@@ -4838,6 +6457,13 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/ActualisationProposal"
+        "503":
+          description: "An integration is refused at once while its circuit breaker\
+            \ is open, or the access could not be logged so the answer is withheld"
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/Problem"
         "404":
           description: Not found
           content:
@@ -4854,6 +6480,338 @@ paths:
                 - $ref: "#/components/schemas/ConstraintViolationProblem"
         "500":
           description: Internal server error
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/Problem"
+        "401":
+          description: A JWT naming the calling system in 'sub' is required in the
+            X-JWT-Assertion header
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/Problem"
+  /{municipalityId}/access-log/users:
+    get:
+      tags:
+      - Access log
+      description: "Get what one user has accessed in every calling system, newest\
+        \ first. The user is matched regardless of case and type"
+      operationId: getByUser
+      parameters:
+      - name: municipalityId
+        in: path
+        description: Municipality id
+        required: true
+        schema:
+          type: string
+        example: 2281
+      - name: user
+        in: query
+        description: "The user as sent in X-Sent-By, without the type. Matched regardless\
+          \ of case and type"
+        required: true
+        schema:
+          type: string
+          description: "The user as sent in X-Sent-By, without the type. Matched regardless\
+            \ of case and type"
+          examples:
+          - joe01doe
+          minLength: 1
+      - name: page
+        in: query
+        description: Page number
+        required: false
+        schema:
+          type: integer
+          format: int32
+          default: 1
+          description: Page number
+          examples:
+          - 1
+          minimum: 1
+      - name: limit
+        in: query
+        description: Result size per page. Maximum allowed value is dynamically configured
+        required: false
+        schema:
+          type: integer
+          format: int32
+          description: Result size per page. Maximum allowed value is dynamically
+            configured
+          examples:
+          - 15
+          minimum: 1
+      - name: X-Sent-By
+        in: header
+        description: "The user in the client system, at most 255 characters with a\
+          \ type of at most 64"
+        required: true
+        schema:
+          type: string
+        example: joe01doe; type=adAccount
+      - name: X-Reference
+        in: header
+        description: "The client's own reference for the call, such as an errand id,\
+          \ stored with every access it logs"
+        required: false
+        schema:
+          type: string
+          maxLength: 255
+        example: ERRAND-42
+      responses:
+        "200":
+          description: Successful operation
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/PagedAccessLogResponse"
+        "400":
+          description: Bad request
+          content:
+            application/problem+json:
+              schema:
+                oneOf:
+                - $ref: "#/components/schemas/Problem"
+                - $ref: "#/components/schemas/ConstraintViolationProblem"
+        "500":
+          description: Internal server error
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/Problem"
+        "503":
+          description: The access log is refused at once while its circuit breaker
+            is open
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/Problem"
+        "401":
+          description: A JWT naming the calling system in 'sub' is required in the
+            X-JWT-Assertion header
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/Problem"
+  /{municipalityId}/access-log/references:
+    get:
+      tags:
+      - Access log
+      description: "Get the accesses a calling system made under one reference, newest\
+        \ first, whichever system sent it"
+      operationId: getByReference
+      parameters:
+      - name: municipalityId
+        in: path
+        description: Municipality id
+        required: true
+        schema:
+          type: string
+        example: 2281
+      - name: reference
+        in: query
+        description: The reference the calling system sent in X-Reference
+        required: true
+        schema:
+          type: string
+          description: The reference the calling system sent in X-Reference
+          examples:
+          - ERRAND-42
+          minLength: 1
+      - name: page
+        in: query
+        description: Page number
+        required: false
+        schema:
+          type: integer
+          format: int32
+          default: 1
+          description: Page number
+          examples:
+          - 1
+          minimum: 1
+      - name: limit
+        in: query
+        description: Result size per page. Maximum allowed value is dynamically configured
+        required: false
+        schema:
+          type: integer
+          format: int32
+          description: Result size per page. Maximum allowed value is dynamically
+            configured
+          examples:
+          - 15
+          minimum: 1
+      - name: X-Sent-By
+        in: header
+        description: "The user in the client system, at most 255 characters with a\
+          \ type of at most 64"
+        required: true
+        schema:
+          type: string
+        example: joe01doe; type=adAccount
+      - name: X-Reference
+        in: header
+        description: "The client's own reference for the call, such as an errand id,\
+          \ stored with every access it logs"
+        required: false
+        schema:
+          type: string
+          maxLength: 255
+        example: ERRAND-42
+      responses:
+        "200":
+          description: Successful operation
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/PagedAccessLogResponse"
+        "400":
+          description: Bad request
+          content:
+            application/problem+json:
+              schema:
+                oneOf:
+                - $ref: "#/components/schemas/Problem"
+                - $ref: "#/components/schemas/ConstraintViolationProblem"
+        "500":
+          description: Internal server error
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/Problem"
+        "503":
+          description: The access log is refused at once while its circuit breaker
+            is open
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/Problem"
+        "401":
+          description: A JWT naming the calling system in 'sub' is required in the
+            X-JWT-Assertion header
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/Problem"
+  /{municipalityId}/access-log/objects:
+    get:
+      tags:
+      - Access log
+      description: "Get the accesses to one Lifecare object, newest first. The answer\
+        \ leaves out the references"
+      operationId: getByObject
+      parameters:
+      - name: municipalityId
+        in: path
+        description: Municipality id
+        required: true
+        schema:
+          type: string
+        example: 2281
+      - name: source
+        in: query
+        description: The care area the object was given out by
+        required: true
+        schema:
+          type: string
+          description: The care area the object was given out by
+          examples:
+          - FAMILY_CARE
+          minLength: 1
+      - name: type
+        in: query
+        description: The kind of object
+        required: true
+        schema:
+          type: string
+          description: The kind of object
+          examples:
+          - DECISION
+          minLength: 1
+      - name: id
+        in: query
+        description: "The object's id in Lifecare, or the partyId for a person"
+        required: true
+        schema:
+          type: string
+          description: "The object's id in Lifecare, or the partyId for a person"
+          examples:
+          - "12345"
+          minLength: 1
+      - name: page
+        in: query
+        description: Page number
+        required: false
+        schema:
+          type: integer
+          format: int32
+          default: 1
+          description: Page number
+          examples:
+          - 1
+          minimum: 1
+      - name: limit
+        in: query
+        description: Result size per page. Maximum allowed value is dynamically configured
+        required: false
+        schema:
+          type: integer
+          format: int32
+          description: Result size per page. Maximum allowed value is dynamically
+            configured
+          examples:
+          - 15
+          minimum: 1
+      - name: X-Sent-By
+        in: header
+        description: "The user in the client system, at most 255 characters with a\
+          \ type of at most 64"
+        required: true
+        schema:
+          type: string
+        example: joe01doe; type=adAccount
+      - name: X-Reference
+        in: header
+        description: "The client's own reference for the call, such as an errand id,\
+          \ stored with every access it logs"
+        required: false
+        schema:
+          type: string
+          maxLength: 255
+        example: ERRAND-42
+      responses:
+        "200":
+          description: Successful operation
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/PagedAccessLogResponse"
+        "400":
+          description: Bad request
+          content:
+            application/problem+json:
+              schema:
+                oneOf:
+                - $ref: "#/components/schemas/Problem"
+                - $ref: "#/components/schemas/ConstraintViolationProblem"
+        "500":
+          description: Internal server error
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/Problem"
+        "503":
+          description: The access log is refused at once while its circuit breaker
+            is open
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/Problem"
+        "401":
+          description: A JWT naming the calling system in 'sub' is required in the
+            X-JWT-Assertion header
           content:
             application/problem+json:
               schema:
@@ -4885,9 +6843,9 @@ components:
         type:
           type: string
           format: uri
-        title:
-          type: string
         detail:
+          type: string
+        title:
           type: string
         status:
           type: integer
@@ -4919,140 +6877,6 @@ components:
           type: string
         message:
           type: string
-    JsonNode:
-      type: object
-      properties:
-        empty:
-          type: boolean
-        array:
-          type: boolean
-        "null":
-          type: boolean
-        object:
-          type: boolean
-        float:
-          type: boolean
-        container:
-          type: boolean
-        string:
-          type: boolean
-        short:
-          type: boolean
-        int:
-          type: boolean
-        double:
-          type: boolean
-        textual:
-          type: boolean
-          deprecated: true
-        boolean:
-          type: boolean
-        long:
-          type: boolean
-        pojo:
-          type: boolean
-        binary:
-          type: boolean
-        number:
-          type: boolean
-        floatingPointNumber:
-          type: boolean
-        missingNode:
-          type: boolean
-        valueNode:
-          type: boolean
-        bigInteger:
-          type: boolean
-        integralNumber:
-          type: boolean
-        bigDecimal:
-          type: boolean
-        nodeType:
-          type: string
-          enum:
-          - ARRAY
-          - BINARY
-          - BOOLEAN
-          - MISSING
-          - "NULL"
-          - NUMBER
-          - OBJECT
-          - POJO
-          - STRING
-        embeddedValue:
-          type: boolean
-    ProfessionalWebExchangeRequest:
-      type: object
-      description: One Lifecare ProfessionalWeb call to make through the integration
-        account's session
-      properties:
-        method:
-          type: string
-          description: HTTP method
-          examples:
-          - GET
-          minLength: 1
-        path:
-          type: string
-          description: Path below WESE.FC.ProfessionalWeb
-          examples:
-          - api2/Calculation/GetCalculation
-          minLength: 1
-          pattern: "^(?!.*/\\.\\.(?:/|$))(api2|RenderPdf)/[A-Za-z0-9/_.-]+$"
-        params:
-          type: object
-          additionalProperties:
-            type: string
-          description: "Query parameters, in order"
-        body:
-          $ref: "#/components/schemas/JsonNode"
-          description: JSON body for a POST or DELETE
-        form:
-          type: array
-          description: "Form fields for a POST sent as a browser form (application/x-www-form-urlencoded),\
-            \ in document order. A name may repeat. Only for method POST, and not\
-            \ together with body."
-          items:
-            $ref: "#/components/schemas/ProfessionalWebFormField"
-      required:
-      - method
-      - path
-    ProfessionalWebFormField:
-      type: object
-      description: One field of a browser form
-      properties:
-        name:
-          type: string
-          description: "Field name, which may repeat across the fields of one form"
-          examples:
-          - 51_0_2_1
-          minLength: 1
-        value:
-          type: string
-          description: "Field value, empty when the field has none"
-          examples:
-          - "true"
-      required:
-      - name
-      - value
-    ProfessionalWebExchangeResponse:
-      type: object
-      description: "Lifecare's answer to one ProfessionalWeb call, whatever its status"
-      properties:
-        status:
-          type: integer
-          format: int32
-          description: "Lifecare's status, including its own codes such as 461"
-          examples:
-          - 200
-        contentType:
-          type: string
-          description: Lifecare's content type
-          examples:
-          - application/json; charset=utf-8
-        body:
-          type: string
-          description: "The raw body, base64 encoded"
     CalculationExpenseRequest:
       type: object
       description: An expense or special expense included in a calculation
@@ -5340,6 +7164,89 @@ components:
       - date
       - partyId
       - typeId
+    CreateActualisationIntakeRequest:
+      type: object
+      description: Request to create an actualisation in Lifecare FC from catalogue
+        names. The service looks up the ids and the caseworker.
+      properties:
+        partyId:
+          type: string
+          description: The party id of the person the actualisation concerns
+          examples:
+          - 81471222-5798-11e9-ae24-57fa13b361e1
+        date:
+          type: string
+          format: date
+          description: The date of the actualisation
+          examples:
+          - 2026-05-01
+        typeName:
+          type: string
+          description: "The name of the actualisation type in Lifecare's catalogue,\
+            \ compared trimmed and ignoring case"
+          examples:
+          - EK Nyansökan Digital Ekonomiskt bistånd
+          minLength: 1
+        reasonName:
+          type: string
+          description: "The name of the reason, among the type's reasons"
+          examples:
+          - Ekonomiskt bistånd
+          minLength: 1
+        fromWhoName:
+          type: string
+          description: "The name of the from-who value, among the type's values"
+          examples:
+          - Den enskilde
+          minLength: 1
+        organisationName:
+          type: string
+          description: The name of the organization
+          examples:
+          - Ekonomiskt bistånd
+          minLength: 1
+        linkExistingCases:
+          type: boolean
+          description: "Whether to link the person's first service, or else investigation,\
+            \ of a type the actualisation type accepts"
+          examples:
+          - true
+      required:
+      - date
+      - fromWhoName
+      - organisationName
+      - partyId
+      - reasonName
+      - typeName
+    ActualisationIntakeResponse:
+      type: object
+      description: "The actualisation created in Lifecare FC, with what the service\
+        \ linked and found"
+      properties:
+        actualisationId:
+          type: integer
+          format: int32
+          description: The id of the created actualisation
+          examples:
+          - 98765
+        serviceId:
+          type: integer
+          format: int32
+          description: "The id of the service the actualisation is linked to, when\
+            \ one was linked"
+          examples:
+          - 12345
+        investigationId:
+          type: integer
+          format: int32
+          description: "The id of the investigation the actualisation is linked to,\
+            \ when one was linked"
+          examples:
+          - 12345
+        caseworker:
+          $ref: "#/components/schemas/Caseworker"
+          description: "The caseworker of the person's open service, set on the actualisation.\
+            \ Absent when none was found"
     Caseworker:
       type: object
       description: A caseworker user account in the Lifecare family care system
@@ -6956,4 +8863,84 @@ components:
           description: The name of the organization
           examples:
           - Vuxenenheten
+    AccessLogEntry:
+      type: object
+      description: One access to a Lifecare object by a user in a calling system
+      properties:
+        created:
+          type: string
+          format: date-time
+          description: When the access happened
+          examples:
+          - 2026-12-02T10:15:30.123+01:00
+        action:
+          type: string
+          description: What the call did to the object
+          examples:
+          - READ
+        source:
+          type: string
+          description: The care area the object was given out by
+          examples:
+          - FAMILY_CARE
+        objectType:
+          type: string
+          description: The kind of object
+          examples:
+          - DECISION
+        objectId:
+          type: string
+          description: "The object's id in Lifecare, or the partyId for a person"
+          examples:
+          - "12345"
+        partyId:
+          type: string
+          description: "Party id of the person the data is about, when the call named\
+            \ them"
+          examples:
+          - 81471222-5798-11e9-ae24-57fa13b361e1
+        serviceId:
+          type: string
+          description: "Id of the service the object belongs to, when known"
+          examples:
+          - "42"
+        view:
+          type: string
+          description: "What a read of a service or a person showed, when it was not\
+            \ the object itself"
+          examples:
+          - DECISION_PROPOSAL
+        clientId:
+          type: string
+          description: The calling system
+          examples:
+          - caremanagement
+        user:
+          type: string
+          description: The user in the calling system
+          examples:
+          - joe01doe
+        userType:
+          type: string
+          description: The type of the user
+          examples:
+          - adAccount
+        reference:
+          type: string
+          description: "The calling system's own reference, such as an errand id.\
+            \ Left out when reading by object"
+          examples:
+          - ERRAND-42
+    PagedAccessLogResponse:
+      type: object
+      description: "A paged list of accesses to Lifecare objects, newest first"
+      properties:
+        accessLogEntries:
+          type: array
+          items:
+            $ref: "#/components/schemas/AccessLogEntry"
+            description: The accesses on this page
+        _meta:
+          $ref: "#/components/schemas/PagingMetaData"
+          readOnly: true
   securitySchemes: {}

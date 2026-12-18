@@ -1,12 +1,8 @@
 package se.sundsvall.drakel.integration.lifecareintegrator;
 
-import generated.se.sundsvall.lifecareintegrator.ActualisationProposal;
-import generated.se.sundsvall.lifecareintegrator.CaseService;
-import generated.se.sundsvall.lifecareintegrator.Caseworker;
-import generated.se.sundsvall.lifecareintegrator.CreateActualisationRequest;
-import generated.se.sundsvall.lifecareintegrator.CreateResponse;
+import generated.se.sundsvall.lifecareintegrator.ActualisationIntakeResponse;
+import generated.se.sundsvall.lifecareintegrator.CreateActualisationIntakeRequest;
 import generated.se.sundsvall.lifecareintegrator.PagedPaymentResponse;
-import generated.se.sundsvall.lifecareintegrator.PagedServiceResponse;
 import generated.se.sundsvall.lifecareintegrator.Payment;
 import java.time.LocalDate;
 import java.util.List;
@@ -33,6 +29,7 @@ import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 import static org.springframework.http.HttpStatus.BAD_GATEWAY;
+import static org.springframework.http.HttpStatus.UNPROCESSABLE_CONTENT;
 
 @ExtendWith(MockitoExtension.class)
 class LifecareIntegratorIntegrationTest {
@@ -45,6 +42,12 @@ class LifecareIntegratorIntegrationTest {
 	// A refusal whose detail names a personal number, which must not reach the incident text.
 	private static final ClientProblem REFUSAL_NAMING_A_PERSON = new ClientProblem(BAD_GATEWAY,
 		"lifecare-integrator error: {detail=No person 199001012385, status=404 Not Found, title=Not Found}");
+	private static final CreateActualisationIntakeRequest INTAKE_REQUEST = new CreateActualisationIntakeRequest()
+		.partyId(PARTY_ID)
+		.typeName("Typ")
+		.reasonName("Skäl")
+		.fromWhoName("Den enskilde")
+		.organisationName("Organisation");
 
 	@Mock
 	private LifecareIntegratorClient lifecareIntegratorClientMock;
@@ -94,107 +97,52 @@ class LifecareIntegratorIntegrationTest {
 	}
 
 	@Test
-	void getServicesAnswersTheServicesOfTheFirstPage() {
-		final var service = new CaseService().id(7700);
-		when(lifecareIntegratorClientMock.getServices(ERRAND_ID, MUNICIPALITY_ID, PARTY_ID, FROM, TO)).thenReturn(ResponseEntity.ok(new PagedServiceResponse().services(List.of(service))));
+	void createActualisationIntakeAnswersTheCreatedActualisation() {
+		final var response = new ActualisationIntakeResponse().actualisationId(12345).serviceId(7700);
+		when(lifecareIntegratorClientMock.createActualisationIntake(ERRAND_ID, MUNICIPALITY_ID, INTAKE_REQUEST)).thenReturn(ResponseEntity.status(201).body(response));
 
-		assertThat(lifecareIntegratorIntegration.getServices(MUNICIPALITY_ID, ERRAND_ID, PARTY_ID, FROM, TO)).containsExactly(service);
+		assertThat(lifecareIntegratorIntegration.createActualisationIntake(MUNICIPALITY_ID, ERRAND_ID, INTAKE_REQUEST)).isSameAs(response);
 	}
 
 	@Test
-	void getServicesWithoutContentIsAGatewayFaultToBeRetried() {
-		when(lifecareIntegratorClientMock.getServices(ERRAND_ID, MUNICIPALITY_ID, PARTY_ID, FROM, TO)).thenReturn(ResponseEntity.ok().build());
+	void createActualisationIntakeWithoutAnIdIsAGatewayFaultToBeRetried() {
+		when(lifecareIntegratorClientMock.createActualisationIntake(ERRAND_ID, MUNICIPALITY_ID, INTAKE_REQUEST)).thenReturn(ResponseEntity.ok(new ActualisationIntakeResponse()));
 
-		assertThatThrownBy(() -> lifecareIntegratorIntegration.getServices(MUNICIPALITY_ID, ERRAND_ID, PARTY_ID, FROM, TO))
-			.isInstanceOfSatisfying(ThrowableProblem.class, problem -> assertThat(problem.getStatus()).isEqualTo(BAD_GATEWAY));
-	}
-
-	@Test
-	void getServicesRaisesAnIncidentWhenTheIntegratorRefusesIt() {
-		when(lifecareIntegratorClientMock.getServices(ERRAND_ID, MUNICIPALITY_ID, PARTY_ID, FROM, TO)).thenThrow(REFUSAL_NAMING_A_PERSON);
-
-		assertThatThrownBy(() -> lifecareIntegratorIntegration.getServices(MUNICIPALITY_ID, ERRAND_ID, PARTY_ID, FROM, TO))
-			.isInstanceOf(NonRetryableException.class)
-			.hasMessageStartingWith("Lifecare integrator refused the read of services for errand '%s'".formatted(ERRAND_ID))
-			.hasMessageNotContaining("199001012385");
-	}
-
-	@Test
-	void getUsersAnswersTheUsers() {
-		final var user = new Caseworker().id("4711");
-		when(lifecareIntegratorClientMock.getUsers(ERRAND_ID, MUNICIPALITY_ID, 1000)).thenReturn(ResponseEntity.ok(List.of(user)));
-
-		assertThat(lifecareIntegratorIntegration.getUsers(MUNICIPALITY_ID, ERRAND_ID, 1000)).containsExactly(user);
-	}
-
-	@Test
-	void getUsersWithoutContentIsAGatewayFaultToBeRetried() {
-		when(lifecareIntegratorClientMock.getUsers(ERRAND_ID, MUNICIPALITY_ID, 1000)).thenReturn(ResponseEntity.ok().build());
-
-		assertThatThrownBy(() -> lifecareIntegratorIntegration.getUsers(MUNICIPALITY_ID, ERRAND_ID, 1000))
-			.isInstanceOfSatisfying(ThrowableProblem.class, problem -> assertThat(problem.getStatus()).isEqualTo(BAD_GATEWAY));
-	}
-
-	@Test
-	void getUsersRaisesAnIncidentWhenTheIntegratorRefusesIt() {
-		when(lifecareIntegratorClientMock.getUsers(ERRAND_ID, MUNICIPALITY_ID, 1000)).thenThrow(REFUSAL_NAMING_A_PERSON);
-
-		assertThatThrownBy(() -> lifecareIntegratorIntegration.getUsers(MUNICIPALITY_ID, ERRAND_ID, 1000))
-			.isInstanceOf(NonRetryableException.class)
-			.hasMessageStartingWith("Lifecare integrator refused the read of users for errand '%s'".formatted(ERRAND_ID));
-	}
-
-	@Test
-	void getActualisationProposalAnswersTheProposal() {
-		final var proposal = new ActualisationProposal();
-		when(lifecareIntegratorClientMock.getActualisationProposal(ERRAND_ID, MUNICIPALITY_ID, PARTY_ID)).thenReturn(ResponseEntity.ok(proposal));
-
-		assertThat(lifecareIntegratorIntegration.getActualisationProposal(MUNICIPALITY_ID, ERRAND_ID, PARTY_ID)).isSameAs(proposal);
-	}
-
-	@Test
-	void getActualisationProposalWithoutContentIsAGatewayFaultToBeRetried() {
-		when(lifecareIntegratorClientMock.getActualisationProposal(ERRAND_ID, MUNICIPALITY_ID, PARTY_ID)).thenReturn(ResponseEntity.ok().build());
-
-		assertThatThrownBy(() -> lifecareIntegratorIntegration.getActualisationProposal(MUNICIPALITY_ID, ERRAND_ID, PARTY_ID))
-			.isInstanceOfSatisfying(ThrowableProblem.class, problem -> assertThat(problem.getStatus()).isEqualTo(BAD_GATEWAY));
-	}
-
-	@Test
-	void getActualisationProposalRaisesAnIncidentWhenTheIntegratorRefusesIt() {
-		when(lifecareIntegratorClientMock.getActualisationProposal(ERRAND_ID, MUNICIPALITY_ID, PARTY_ID)).thenThrow(REFUSAL_NAMING_A_PERSON);
-
-		assertThatThrownBy(() -> lifecareIntegratorIntegration.getActualisationProposal(MUNICIPALITY_ID, ERRAND_ID, PARTY_ID))
-			.isInstanceOf(NonRetryableException.class)
-			.hasMessageStartingWith("Lifecare integrator refused the actualisation proposal for errand '%s'".formatted(ERRAND_ID));
-	}
-
-	@Test
-	void createActualisationAnswersTheCreatedId() {
-		final var request = new CreateActualisationRequest().partyId(PARTY_ID);
-		when(lifecareIntegratorClientMock.createActualisation(ERRAND_ID, MUNICIPALITY_ID, request)).thenReturn(ResponseEntity.ok(new CreateResponse().id(12345)));
-
-		assertThat(lifecareIntegratorIntegration.createActualisation(MUNICIPALITY_ID, ERRAND_ID, request)).isEqualTo(12345);
-	}
-
-	@Test
-	void createActualisationWithoutAnIdIsAGatewayFaultToBeRetried() {
-		final var request = new CreateActualisationRequest().partyId(PARTY_ID);
-		when(lifecareIntegratorClientMock.createActualisation(ERRAND_ID, MUNICIPALITY_ID, request)).thenReturn(ResponseEntity.ok(new CreateResponse()));
-
-		assertThatThrownBy(() -> lifecareIntegratorIntegration.createActualisation(MUNICIPALITY_ID, ERRAND_ID, request))
+		assertThatThrownBy(() -> lifecareIntegratorIntegration.createActualisationIntake(MUNICIPALITY_ID, ERRAND_ID, INTAKE_REQUEST))
 			.isInstanceOfSatisfying(ThrowableProblem.class, problem -> assertThat(problem.getStatus()).isEqualTo(BAD_GATEWAY))
 			.hasMessageContaining("came back without an id");
 	}
 
 	@Test
-	void createActualisationRaisesAnIncidentWhenTheIntegratorRefusesIt() {
-		final var request = new CreateActualisationRequest().partyId(PARTY_ID);
-		when(lifecareIntegratorClientMock.createActualisation(ERRAND_ID, MUNICIPALITY_ID, request)).thenThrow(REFUSAL_NAMING_A_PERSON);
+	void createActualisationIntakeWithoutContentIsAGatewayFaultToBeRetried() {
+		when(lifecareIntegratorClientMock.createActualisationIntake(ERRAND_ID, MUNICIPALITY_ID, INTAKE_REQUEST)).thenReturn(ResponseEntity.ok().build());
 
-		assertThatThrownBy(() -> lifecareIntegratorIntegration.createActualisation(MUNICIPALITY_ID, ERRAND_ID, request))
+		assertThatThrownBy(() -> lifecareIntegratorIntegration.createActualisationIntake(MUNICIPALITY_ID, ERRAND_ID, INTAKE_REQUEST))
+			.isInstanceOfSatisfying(ThrowableProblem.class, problem -> assertThat(problem.getStatus()).isEqualTo(BAD_GATEWAY));
+	}
+
+	/** The incident names the configured names sent, not the integrator's answer. */
+	@Test
+	void createActualisationIntakeRaisesAnIncidentNamingTheCatalogueNamesWhenOneIsMissing() {
+		final var notInCatalogue = new ClientProblem(UNPROCESSABLE_CONTENT,
+			"lifecare-integrator error: {detail=Lifecare offers no actualisation type named 'Typ', status=422 Unprocessable Content, title=Unprocessable Content}");
+		when(lifecareIntegratorClientMock.createActualisationIntake(ERRAND_ID, MUNICIPALITY_ID, INTAKE_REQUEST)).thenThrow(notInCatalogue);
+
+		assertThatThrownBy(() -> lifecareIntegratorIntegration.createActualisationIntake(MUNICIPALITY_ID, ERRAND_ID, INTAKE_REQUEST))
 			.isInstanceOf(NonRetryableException.class)
-			.hasMessageStartingWith("Lifecare integrator refused the actualisation for errand '%s'".formatted(ERRAND_ID));
+			.hasMessage("Lifecare's actualisation catalogue has no entry for one of type 'Typ', reason 'Skäl', fromWho 'Den enskilde', organisation 'Organisation' (errand '%s')"
+				.formatted(ERRAND_ID))
+			.hasCause(notInCatalogue);
+	}
+
+	@Test
+	void createActualisationIntakeRaisesAnIncidentWhenTheIntegratorRefusesIt() {
+		when(lifecareIntegratorClientMock.createActualisationIntake(ERRAND_ID, MUNICIPALITY_ID, INTAKE_REQUEST)).thenThrow(REFUSAL_NAMING_A_PERSON);
+
+		assertThatThrownBy(() -> lifecareIntegratorIntegration.createActualisationIntake(MUNICIPALITY_ID, ERRAND_ID, INTAKE_REQUEST))
+			.isInstanceOf(NonRetryableException.class)
+			.hasMessage("Lifecare integrator refused the actualisation intake for errand '%s': ClientProblem 502 from lifecare-integrator (remote 404 Not Found)".formatted(ERRAND_ID))
+			.hasMessageNotContaining("199001012385");
 	}
 
 	@Test

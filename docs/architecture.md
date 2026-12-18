@@ -45,7 +45,7 @@ fails, after a correlated message, and when a worker finds its task gone. A repo
 | Workers       | `businesslogic/worker`            | `AbstractTaskWorker`, the base of every external task worker, one worker per topic, such as `UpdateErrandWorker`                           |
 | Service       | `service`                         | What a step or an event does, between the worker or endpoint and the integrations, such as `ErrandService` and `ProcessService`            |
 | Service       | `service`                         | `ProcessReportService`, the process state reports to care-management                                                                       |
-| Service       | `service/mapper`, `service/model` | `ActualisationMapper`, which assembles an actualisation from Lifecare's proposal, and the services' own records, such as `PaymentStatus`   |
+| Service       | `service/mapper`, `service/model` | `ActualisationMapper`, which names an actualisation by catalogue names, and the services' own records, such as `PaymentStatus`             |
 | Rules         | `service/incomerules`             | Reading incomes out of SSBTEK and classifying them with the DMN decisions, for `IncomeBasisService`                                        |
 | Calendar      | `service/calendar`                | `WorkingDayCalendar`, the municipality's office days: no weekends, no helgdagar of lag (1989:253), no midsommar-, jul- or nyårsafton       |
 | Handlers      | `businesslogic/handler`           | `FailureHandler`, what the engine is told when a worker fails                                                                              |
@@ -81,8 +81,8 @@ The packages sit under `src/main/java/se/sundsvall/drakel/`.
 - **No log line carries a personal number.** A failed step and a failed SSBTEK read are logged with the text
   `FailureDescription` builds, never with the exception: a client's message holds the URL it called, and a
   financial-aid URL holds the personal number. `FailureDescription` keeps this service's own messages, which carry ids
-  only, and keeps only the status of another service's answer. The archive and caseworker lookups of the actualisation
-  log the exception's class name. The few logs that keep the exception (a dropped report, a failed retry of stuck
+  and configured names only, and keeps only the status of another service's answer. The archive of the actualisation
+  logs the exception's class name. The few logs that keep the exception (a dropped report, a failed retry of stuck
   tasks, a model that could not be read) come from calls to care-management and the engine whose URLs carry ids only.
 
 ## DMN decisions

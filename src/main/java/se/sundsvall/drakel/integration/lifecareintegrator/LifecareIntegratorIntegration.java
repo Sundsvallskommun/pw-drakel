@@ -1,12 +1,8 @@
 package se.sundsvall.drakel.integration.lifecareintegrator;
 
-import generated.se.sundsvall.lifecareintegrator.ActualisationProposal;
-import generated.se.sundsvall.lifecareintegrator.CaseService;
-import generated.se.sundsvall.lifecareintegrator.Caseworker;
-import generated.se.sundsvall.lifecareintegrator.CreateActualisationRequest;
-import generated.se.sundsvall.lifecareintegrator.CreateResponse;
+import generated.se.sundsvall.lifecareintegrator.ActualisationIntakeResponse;
+import generated.se.sundsvall.lifecareintegrator.CreateActualisationIntakeRequest;
 import generated.se.sundsvall.lifecareintegrator.PagedPaymentResponse;
-import generated.se.sundsvall.lifecareintegrator.PagedServiceResponse;
 import generated.se.sundsvall.lifecareintegrator.Payment;
 import java.time.LocalDate;
 import java.util.List;
@@ -18,6 +14,7 @@ import se.sundsvall.drakel.exception.NonRetryableException;
 import se.sundsvall.drakel.integration.lifecareintegrator.model.ActualisationAttachment;
 
 import static org.springframework.http.HttpStatus.BAD_GATEWAY;
+import static org.springframework.http.HttpStatus.UNPROCESSABLE_CONTENT;
 import static org.springframework.http.MediaType.APPLICATION_PDF_VALUE;
 import static se.sundsvall.drakel.util.FailureDescription.toIncidentText;
 
@@ -28,6 +25,8 @@ import static se.sundsvall.drakel.util.FailureDescription.toIncidentText;
  */
 @Component
 public class LifecareIntegratorIntegration {
+
+	static final String NOT_IN_CATALOGUE_MESSAGE = "Lifecare's actualisation catalogue has no entry for one of type '%s', reason '%s', fromWho '%s', organisation '%s' (errand '%s')";
 
 	private final LifecareIntegratorClient lifecareIntegratorClient;
 
@@ -45,42 +44,21 @@ public class LifecareIntegratorIntegration {
 		}
 	}
 
-	public List<CaseService> getServices(final String municipalityId, final String errandId, final String partyId, final LocalDate from, final LocalDate to) {
+	/**
+	 * A 422 means Lifecare's catalogue lacks one of the names sent. The incident names all four, which are this service's
+	 * own configuration, since the integrator's answer stays out of it.
+	 */
+	public ActualisationIntakeResponse createActualisationIntake(final String municipalityId, final String errandId, final CreateActualisationIntakeRequest request) {
 		try {
-			return Optional.ofNullable(lifecareIntegratorClient.getServices(errandId, municipalityId, partyId, from, to).getBody())
-				.map(PagedServiceResponse::getServices)
-				.orElseThrow(() -> Problem.valueOf(BAD_GATEWAY, "Lifecare services for errand '%s' came back without content".formatted(errandId)));
-		} catch (final ClientProblem e) {
-			throw new NonRetryableException("Lifecare integrator refused the read of services for errand '%s': %s".formatted(errandId, toIncidentText(e)), e);
-		}
-	}
-
-	public List<Caseworker> getUsers(final String municipalityId, final String errandId, final int limit) {
-		try {
-			return Optional.ofNullable(lifecareIntegratorClient.getUsers(errandId, municipalityId, limit).getBody())
-				.orElseThrow(() -> Problem.valueOf(BAD_GATEWAY, "Lifecare users for errand '%s' came back without content".formatted(errandId)));
-		} catch (final ClientProblem e) {
-			throw new NonRetryableException("Lifecare integrator refused the read of users for errand '%s': %s".formatted(errandId, toIncidentText(e)), e);
-		}
-	}
-
-	public ActualisationProposal getActualisationProposal(final String municipalityId, final String errandId, final String partyId) {
-		try {
-			return Optional.ofNullable(lifecareIntegratorClient.getActualisationProposal(errandId, municipalityId, partyId).getBody())
-				.orElseThrow(() -> Problem.valueOf(BAD_GATEWAY, "Lifecare actualisation proposal for errand '%s' came back without content".formatted(errandId)));
-		} catch (final ClientProblem e) {
-			throw new NonRetryableException("Lifecare integrator refused the actualisation proposal for errand '%s': %s".formatted(errandId, toIncidentText(e)), e);
-		}
-	}
-
-	/** An answer without an id is retried: the retry finds the actualisation in Lifecare rather than creating another. */
-	public Integer createActualisation(final String municipalityId, final String errandId, final CreateActualisationRequest request) {
-		try {
-			return Optional.ofNullable(lifecareIntegratorClient.createActualisation(errandId, municipalityId, request).getBody())
-				.map(CreateResponse::getId)
+			return Optional.ofNullable(lifecareIntegratorClient.createActualisationIntake(errandId, municipalityId, request).getBody())
+				.filter(response -> response.getActualisationId() != null)
 				.orElseThrow(() -> Problem.valueOf(BAD_GATEWAY, "Lifecare actualisation for errand '%s' came back without an id".formatted(errandId)));
 		} catch (final ClientProblem e) {
-			throw new NonRetryableException("Lifecare integrator refused the actualisation for errand '%s': %s".formatted(errandId, toIncidentText(e)), e);
+			if (isNotInCatalogue(e)) {
+				throw new NonRetryableException(NOT_IN_CATALOGUE_MESSAGE.formatted(request.getTypeName(), request.getReasonName(), request.getFromWhoName(), request.getOrganisationName(),
+					errandId), e);
+			}
+			throw new NonRetryableException("Lifecare integrator refused the actualisation intake for errand '%s': %s".formatted(errandId, toIncidentText(e)), e);
 		}
 	}
 
@@ -92,5 +70,9 @@ public class LifecareIntegratorIntegration {
 		} catch (final ClientProblem e) {
 			throw new NonRetryableException("Lifecare integrator refused the attachment on actualisation %d of errand '%s': %s".formatted(actualisationId, errandId, toIncidentText(e)), e);
 		}
+	}
+
+	private static boolean isNotInCatalogue(final ClientProblem problem) {
+		return UNPROCESSABLE_CONTENT.equals(problem.getStatus());
 	}
 }

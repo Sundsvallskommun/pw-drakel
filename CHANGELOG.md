@@ -2,6 +2,11 @@
 
 Every change to the service, newest date first. One short line per change.
 
+## 2026-12-18
+
+- Create the Lifecare actualisation with lifecare-integrator's intake operation, and raise an incident for a catalogue name Lifecare lacks instead of falling back to the first offered entry.
+- Remove the properties lifecare.actualisation.caseworkerLookbackMonths and lifecare.actualisation.usersLimit.
+
 ## 2026-12-11
 
 - Raise an incident at once on any client error from financial-aid instead of retrying it as a failed SSBTEK read.

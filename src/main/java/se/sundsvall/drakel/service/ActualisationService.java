@@ -6,21 +6,17 @@ import generated.se.sundsvall.caremanagement.FinancialAssistanceData;
 import generated.se.sundsvall.caremanagement.FinancialAssistanceView;
 import generated.se.sundsvall.caremanagement.ProcessActivity;
 import generated.se.sundsvall.caremanagement.ProcessActivity.SeverityEnum;
-import generated.se.sundsvall.lifecareintegrator.CaseService;
 import generated.se.sundsvall.lifecareintegrator.Caseworker;
 import java.time.Clock;
 import java.time.LocalDate;
 import java.time.OffsetDateTime;
 import java.time.YearMonth;
 import java.util.ArrayList;
-import java.util.Comparator;
-import java.util.Objects;
 import java.util.Optional;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.stereotype.Service;
 import org.springframework.util.StringUtils;
-import se.sundsvall.drakel.exception.NonRetryableException;
 import se.sundsvall.drakel.integration.caremanagement.CareManagementIntegration;
 import se.sundsvall.drakel.integration.caremanagement.model.ActualisationRecord;
 import se.sundsvall.drakel.integration.lifecareintegrator.LifecareIntegratorIntegration;
@@ -35,7 +31,7 @@ import static generated.se.sundsvall.caremanagement.ProcessActivity.SeverityEnum
 import static generated.se.sundsvall.caremanagement.ProcessActivity.SeverityEnum.WARN;
 import static se.sundsvall.dept44.util.LogUtils.sanitizeForLogging;
 import static se.sundsvall.drakel.configuration.ClockConfiguration.SWEDISH_TIME;
-import static se.sundsvall.drakel.service.mapper.ActualisationMapper.toCreateActualisationRequest;
+import static se.sundsvall.drakel.service.mapper.ActualisationMapper.toCreateActualisationIntakeRequest;
 
 /**
  * Creates the errand's actualisation (case intake) in Lifecare, and in a later step records it on the errand and
@@ -92,22 +88,10 @@ public class ActualisationService {
 		final var intakeDate = toIntakeDate(errand, applicationMonth);
 		final var newApplication = isNewApplication(errand);
 
-		final var caseworker = resolveCaseworker(municipalityId, errandId, applicant, intakeDate);
-		final var proposal = lifecareIntegratorIntegration.getActualisationProposal(municipalityId, errandId, applicant);
-		final var misses = new ArrayList<String>();
-		final var request = toCreateActualisationRequest(applicant, proposal, intakeDate, caseworker.map(Caseworker::getId).orElse(null), toNames(newApplication),
-			!newApplication, misses);
-		if (!misses.isEmpty()) {
-			LOG.warn("Lifecare's actualisation catalogue has no entry for {} - falling back to the first offered value. Check the configured names against the catalogue.",
-				String.join(", ", misses));
-		}
-		final var assignedUserId = caseworker.map(ActualisationService::toAssignedUserId).orElse(null);
-
-		if (request.getTypeId() == null) {
-			throw new NonRetryableException("Lifecare's actualisation proposal for errand '%s' offers no actualisation type".formatted(errandId));
-		}
-		final var actualisationId = lifecareIntegratorIntegration.createActualisation(municipalityId, errandId, request);
-		return new CreatedActualisation(actualisationId, true, request.getServiceId(), assignedUserId);
+		final var request = toCreateActualisationIntakeRequest(applicant, intakeDate, toNames(newApplication), !newApplication);
+		final var response = lifecareIntegratorIntegration.createActualisationIntake(municipalityId, errandId, request);
+		final var assignedUserId = Optional.ofNullable(response.getCaseworker()).map(ActualisationService::toAssignedUserId).orElse(null);
+		return new CreatedActualisation(response.getActualisationId(), true, response.getServiceId(), assignedUserId);
 	}
 
 	/**
@@ -183,46 +167,6 @@ public class ActualisationService {
 		lifecareIntegratorIntegration.addActualisationAttachment(municipalityId, errandId, actualisationId,
 			new ActualisationAttachment(ARCHIVE_DOCUMENT_TYPE, ARCHIVE_SENDER_TYPE, title, ARCHIVE_SENDER_NAME, fileName, content));
 		return fileName;
-	}
-
-	/**
-	 * The caseworker named on the applicant's most recent open service, found in Lifecare's user directory by name. Best
-	 * effort: without one the actualisation is created without a caseworker.
-	 */
-	private Optional<Caseworker> resolveCaseworker(final String municipalityId, final String errandId, final String applicant, final LocalDate intakeDate) {
-		try {
-			return findOpenServiceCaseworkerName(municipalityId, errandId, applicant, intakeDate)
-				.flatMap(name -> findUserByFullName(municipalityId, errandId, name));
-		} catch (final RuntimeException e) {
-			LOG.warn("Could not resolve the caseworker for the actualisation of errand {}; creating it without one ({})", sanitizeForLogging(errandId), e.getClass().getSimpleName());
-			return Optional.empty();
-		}
-	}
-
-	/** Open, not merely recent: an applicant with no open service goes to the default caseworker. */
-	private Optional<String> findOpenServiceCaseworkerName(final String municipalityId, final String errandId, final String applicant, final LocalDate intakeDate) {
-		return lifecareIntegratorIntegration.getServices(municipalityId, errandId, applicant, intakeDate.minusMonths(actualisationProperties.caseworkerLookbackMonths()), intakeDate)
-			.stream()
-			.filter(Objects::nonNull)
-			.filter(service -> isOpenOn(service, intakeDate))
-			.filter(service -> StringUtils.hasText(service.getCaseworker()))
-			.max(Comparator.comparing(service -> Optional.ofNullable(service.getStartDate()).orElse(LocalDate.MIN)))
-			.map(CaseService::getCaseworker)
-			.map(String::trim);
-	}
-
-	private Optional<Caseworker> findUserByFullName(final String municipalityId, final String errandId, final String caseworkerName) {
-		return lifecareIntegratorIntegration.getUsers(municipalityId, errandId, actualisationProperties.usersLimit()).stream()
-			.filter(Objects::nonNull)
-			.filter(user -> !Boolean.TRUE.equals(user.getDisabled()))
-			.filter(user -> caseworkerName.equalsIgnoreCase(Optional.ofNullable(user.getFullName()).map(String::trim).orElse(null)))
-			.findFirst();
-	}
-
-	private static boolean isOpenOn(final CaseService service, final LocalDate date) {
-		return Optional.ofNullable(service.getEndDate())
-			.map(endDate -> !endDate.isBefore(date))
-			.orElse(true);
 	}
 
 	private static String toAssignedUserId(final Caseworker caseworker) {

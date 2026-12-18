@@ -1,5 +1,6 @@
 package se.sundsvall.drakel.integration.lifecareintegrator.configuration;
 
+import java.util.List;
 import org.springframework.cloud.openfeign.FeignBuilderCustomizer;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Import;
@@ -9,6 +10,7 @@ import se.sundsvall.dept44.configuration.feign.FeignMultiCustomizer;
 import se.sundsvall.dept44.configuration.feign.decoder.ProblemErrorDecoder;
 import se.sundsvall.dept44.support.Identifier;
 
+import static org.springframework.http.HttpStatus.UNPROCESSABLE_CONTENT;
 import static se.sundsvall.drakel.Constants.SENT_BY;
 
 @Import(FeignConfiguration.class)
@@ -20,7 +22,7 @@ public class LifecareIntegratorConfiguration {
 	@Bean
 	FeignBuilderCustomizer feignBuilderCustomizer(ClientRegistrationRepository clientRegistrationRepository, LifecareIntegratorProperties properties) {
 		return FeignMultiCustomizer.create()
-			.withErrorDecoder(new ProblemErrorDecoder(CLIENT_ID))
+			.withErrorDecoder(new ProblemErrorDecoder(CLIENT_ID, List.of(UNPROCESSABLE_CONTENT.value())))
 			.withRequestTimeoutsInSeconds(properties.connectTimeout(), properties.readTimeout())
 			.withRetryableOAuth2InterceptorForClientRegistration(clientRegistrationRepository.findByRegistrationId(CLIENT_ID))
 			.withRequestInterceptor(template -> template.header(Identifier.HEADER_NAME, SENT_BY))

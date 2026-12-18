@@ -2,10 +2,18 @@
 
 ## Take the contract from the integrator's main branch
 
-`src/main/resources/integrations/lifecare-integrator.yaml` is a copy of the integrator's branch `refactor`, which is
-not pushed. Replace it with the copy on `origin/main` once `refactor` is merged there.
+`src/main/resources/integrations/lifecare-integrator.yaml` is a copy of the integrator's branch
+`feature/actualisation-intake` at `4ee5189`, which is not merged. Replace it with the copy on `origin/main` once the
+intake is merged there.
 
 Done when the copy matches the integrator's `origin/main`.
+
+## Release only once the intake is deployed
+
+The create step calls `POST …/actualisations/intake`, which no environment has yet. Released before it, every new
+actualisation raises an incident.
+
+Done when the integrator with the intake is deployed in each environment this service runs in.
 
 ## An OAuth2 client for this service in each environment
 
