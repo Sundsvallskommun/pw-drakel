@@ -72,8 +72,8 @@ The packages sit under `src/main/java/se/sundsvall/drakel/`.
   ([integrations/care-management.md](integrations/care-management.md#draft-contract)). A financial-aid read still
   failing on the last attempt becomes a failed SSBTEK read instead of an incident
   ([integrations/financial-aid.md](integrations/financial-aid.md#behaviour-worth-knowing)).
-- **Some Lifecare lookups never fail the step.** A few are best effort: a failure is logged and the step goes on
-  without them, see [integrations/lifecare-integrator.md](integrations/lifecare-integrator.md#behaviour-worth-knowing).
+- **The actualisation's archive never fails the step.** It is best effort: a failure is logged and the step goes on,
+  see [integrations/lifecare-integrator.md](integrations/lifecare-integrator.md#behaviour-worth-knowing).
 - **A wrong process variable raises an incident at once.** A required variable that is missing, blank or not a string,
   an optional one that is not a string, and a month that is not `yyyy-MM` are wrong on every retry.
 - **No personal number is a process variable.** The engine keeps every variable in its history. `PrepareIncomeBasisTask`

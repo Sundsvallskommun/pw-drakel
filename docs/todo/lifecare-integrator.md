@@ -29,3 +29,13 @@ deployed, so nothing records the process's Lifecare access per errand yet; care-
 calls.
 
 Done when the integrator with the access log is deployed in each environment this service runs in.
+
+## The integrator's Lifecare timeouts fit within 90 seconds
+
+The intake makes five Lifecare calls in a row (party, proposal, services, users, create) within this service's one
+`readTimeout: 90` for lifecare-integrator. If the integrator takes longer and creates the actualisation after this
+service gave up, the retry creates a second one. The integrator's timeouts towards Lifecare, and the gateway's if the
+call passes it, are set in deployment configuration that this repository does not see.
+
+Done when the integrator's slowest intake, gateway included, is known to finish within 90 seconds in each environment,
+or `readTimeout` is raised above it.
