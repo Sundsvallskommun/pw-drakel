@@ -90,7 +90,7 @@ integration:
   lifecare-integrator:
     url: ${config.lifecare-integrator.base-url}
     connectTimeout: 5
-    readTimeout: 90
+    readTimeout: 150
   messaging:
     url: ${config.messaging.base-url}
     connectTimeout: 5

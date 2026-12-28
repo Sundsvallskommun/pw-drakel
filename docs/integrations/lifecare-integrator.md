@@ -49,7 +49,8 @@ log is not deployed yet, see [todo/lifecare-integrator.md](../todo/lifecare-inte
   means Lifecare's catalogue lacks one of the names sent: the incident names the four configured names instead.
 - An answer without the body a call needs, or a created actualisation without an id, is a 502 and is retried, as is a
   server error or a timeout.
-- The read timeout is 90 seconds: an attachment upload onto an actualisation has taken about 40.
+- The read timeout is 150 seconds: the intake makes all its Lifecare calls within it, and an attachment upload onto
+  an actualisation has taken about 40.
 - A client error does not count against the `lifecare-integrator` circuit breaker, which takes no effect at all, see
   the root README.
 - The archive is best effort and never fails the step, see below.

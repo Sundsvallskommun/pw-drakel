@@ -32,7 +32,7 @@ logged a warning. The intake refuses such a name with 422 and creates nothing.
   too, where the old step created the actualisation without that id. Whether the real catalogue has such a type is not
   known.
 - The service cannot run against an integrator without the intake: every new actualisation would raise an incident.
-- The read timeout of 90 seconds now covers the integrator's whole chain of Lifecare calls, not the create alone. If
+- The read timeout of 150 seconds now covers the integrator's whole chain of Lifecare calls, not the create alone. If
   the integrator creates the actualisation after the service gave up, the retry creates a second one, so the
   integrator's slowest intake has to finish within it ([todo](../todo/lifecare-integrator.md)).
 

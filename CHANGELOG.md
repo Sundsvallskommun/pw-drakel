@@ -2,6 +2,10 @@
 
 Every change to the service, newest date first. One short line per change.
 
+## 2026-12-28
+
+- Raise the read timeout towards lifecare-integrator to 150 seconds.
+
 ## 2026-12-18
 
 - Create the Lifecare actualisation with lifecare-integrator's intake operation, and raise an incident for a catalogue name Lifecare lacks instead of falling back to the first offered entry.
