@@ -45,5 +45,6 @@ Getting started and configuration are in the [root README](../README.md). Change
 | [adr/0017-actualisation-in-two-steps.md](adr/0017-actualisation-in-two-steps.md)                                         | Create the actualisation in one step, record it in care-management in the next; a failed create is retried    |
 | [adr/0018-payment-status-reads-linked-payments.md](adr/0018-payment-status-reads-linked-payments.md)                     | The payment status checks only the payments linked to the errand; it writes nothing to care-management        |
 | [adr/0019-studiehjalp-warning-by-birth-year.md](adr/0019-studiehjalp-warning-by-birth-year.md)                           | October warns once per household with someone turning 18 to 20 that year; no SSBTEK read from June            |
+| [adr/0020-actualisation-through-the-intake.md](adr/0020-actualisation-through-the-intake.md)                             | The actualisation is created with the integrator's intake; a catalogue name Lifecare lacks raises an incident |
 
 Ownership, environments and contacts: Confluence. TODO: link to the service page.

@@ -5,14 +5,9 @@ import generated.se.sundsvall.caremanagement.Decision;
 import generated.se.sundsvall.caremanagement.FinancialAssistanceData;
 import generated.se.sundsvall.caremanagement.FinancialAssistanceView;
 import generated.se.sundsvall.caremanagement.ProcessActivity;
-import generated.se.sundsvall.lifecareintegrator.ActualisationProposal;
-import generated.se.sundsvall.lifecareintegrator.ActualisationType;
-import generated.se.sundsvall.lifecareintegrator.CaseService;
+import generated.se.sundsvall.lifecareintegrator.ActualisationIntakeResponse;
 import generated.se.sundsvall.lifecareintegrator.Caseworker;
-import generated.se.sundsvall.lifecareintegrator.CreateActualisationRequest;
-import generated.se.sundsvall.lifecareintegrator.Lookup;
-import generated.se.sundsvall.lifecareintegrator.Organization;
-import generated.se.sundsvall.lifecareintegrator.ProposalCase;
+import generated.se.sundsvall.lifecareintegrator.CreateActualisationIntakeRequest;
 import java.time.Clock;
 import java.time.Instant;
 import java.time.LocalDate;
@@ -46,7 +41,6 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.assertj.core.api.Assertions.tuple;
 import static org.mockito.ArgumentMatchers.any;
-import static org.mockito.ArgumentMatchers.anyInt;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.doThrow;
 import static org.mockito.Mockito.inOrder;
@@ -82,7 +76,7 @@ class ActualisationServiceTest {
 	private LifecareIntegratorIntegration lifecareIntegratorIntegrationMock;
 
 	@Captor
-	private ArgumentCaptor<CreateActualisationRequest> requestCaptor;
+	private ArgumentCaptor<CreateActualisationIntakeRequest> requestCaptor;
 
 	@Captor
 	private ArgumentCaptor<ActualisationAttachment> attachmentCaptor;
@@ -91,7 +85,7 @@ class ActualisationServiceTest {
 
 	@BeforeEach
 	void setUp() {
-		final var properties = new ActualisationProperties(RENEWAL_TYPE, NEW_TYPE, "Den enskilde", "Ekonomiskt bistånd", "Ekonomiskt bistånd", 36, 1000);
+		final var properties = new ActualisationProperties(RENEWAL_TYPE, NEW_TYPE, "Den enskilde", "Ekonomiskt bistånd", "Organisation");
 		actualisationService = new ActualisationService(careManagementIntegrationMock, lifecareIntegratorIntegrationMock, properties,
 			Clock.fixed(Instant.from(NOW), ZoneOffset.UTC));
 	}
@@ -111,86 +105,64 @@ class ActualisationServiceTest {
 
 	@Test
 	void aRenewalIsCreatedWithTheCaseworkerAndItsServiceHandedBack() {
-		mockErrandAndProposal(errand(RENEWAL));
-		mockCaseworker();
-		when(lifecareIntegratorIntegrationMock.createActualisation(eq(MUNICIPALITY_ID), eq(ERRAND_ID), requestCaptor.capture())).thenReturn(12345);
+		mockErrand(errand(RENEWAL));
+		when(lifecareIntegratorIntegrationMock.createActualisationIntake(eq(MUNICIPALITY_ID), eq(ERRAND_ID), requestCaptor.capture()))
+			.thenReturn(new ActualisationIntakeResponse().actualisationId(12345).serviceId(7700).investigationId(8800).caseworker(new Caseworker().id("4711").networkUserId("annand01")));
 
 		assertThat(createActualisation()).isEqualTo(new CreatedActualisation(12345, true, 7700, "annand01"));
 
-		assertThat(requestCaptor.getValue()).isEqualTo(new CreateActualisationRequest()
+		assertThat(requestCaptor.getValue()).isEqualTo(new CreateActualisationIntakeRequest()
 			.partyId(APPLICANT)
 			.date(INTAKE_DATE)
-			.caseworkerId("4711")
-			.typeId(1)
-			.reasonId(11)
-			.fromWhoId(21)
-			.specifiesId(31)
-			.workingStatusId(41)
-			.serviceId(7700)
-			.organisationId(52)
-			.organisationUnitId("200"));
-		verify(lifecareIntegratorIntegrationMock).getServices(MUNICIPALITY_ID, ERRAND_ID, APPLICANT, INTAKE_DATE.minusMonths(36), INTAKE_DATE);
-		verify(lifecareIntegratorIntegrationMock).getUsers(MUNICIPALITY_ID, ERRAND_ID, 1000);
+			.typeName(RENEWAL_TYPE)
+			.reasonName("Ekonomiskt bistånd")
+			.fromWhoName("Den enskilde")
+			.organisationName("Organisation")
+			.linkExistingCases(true));
 		verify(careManagementIntegrationMock).getDecisions(MUNICIPALITY_ID, NAMESPACE, ERRAND_ID);
 		verify(careManagementIntegrationMock).getFinancialAssistance(MUNICIPALITY_ID, NAMESPACE, ERRAND_ID);
-		verifyNoMoreInteractions(careManagementIntegrationMock);
-		verify(lifecareIntegratorIntegrationMock, never()).addActualisationAttachment(any(), any(), any(), any());
+		verifyNoMoreInteractions(careManagementIntegrationMock, lifecareIntegratorIntegrationMock);
 	}
 
 	@Test
 	void aNewApplicationTakesItsOwnTypeAndLinksNoExistingCase() {
-		mockErrandAndProposal(errand(NEW));
-		when(lifecareIntegratorIntegrationMock.getServices(MUNICIPALITY_ID, ERRAND_ID, APPLICANT, INTAKE_DATE.minusMonths(36), INTAKE_DATE)).thenReturn(List.of());
-		when(lifecareIntegratorIntegrationMock.createActualisation(eq(MUNICIPALITY_ID), eq(ERRAND_ID), requestCaptor.capture())).thenReturn(12345);
+		mockErrand(errand(NEW));
+		when(lifecareIntegratorIntegrationMock.createActualisationIntake(eq(MUNICIPALITY_ID), eq(ERRAND_ID), requestCaptor.capture()))
+			.thenReturn(new ActualisationIntakeResponse().actualisationId(12345));
 
 		assertThat(createActualisation()).isEqualTo(new CreatedActualisation(12345, true, null, null));
 
-		assertThat(requestCaptor.getValue()).isEqualTo(new CreateActualisationRequest()
-			.partyId(APPLICANT)
-			.date(INTAKE_DATE)
-			.typeId(2)
-			.reasonId(11)
-			.fromWhoId(21)
-			.organisationId(52)
-			.organisationUnitId("200"));
-		verify(lifecareIntegratorIntegrationMock, never()).getUsers(any(), any(), anyInt());
+		assertThat(requestCaptor.getValue().getTypeName()).isEqualTo(NEW_TYPE);
+		assertThat(requestCaptor.getValue().getLinkExistingCases()).isFalse();
 	}
 
-	/** The caseworker is best effort: the actualisation is created without one. */
 	@Test
-	void aFailedCaseworkerLookupCreatesTheActualisationWithoutOne() {
-		mockErrandAndProposal(errandWithoutCreated());
-		when(lifecareIntegratorIntegrationMock.getServices(any(), any(), any(), any(), any())).thenThrow(new ServerProblem(BAD_GATEWAY, "down"));
-		when(lifecareIntegratorIntegrationMock.createActualisation(eq(MUNICIPALITY_ID), eq(ERRAND_ID), requestCaptor.capture())).thenReturn(12345);
+	void anErrandWithoutACreatedStampTakesTheFirstOfTheApplicationMonth() {
+		mockErrand(errandWithoutCreated());
+		when(lifecareIntegratorIntegrationMock.createActualisationIntake(eq(MUNICIPALITY_ID), eq(ERRAND_ID), requestCaptor.capture()))
+			.thenReturn(new ActualisationIntakeResponse().actualisationId(12345));
 
-		assertThat(createActualisation()).isEqualTo(new CreatedActualisation(12345, true, 7700, null));
+		createActualisation();
 
-		assertThat(requestCaptor.getValue().getCaseworkerId()).isNull();
 		assertThat(requestCaptor.getValue().getDate()).isEqualTo(APPLICATION_MONTH.atDay(1));
 	}
 
 	@Test
 	void aCaseworkerWithoutANetworkIdIsAssignedByTheirLifecareId() {
-		mockErrandAndProposal(errand(RENEWAL));
-		when(lifecareIntegratorIntegrationMock.getServices(MUNICIPALITY_ID, ERRAND_ID, APPLICANT, INTAKE_DATE.minusMonths(36), INTAKE_DATE))
-			.thenReturn(List.of(new CaseService().caseworker("Anna Andersson")));
-		when(lifecareIntegratorIntegrationMock.getUsers(MUNICIPALITY_ID, ERRAND_ID, 1000)).thenReturn(List.of(new Caseworker().id("4711").fullName("Anna Andersson").networkUserId(" ")));
-		when(lifecareIntegratorIntegrationMock.createActualisation(eq(MUNICIPALITY_ID), eq(ERRAND_ID), any())).thenReturn(12345);
+		mockErrand(errand(RENEWAL));
+		when(lifecareIntegratorIntegrationMock.createActualisationIntake(eq(MUNICIPALITY_ID), eq(ERRAND_ID), any()))
+			.thenReturn(new ActualisationIntakeResponse().actualisationId(12345).caseworker(new Caseworker().id("4711").networkUserId(" ")));
 
 		assertThat(createActualisation().assignedUserId()).isEqualTo("4711");
 	}
 
 	@Test
-	void aProposalWithoutAnyTypeRaisesAnIncidentWithoutCreating() {
-		when(careManagementIntegrationMock.getDecisions(MUNICIPALITY_ID, NAMESPACE, ERRAND_ID)).thenReturn(List.of());
-		when(careManagementIntegrationMock.getFinancialAssistance(MUNICIPALITY_ID, NAMESPACE, ERRAND_ID)).thenReturn(errand(RENEWAL));
-		when(lifecareIntegratorIntegrationMock.getServices(any(), any(), any(), any(), any())).thenReturn(List.of());
-		when(lifecareIntegratorIntegrationMock.getActualisationProposal(MUNICIPALITY_ID, ERRAND_ID, APPLICANT)).thenReturn(new ActualisationProposal());
+	void aRefusedIntakeRaisesTheIncident() {
+		mockErrand(errand(RENEWAL));
+		final var refusal = new NonRetryableException("not in the catalogue");
+		when(lifecareIntegratorIntegrationMock.createActualisationIntake(eq(MUNICIPALITY_ID), eq(ERRAND_ID), any())).thenThrow(refusal);
 
-		assertThatThrownBy(this::createActualisation)
-			.isInstanceOf(NonRetryableException.class)
-			.hasMessage("Lifecare's actualisation proposal for errand 'errand-id' offers no actualisation type");
-		verify(lifecareIntegratorIntegrationMock, never()).createActualisation(any(), any(), any());
+		assertThatThrownBy(this::createActualisation).isSameAs(refusal);
 	}
 
 	/** The record comes before the archive, so a conflict uploads nothing onto another errand's actualisation. */
@@ -260,22 +232,9 @@ class ActualisationServiceTest {
 		return actualisationService.recordActualisation(MUNICIPALITY_ID, NAMESPACE, ERRAND_ID, 12345, 7700, "annand01");
 	}
 
-	private void mockErrandAndProposal(final FinancialAssistanceView errand) {
+	private void mockErrand(final FinancialAssistanceView errand) {
 		when(careManagementIntegrationMock.getDecisions(MUNICIPALITY_ID, NAMESPACE, ERRAND_ID)).thenReturn(List.of());
 		when(careManagementIntegrationMock.getFinancialAssistance(MUNICIPALITY_ID, NAMESPACE, ERRAND_ID)).thenReturn(errand);
-		when(lifecareIntegratorIntegrationMock.getActualisationProposal(MUNICIPALITY_ID, ERRAND_ID, APPLICANT)).thenReturn(proposal());
-	}
-
-	private void mockCaseworker() {
-		when(lifecareIntegratorIntegrationMock.getServices(MUNICIPALITY_ID, ERRAND_ID, APPLICANT, INTAKE_DATE.minusMonths(36), INTAKE_DATE)).thenReturn(List.of(
-			new CaseService().caseworker("Closed Caseworker").startDate(LocalDate.of(2026, 6, 1)).endDate(LocalDate.of(2026, 11, 4)),
-			new CaseService().caseworker("Old Caseworker").startDate(LocalDate.of(2025, 1, 1)),
-			new CaseService().caseworker(" ").startDate(LocalDate.of(2026, 10, 1)),
-			new CaseService().caseworker(" Anna Andersson ").startDate(LocalDate.of(2026, 3, 1)).endDate(INTAKE_DATE)));
-		when(lifecareIntegratorIntegrationMock.getUsers(MUNICIPALITY_ID, ERRAND_ID, 1000)).thenReturn(List.of(
-			new Caseworker().id("1").fullName("Anna Andersson").disabled(true),
-			new Caseworker().id("2").fullName("Bengt Bengtsson"),
-			new Caseworker().id("4711").fullName("anna andersson ").networkUserId("annand01")));
 	}
 
 	private void mockAttachments() {
@@ -294,21 +253,5 @@ class ActualisationServiceTest {
 
 	private static FinancialAssistanceView errandWithoutCreated() {
 		return new FinancialAssistanceView().errandNumber("EB-1");
-	}
-
-	private static ActualisationProposal proposal() {
-		final var reasons = List.of(new Lookup().id(10).name("Annat"), new Lookup().id(11).name("Ekonomiskt bistånd"));
-		final var fromWho = List.of(new Lookup().id(21).name("Den enskilde"));
-		return new ActualisationProposal()
-			.actualisationTypes(List.of(
-				new ActualisationType().id(1).name(RENEWAL_TYPE).specifyTypeMandatory(true).workingStatus(true).reasons(reasons).fromWho(fromWho)
-					.serviceTypes(List.of(new Lookup().id(27))).investigationTypes(List.of(new Lookup().id(5))),
-				new ActualisationType().id(2).name(NEW_TYPE).reasons(reasons).fromWho(fromWho)
-					.serviceTypes(List.of()).investigationTypes(List.of(new Lookup().id(5)))))
-			.specifyTypes(List.of(new Lookup().id(31)))
-			.workingStatus(List.of(new Lookup().id(0).name(""), new Lookup().id(41).name("Arbetssökande")))
-			.organizations(List.of(new Organization().id(51).unitId("100").name("Annan"), new Organization().id(52).unitId("200").name("Ekonomiskt bistånd")))
-			.services(List.of(new ProposalCase().id(7700).type(27)))
-			.investigations(List.of(new ProposalCase().id(8800).type(5)));
 	}
 }

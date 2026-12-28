@@ -17,14 +17,12 @@ class ActualisationPropertiesTest {
 	private ActualisationProperties properties;
 
 	@Test
-	void readsTheCatalogueNamesAndLimitsFromTheConfiguration() {
+	void readsTheCatalogueNamesFromTheConfiguration() {
 		assertThat(properties).isEqualTo(new ActualisationProperties(
 			"Ek Återansökan Digital Ekonomiskt bistånd",
 			"EK Nyansökan Digital Ekonomiskt bistånd",
 			"Den enskilde",
 			"Ekonomiskt bistånd",
-			"Ekonomiskt bistånd",
-			36,
-			1000));
+			"Ekonomiskt bistånd"));
 	}
 }

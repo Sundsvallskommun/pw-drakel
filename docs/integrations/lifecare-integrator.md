@@ -19,10 +19,7 @@ The workers go through `PaymentStatusService` and `ActualisationService`, which 
 |                                 Call                                  |                                                  Purpose                                                   |
 |-----------------------------------------------------------------------|------------------------------------------------------------------------------------------------------------|
 | `GET /{municipalityId}/payments?partyId&from&to`                      | The person's payments in a window                                                                          |
-| `GET /{municipalityId}/services?partyId&from&to`                      | The person's services (insatser) in a window                                                               |
-| `GET /{municipalityId}/users?limit`                                   | The caseworker directory                                                                                   |
-| `GET /{municipalityId}/actualisations/proposal?partyId`               | The code lists an actualisation for the person is assembled from                                           |
-| `POST /{municipalityId}/actualisations`                               | Create an actualisation                                                                                    |
+| `POST /{municipalityId}/actualisations/intake`                        | Create an actualisation from catalogue names, with the caseworker of the person's open service             |
 | `POST /{municipalityId}/actualisations/{actualisationId}/attachments` | Bind a PDF to an actualisation, as multipart (`documentType`, `senderType`, `title`, `senderName`, `file`) |
 
 Only the first page of a listing is read.
@@ -38,7 +35,8 @@ log is not deployed yet, see [todo/lifecare-integrator.md](../todo/lifecare-inte
 
 - Client: `src/main/java/se/sundsvall/drakel/integration/lifecareintegrator/LifecareIntegratorClient.java`, models
   generated from `src/main/resources/integrations/lifecare-integrator.yaml`, the integrator's
-  `src/main/resources/openapi.yaml` copied verbatim from its branch `refactor` at commit `6cfe9c3`.
+  `src/main/resources/openapi.yaml` copied verbatim from its branch `feature/actualisation-intake` at commit `4ee5189`,
+  which is not merged or deployed yet, see [todo/lifecare-integrator.md](../todo/lifecare-integrator.md).
 - `LifecareIntegratorIntegration` wraps the client; `ByteArrayMultipartFile` carries a PDF read from care-management
   as the file part.
 - Configuration: `integration.lifecare-integrator`, the `lifecare-integrator` OAuth2 registration and circuit breaker
@@ -47,13 +45,15 @@ log is not deployed yet, see [todo/lifecare-integrator.md](../todo/lifecare-inte
 ## Behaviour worth knowing
 
 - A client error (4xx) raises an incident at once: a retry would get the same answer. The incident names the errand
-  and the status, not the integrator's text, see `FailureDescription`.
+  and the status, not the integrator's text, see `FailureDescription`. The exception is a 422 on the intake, which
+  means Lifecare's catalogue lacks one of the names sent: the incident names the four configured names instead.
 - An answer without the body a call needs, or a created actualisation without an id, is a 502 and is retried, as is a
   server error or a timeout.
-- The read timeout is 90 seconds: an attachment upload onto an actualisation has taken about 40.
+- The read timeout is 150 seconds: the intake makes all its Lifecare calls within it, and an attachment upload onto
+  an actualisation has taken about 40.
 - A client error does not count against the `lifecare-integrator` circuit breaker, which takes no effect at all, see
   the root README.
-- Two lookups are best effort and never fail the step: the actualisation's caseworker lookup and archive, see below.
+- The archive is best effort and never fails the step, see below.
 - The person is always the process's `applicant` party id. Lifecare's keys (service, payment and actualisation ids)
   come from care-management's errand or from what the step found for that errand. The one exception is the record
   step, which takes the actualisation, its service and the caseworker from the variables the create step wrote
@@ -92,19 +92,16 @@ payment it registers to the errand, so the step checks only the linked ones
    false, and nothing is called in Lifecare. The model then skips the record step.
 2. Read the errand. The intake date is the Swedish day of its `created`, else the first of the application month. A
    `data.applicationType` of `NEW` is a new application.
-3. The caseworker, best effort: the applicant's services from `lifecare.actualisation.caseworkerLookbackMonths` before
-   the intake date to it, of which the open one (no end date, or an end date on or after the intake date) that names
-   a caseworker and started last. That name, trimmed and in any case, is looked up among `lifecare.actualisation.usersLimit` users,
-   skipping disabled ones. A lookup that fails creates the actualisation without a caseworker.
-4. Read the proposal and assemble the actualisation: type (`newApplicationType` for a new application, else `type`),
-   reason and from-who from that type's own lists, organisation, the first specify type when the type requires one,
-   the first named working status when it requires one, and for anything but a new application the first service of
-   an accepted type, else the first such investigation. A configured name the proposal lacks falls back to the first
-   offered entry and is logged as a warning. A proposal without any type raises an incident.
-5. Create the actualisation. The step completes with `actualisationId`, `actualisationCreated` true,
-   `lifecareServiceId` (the service the actualisation is linked to, or none) and `caseworkerUserId` (the user's network
-   id, or the Lifecare user id when the network id is blank, or none). A failed create counts as not done and is
-   retried like any failure, so a create that timed out in Lifecare but went through leaves a second actualisation.
+3. Create the actualisation with `POST …/actualisations/intake`
+   ([adr/0020](../adr/0020-actualisation-through-the-intake.md)): the applicant, the intake date, the catalogue names
+   from `lifecare.actualisation` (`newApplicationType` for a new application, else `type`) and, for anything but a new
+   application, `linkExistingCases`. The integrator looks the names up in Lifecare's catalogue, links an existing
+   service or investigation when asked, and sets the caseworker of the applicant's open service when it finds one. A
+   name the catalogue lacks is a 422: nothing is created and the step raises an incident naming the four names sent.
+4. The step completes with `actualisationId`, `actualisationCreated` true, `lifecareServiceId` (the service the
+   actualisation is linked to, or none) and `caseworkerUserId` (the caseworker's network id, or the Lifecare user id
+   when the network id is blank, or none). A failed create counts as not done and is retried like any failure, so a
+   create that timed out in Lifecare but went through leaves a second actualisation.
 
 The record step (`RecordActualisationTask`):
 

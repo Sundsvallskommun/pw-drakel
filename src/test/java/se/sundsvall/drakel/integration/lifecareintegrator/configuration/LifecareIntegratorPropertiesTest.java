@@ -19,6 +19,6 @@ class LifecareIntegratorPropertiesTest {
 	@Test
 	void readsTheTimeoutsFromTheConfiguration() {
 		assertThat(properties.connectTimeout()).isEqualTo(5);
-		assertThat(properties.readTimeout()).isEqualTo(90);
+		assertThat(properties.readTimeout()).isEqualTo(150);
 	}
 }

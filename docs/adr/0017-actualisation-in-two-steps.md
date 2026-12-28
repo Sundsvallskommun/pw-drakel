@@ -1,6 +1,7 @@
 # 0017 The actualisation in two steps
 
 **Status:** accepted, 2026-12-07. Supersedes the actualisation part of [0012](0012-write-order-in-the-lifecare-steps.md).
+Amended by [0020](0020-actualisation-through-the-intake.md), which creates the actualisation with one call.
 
 ## Context
 

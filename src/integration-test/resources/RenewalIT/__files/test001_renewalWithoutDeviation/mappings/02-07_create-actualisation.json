@@ -1,7 +1,7 @@
 {
 	"request": {
 		"method": "POST",
-		"urlPath": "/api-lifecare-integrator/2281/actualisations",
+		"urlPath": "/api-lifecare-integrator/2281/actualisations/intake",
 		"headers": {
 			"X-Sent-By": {
 				"equalTo": "pw-drakel; type=processEngine"
@@ -12,7 +12,7 @@
 		},
 		"bodyPatterns": [
 			{
-				"matchesJsonPath": "$[?(@.partyId == 'cbfdcea3-72d9-40ee-ad9c-4472b6b37bd1' && @.date == '2026-11-20' && @.typeId == 1 && @.caseworkerId == '4711')]"
+				"matchesJsonPath": "$[?(@.partyId == 'cbfdcea3-72d9-40ee-ad9c-4472b6b37bd1' && @.date == '2026-11-20' && @.typeName == 'Ek Återansökan Digital Ekonomiskt bistånd' && @.linkExistingCases == true)]"
 			}
 		]
 	},
@@ -22,7 +22,13 @@
 			"Content-Type": "application/json"
 		},
 		"jsonBody": {
-			"id": 4711
+			"actualisationId": 4711,
+			"serviceId": 7700,
+			"caseworker": {
+				"id": "4711",
+				"fullName": "Anna Andersson",
+				"networkUserId": "annand01"
+			}
 		}
 	}
 }

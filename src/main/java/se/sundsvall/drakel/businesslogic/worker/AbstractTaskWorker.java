@@ -29,8 +29,8 @@ import static se.sundsvall.drakel.util.FailureDescription.toIncidentText;
 public abstract class AbstractTaskWorker implements ExternalTaskHandler {
 
 	// Long enough for every call and report in a run to time out, so the lock cannot expire mid-run and let another
-	// worker repeat the run. The worst case is the actualisation's create step: four Lifecare calls of up to 95 seconds
-	// each, about six minutes, then its care-management calls and the reports before and after the step.
+	// worker repeat the run. A call to lifecare-integrator takes up to 155 seconds, the longest of any one call, then
+	// come the step's care-management calls and the reports before and after the step.
 	protected static final long LOCK_DURATION_COVERING_TIMEOUTS_IN_MILLISECONDS = 20 * 60 * 1000L;
 
 	private final Logger logger;
