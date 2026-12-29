@@ -98,10 +98,10 @@ public class ActualisationService {
 	 * Records the actualisation, its service and the caseworker on the errand, then archives the application onto it. A
 	 * repeat records nothing new. Answers the archive's outcome as an activity for the step's report.
 	 */
-	public ProcessActivity recordActualisation(final String municipalityId, final String namespace, final String errandId, final Integer actualisationId,
-		final Integer serviceId, final String assignedUserId) {
+	public ProcessActivity recordActualisation(final String municipalityId, final String namespace, final String errandId, final String applicant,
+		final Integer actualisationId, final Integer serviceId, final String assignedUserId) {
 		careManagementIntegration.recordActualisation(municipalityId, namespace, errandId, new ActualisationRecord(actualisationId, serviceId, assignedUserId));
-		return archiveApplication(municipalityId, namespace, errandId, actualisationId);
+		return archiveApplication(municipalityId, namespace, errandId, applicant, actualisationId);
 	}
 
 	/** The most recent ACTUALISATION decision whose value is an id, also one a caseworker recorded. */
@@ -120,7 +120,8 @@ public class ActualisationService {
 	 * Best effort: Lifecare has no idempotent upload, so a failure that retried the step would upload the documents again.
 	 * The outcome is answered instead, with the exception type only: the answers may carry the applicant's details.
 	 */
-	private ProcessActivity archiveApplication(final String municipalityId, final String namespace, final String errandId, final Integer actualisationId) {
+	private ProcessActivity archiveApplication(final String municipalityId, final String namespace, final String errandId, final String applicant,
+		final Integer actualisationId) {
 		try {
 			final var errandNumber = careManagementIntegration.getFinancialAssistance(municipalityId, namespace, errandId).getErrandNumber();
 			final var attachments = careManagementIntegration.getAttachments(municipalityId, namespace, errandId);
@@ -135,7 +136,7 @@ public class ActualisationService {
 
 			final var archived = new ArrayList<String>();
 			for (final var document : documents) {
-				archived.add(uploadDocument(municipalityId, namespace, errandId, errandNumber, actualisationId, document));
+				archived.add(uploadDocument(municipalityId, namespace, errandId, applicant, errandNumber, actualisationId, document));
 			}
 			LOG.info("Archived {} application document(s) of errand {} to Lifecare actualisation {}", archived.size(), sanitizeForLogging(errandId), actualisationId);
 			return toArchiveActivity(INFO, ARCHIVED_MESSAGE.formatted(String.join(", ", archived)));
@@ -152,8 +153,8 @@ public class ActualisationService {
 	}
 
 	/** Answers the name the document was archived under, which tells a caseworker in Lifecare whose it is. */
-	private String uploadDocument(final String municipalityId, final String namespace, final String errandId, final String errandNumber, final Integer actualisationId,
-		final Attachment document) {
+	private String uploadDocument(final String municipalityId, final String namespace, final String errandId, final String applicant, final String errandNumber,
+		final Integer actualisationId, final Attachment document) {
 		final String fileName;
 		final String title;
 		if (COMBINED_PDF_FILE_NAME.equals(document.getFileName())) {
@@ -164,7 +165,7 @@ public class ActualisationService {
 			title = APPLICATION_TITLE.formatted(errandNumber);
 		}
 		final var content = careManagementIntegration.getAttachmentFile(municipalityId, namespace, errandId, document.getId());
-		lifecareIntegratorIntegration.addActualisationAttachment(municipalityId, errandId, actualisationId,
+		lifecareIntegratorIntegration.addActualisationAttachment(municipalityId, errandId, applicant, actualisationId,
 			new ActualisationAttachment(ARCHIVE_DOCUMENT_TYPE, ARCHIVE_SENDER_TYPE, title, ARCHIVE_SENDER_NAME, fileName, content));
 		return fileName;
 	}

@@ -3,8 +3,8 @@
 ## Take the contract from the integrator's main branch
 
 `src/main/resources/integrations/lifecare-integrator.yaml` is a copy of the integrator's branch
-`feature/actualisation-intake` at `4ee5189`, which is not merged. Replace it with the copy on `origin/main` once the
-intake is merged there.
+`feature/ownership-checks` at `913b4b2`, which is not merged. Replace it with the copy on `origin/main` once the
+intake and the attachment's `partyId` are merged there.
 
 Done when the copy matches the integrator's `origin/main`.
 

@@ -27,6 +27,7 @@ import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
+import static se.sundsvall.drakel.Constants.PROCESS_VARIABLE_APPLICANT;
 import static se.sundsvall.drakel.Constants.PROCESS_VARIABLE_ERRAND_ID;
 import static se.sundsvall.drakel.Constants.PROCESS_VARIABLE_MUNICIPALITY_ID;
 import static se.sundsvall.drakel.Constants.PROCESS_VARIABLE_NAMESPACE;
@@ -38,6 +39,7 @@ class RecordActualisationWorkerTest {
 		PROCESS_VARIABLE_MUNICIPALITY_ID, "2281",
 		PROCESS_VARIABLE_NAMESPACE, "FINANCIAL_ASSISTANCE",
 		PROCESS_VARIABLE_ERRAND_ID, "errand-id",
+		PROCESS_VARIABLE_APPLICANT, "applicant-id",
 		"actualisationId", 4711,
 		"lifecareServiceId", 7700,
 		"caseworkerUserId", "annand01");
@@ -64,7 +66,7 @@ class RecordActualisationWorkerTest {
 	void recordsTheActualisationAndReportsTheArchiveAtTheStep() {
 		mockVariables(VARIABLES);
 		when(externalTaskMock.getActivityId()).thenReturn("RecordActualisation");
-		when(actualisationServiceMock.recordActualisation("2281", "FINANCIAL_ASSISTANCE", "errand-id", 4711, 7700, "annand01")).thenReturn(archiveActivity());
+		when(actualisationServiceMock.recordActualisation("2281", "FINANCIAL_ASSISTANCE", "errand-id", "applicant-id", 4711, 7700, "annand01")).thenReturn(archiveActivity());
 
 		assertThat(worker.executeStep(externalTaskMock)).isEqualTo(new StepResult(Map.of(), List.of(archiveActivity().activityId("RecordActualisation"))));
 		verifyNoInteractions(failureHandlerMock);
@@ -77,7 +79,7 @@ class RecordActualisationWorkerTest {
 		variables.remove("lifecareServiceId");
 		variables.remove("caseworkerUserId");
 		mockVariables(variables);
-		when(actualisationServiceMock.recordActualisation("2281", "FINANCIAL_ASSISTANCE", "errand-id", 4711, null, null)).thenReturn(archiveActivity());
+		when(actualisationServiceMock.recordActualisation("2281", "FINANCIAL_ASSISTANCE", "errand-id", "applicant-id", 4711, null, null)).thenReturn(archiveActivity());
 
 		assertThat(worker.executeBusinessLogic(externalTaskMock)).isEmpty();
 	}
@@ -86,7 +88,7 @@ class RecordActualisationWorkerTest {
 	void completesTheTaskWithoutVariablesAndReportsTheActivity() {
 		mockVariables(VARIABLES);
 		when(externalTaskMock.getActivityId()).thenReturn("RecordActualisation");
-		when(actualisationServiceMock.recordActualisation("2281", "FINANCIAL_ASSISTANCE", "errand-id", 4711, 7700, "annand01")).thenReturn(archiveActivity());
+		when(actualisationServiceMock.recordActualisation("2281", "FINANCIAL_ASSISTANCE", "errand-id", "applicant-id", 4711, 7700, "annand01")).thenReturn(archiveActivity());
 
 		worker.execute(externalTaskMock, externalTaskServiceMock);
 
@@ -97,7 +99,7 @@ class RecordActualisationWorkerTest {
 
 	@ParameterizedTest
 	@ValueSource(strings = {
-		PROCESS_VARIABLE_MUNICIPALITY_ID, PROCESS_VARIABLE_NAMESPACE, PROCESS_VARIABLE_ERRAND_ID, "actualisationId"
+		PROCESS_VARIABLE_MUNICIPALITY_ID, PROCESS_VARIABLE_NAMESPACE, PROCESS_VARIABLE_ERRAND_ID, PROCESS_VARIABLE_APPLICANT, "actualisationId"
 	})
 	void raisesAnIncidentWithoutRecordingWhenAVariableIsMissing(final String missing) {
 		final var present = new HashMap<>(VARIABLES);

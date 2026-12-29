@@ -176,7 +176,7 @@ class ActualisationServiceTest {
 		assertThat(activity).isEqualTo(new ProcessActivity("ARCHIVE", NOW).severity(INFO).message("Application archived to Lifecare as EB-1_ansokan.pdf, EB-1_bilagor.pdf."));
 		final var inOrder = inOrder(careManagementIntegrationMock, lifecareIntegratorIntegrationMock);
 		inOrder.verify(careManagementIntegrationMock).recordActualisation(MUNICIPALITY_ID, NAMESPACE, ERRAND_ID, new ActualisationRecord(12345, 7700, "annand01"));
-		inOrder.verify(lifecareIntegratorIntegrationMock, times(2)).addActualisationAttachment(eq(MUNICIPALITY_ID), eq(ERRAND_ID), eq(12345), attachmentCaptor.capture());
+		inOrder.verify(lifecareIntegratorIntegrationMock, times(2)).addActualisationAttachment(eq(MUNICIPALITY_ID), eq(ERRAND_ID), eq(APPLICANT), eq(12345), attachmentCaptor.capture());
 		assertThat(attachmentCaptor.getAllValues()).extracting(ActualisationAttachment::documentType, ActualisationAttachment::senderType, ActualisationAttachment::title,
 			ActualisationAttachment::senderName, ActualisationAttachment::fileName, ActualisationAttachment::content)
 			.containsExactly(
@@ -190,7 +190,7 @@ class ActualisationServiceTest {
 		when(careManagementIntegrationMock.getAttachments(MUNICIPALITY_ID, NAMESPACE, ERRAND_ID)).thenReturn(List.of(new Attachment().documentType(GENERATED).fileName("other.pdf")));
 
 		assertThat(recordActualisation()).isEqualTo(new ProcessActivity("ARCHIVE", NOW).severity(INFO).message("No application documents to archive."));
-		verify(lifecareIntegratorIntegrationMock, never()).addActualisationAttachment(any(), any(), any(), any());
+		verify(lifecareIntegratorIntegrationMock, never()).addActualisationAttachment(any(), any(), any(), any(), any());
 	}
 
 	@Test
@@ -203,7 +203,7 @@ class ActualisationServiceTest {
 		when(careManagementIntegrationMock.getAttachmentFile(MUNICIPALITY_ID, NAMESPACE, ERRAND_ID, "merged")).thenThrow(new ServerProblem(BAD_GATEWAY, "down"));
 
 		assertThat(recordActualisation()).isEqualTo(new ProcessActivity("ARCHIVE", NOW).severity(WARN).message("Archiving the application to Lifecare FAILED: ServerProblem"));
-		verify(lifecareIntegratorIntegrationMock).addActualisationAttachment(eq(MUNICIPALITY_ID), eq(ERRAND_ID), eq(12345), any());
+		verify(lifecareIntegratorIntegrationMock).addActualisationAttachment(eq(MUNICIPALITY_ID), eq(ERRAND_ID), eq(APPLICANT), eq(12345), any());
 	}
 
 	@Test
@@ -229,7 +229,7 @@ class ActualisationServiceTest {
 	}
 
 	private ProcessActivity recordActualisation() {
-		return actualisationService.recordActualisation(MUNICIPALITY_ID, NAMESPACE, ERRAND_ID, 12345, 7700, "annand01");
+		return actualisationService.recordActualisation(MUNICIPALITY_ID, NAMESPACE, ERRAND_ID, APPLICANT, 12345, 7700, "annand01");
 	}
 
 	private void mockErrand(final FinancialAssistanceView errand) {

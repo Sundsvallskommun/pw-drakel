@@ -49,6 +49,7 @@ public interface LifecareIntegratorClient {
 		@RequestHeader(ERRAND_ID_HEADER) String errandId,
 		@PathVariable String municipalityId,
 		@PathVariable Integer actualisationId,
+		@RequestPart("partyId") String partyId,
 		@RequestPart("documentType") String documentType,
 		@RequestPart("senderType") String senderType,
 		@RequestPart("title") String title,

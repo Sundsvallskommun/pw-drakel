@@ -2,6 +2,10 @@
 
 Every change to the service, newest date first. One short line per change.
 
+## 2026-12-29
+
+- Send the applicant's party id with each document archived to a Lifecare actualisation, which lifecare-integrator will require.
+
 ## 2026-12-28
 
 - Raise the read timeout towards lifecare-integrator to 150 seconds.

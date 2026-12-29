@@ -62,11 +62,12 @@ public class LifecareIntegratorIntegration {
 		}
 	}
 
-	public void addActualisationAttachment(final String municipalityId, final String errandId, final Integer actualisationId, final ActualisationAttachment attachment) {
+	public void addActualisationAttachment(final String municipalityId, final String errandId, final String partyId, final Integer actualisationId,
+		final ActualisationAttachment attachment) {
 		final var file = new ByteArrayMultipartFile("file", attachment.fileName(), APPLICATION_PDF_VALUE, attachment.content());
 		try {
-			lifecareIntegratorClient.addActualisationAttachment(errandId, municipalityId, actualisationId, attachment.documentType(), attachment.senderType(), attachment.title(),
-				attachment.senderName(), file);
+			lifecareIntegratorClient.addActualisationAttachment(errandId, municipalityId, actualisationId, partyId, attachment.documentType(), attachment.senderType(),
+				attachment.title(), attachment.senderName(), file);
 		} catch (final ClientProblem e) {
 			throw new NonRetryableException("Lifecare integrator refused the attachment on actualisation %d of errand '%s': %s".formatted(actualisationId, errandId, toIncidentText(e)), e);
 		}

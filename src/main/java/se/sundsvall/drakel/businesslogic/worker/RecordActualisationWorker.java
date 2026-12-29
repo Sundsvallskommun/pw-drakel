@@ -11,6 +11,7 @@ import se.sundsvall.drakel.service.ProcessReportService;
 
 import static se.sundsvall.dept44.util.LogUtils.sanitizeForLogging;
 import static se.sundsvall.drakel.Constants.PROCESS_VARIABLE_ACTUALISATION_ID;
+import static se.sundsvall.drakel.Constants.PROCESS_VARIABLE_APPLICANT;
 import static se.sundsvall.drakel.Constants.PROCESS_VARIABLE_CASEWORKER_USER_ID;
 import static se.sundsvall.drakel.Constants.PROCESS_VARIABLE_ERRAND_ID;
 import static se.sundsvall.drakel.Constants.PROCESS_VARIABLE_LIFECARE_SERVICE_ID;
@@ -43,6 +44,7 @@ public class RecordActualisationWorker extends AbstractTaskWorker {
 			getRequiredVariable(externalTask, PROCESS_VARIABLE_MUNICIPALITY_ID),
 			getRequiredVariable(externalTask, PROCESS_VARIABLE_NAMESPACE),
 			errandId,
+			getRequiredVariable(externalTask, PROCESS_VARIABLE_APPLICANT),
 			actualisationId,
 			getOptionalIntegerVariable(externalTask, PROCESS_VARIABLE_LIFECARE_SERVICE_ID),
 			getOptionalVariable(externalTask, PROCESS_VARIABLE_CASEWORKER_USER_ID));

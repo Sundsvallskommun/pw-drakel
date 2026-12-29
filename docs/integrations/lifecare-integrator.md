@@ -16,11 +16,11 @@ The workers go through `PaymentStatusService` and `ActualisationService`, which 
 
 ## Calls
 
-|                                 Call                                  |                                                  Purpose                                                   |
-|-----------------------------------------------------------------------|------------------------------------------------------------------------------------------------------------|
-| `GET /{municipalityId}/payments?partyId&from&to`                      | The person's payments in a window                                                                          |
-| `POST /{municipalityId}/actualisations/intake`                        | Create an actualisation from catalogue names, with the caseworker of the person's open service             |
-| `POST /{municipalityId}/actualisations/{actualisationId}/attachments` | Bind a PDF to an actualisation, as multipart (`documentType`, `senderType`, `title`, `senderName`, `file`) |
+|                                 Call                                  |                                                                 Purpose                                                                 |
+|-----------------------------------------------------------------------|-----------------------------------------------------------------------------------------------------------------------------------------|
+| `GET /{municipalityId}/payments?partyId&from&to`                      | The person's payments in a window                                                                                                       |
+| `POST /{municipalityId}/actualisations/intake`                        | Create an actualisation from catalogue names, with the caseworker of the person's open service                                          |
+| `POST /{municipalityId}/actualisations/{actualisationId}/attachments` | Bind a PDF to one of the person's actualisations, as multipart (`partyId`, `documentType`, `senderType`, `title`, `senderName`, `file`) |
 
 Only the first page of a listing is read.
 
@@ -35,7 +35,7 @@ log is not deployed yet, see [todo/lifecare-integrator.md](../todo/lifecare-inte
 
 - Client: `src/main/java/se/sundsvall/drakel/integration/lifecareintegrator/LifecareIntegratorClient.java`, models
   generated from `src/main/resources/integrations/lifecare-integrator.yaml`, the integrator's
-  `src/main/resources/openapi.yaml` copied verbatim from its branch `feature/actualisation-intake` at commit `4ee5189`,
+  `src/main/resources/openapi.yaml` copied verbatim from its branch `feature/ownership-checks` at commit `913b4b2`,
   which is not merged or deployed yet, see [todo/lifecare-integrator.md](../todo/lifecare-integrator.md).
 - `LifecareIntegratorIntegration` wraps the client; `ByteArrayMultipartFile` carries a PDF read from care-management
   as the file part.
