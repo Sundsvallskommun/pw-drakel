@@ -18,8 +18,7 @@ The retry on `ERRAND` and `DECISION` stays.
 
 ## Consequences
 
-- The same contract as pw-alkt. care-management needs no new event type, only to send this subtype, see
-  [todo/care-management.md](../todo/care-management.md).
+- The same contract as pw-alkt. care-management needs no new event type, only to send this subtype.
 - Every step must tolerate running again. The Lifecare steps are built for it
   ([0017](0017-actualisation-in-two-steps.md), [0018](0018-payment-status-reads-linked-payments.md)).
 - A retry of a fault that is not fixed gives a new incident and a new Slack alert.

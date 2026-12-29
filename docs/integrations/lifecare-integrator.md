@@ -28,15 +28,14 @@ Only the first page of a listing is read.
 
 OAuth2 client credentials, registration `lifecare-integrator`. Every call carries `X-Sent-By: pw-drakel;
 type=processEngine` and the errand it is made for in `X-Reference`, so the integrator can log the access against the
-errand. care-management sends its errand in the same header, so both log under one reference. The integrator's access
-log is not deployed yet, see [todo/lifecare-integrator.md](../todo/lifecare-integrator.md).
+errand. care-management sends its errand in the same header, so both log under one reference.
 
 ## Code and configuration
 
 - Client: `src/main/java/se/sundsvall/drakel/integration/lifecareintegrator/LifecareIntegratorClient.java`, models
   generated from `src/main/resources/integrations/lifecare-integrator.yaml`, the integrator's
   `src/main/resources/openapi.yaml` copied verbatim from its branch `feature/ownership-checks` at commit `c7ab82a`,
-  which is not merged or deployed yet, see [todo/lifecare-integrator.md](../todo/lifecare-integrator.md).
+  which is not merged yet, see [todo/lifecare-integrator.md](../todo/lifecare-integrator.md).
 - `LifecareIntegratorIntegration` wraps the client; `ByteArrayMultipartFile` carries a PDF read from care-management
   as the file part.
 - Configuration: `integration.lifecare-integrator`, the `lifecare-integrator` OAuth2 registration and circuit breaker

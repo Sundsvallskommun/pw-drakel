@@ -36,7 +36,7 @@ one call, the whole list or nothing. A 409 on that link call is retried as a ste
 ## Consequences
 
 - The steps depend on care-management calls that its contract does not have yet, see
-  [todo/care-management.md](../todo/care-management.md).
+  [integrations/care-management.md](../integrations/care-management.md).
 - Each candidate actualisation costs one call to care-management.
 - Two errands that reach for the same payment do not both get it: one is answered 409 and runs again.
 - An archive that fails is logged and does not fail the step; the application is then missing from the actualisation.

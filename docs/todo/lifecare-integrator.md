@@ -15,5 +15,4 @@ The intake makes five Lifecare calls in a row (party, proposal, services, users,
 service gave up, the retry creates a second one. The integrator's timeouts towards Lifecare, and the gateway's if the
 call passes it, are set in deployment configuration that this repository does not see.
 
-Done when the integrator's slowest intake, gateway included, is known to finish within 150 seconds in each environment,
-or `readTimeout` is raised above it.
+Done when `readTimeout` is above the integrator's slowest intake, gateway included.
