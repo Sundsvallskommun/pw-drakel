@@ -110,8 +110,8 @@ The record step (`RecordActualisationTask`):
    another actualisation, or another errand holds this one.
 2. Archive, best effort: the errand's first `CASE_DATA` attachment as `<errandNumber>_ansokan.pdf` ("Ansökan
    ekonomiskt bistånd <errandNumber>") and its `GENERATED` `sammanstallning.pdf` as `<errandNumber>_bilagor.pdf`
-   ("Bilagor till ansökan <errandNumber>"), document and sender type `1`, sender `Draken`. A failure does not fail the
-   step, since Lifecare has no idempotent upload and a retry would upload the documents again. The outcome goes to
-   care-management as an `ARCHIVE` activity in the step's report: INFO when archived or when there was nothing to
-   archive, WARN with the exception type when it failed.
+   ("Bilagor till ansökan <errandNumber>"), document and sender type `1`, sender `Draken`, each sent with the
+   applicant's party id. A failure does not fail the step, since Lifecare has no idempotent upload and a retry would
+   upload the documents again. The outcome goes to care-management as an `ARCHIVE` activity in the step's report: INFO
+   when archived or when there was nothing to archive, WARN with the exception type when it failed.
 

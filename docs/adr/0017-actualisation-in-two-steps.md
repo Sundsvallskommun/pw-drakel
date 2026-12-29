@@ -37,7 +37,8 @@ times out although Lifecare created the actualisation has not been seen.
 
 - A create that times out in Lifecare but went through leaves a second actualisation, which Lifecare cannot delete.
   The 409 does not catch it, since care-management never got the first id. If it happens, it is handled then.
-- care-management needs one draft call instead of four, see [todo/care-management.md](../todo/care-management.md).
+- care-management needs one call instead of four, see
+  [integrations/care-management.md](../integrations/care-management.md).
 - Anyone who can change variables in Cockpit can change the id the record step writes.
 - The three models have two steps and a gateway where they had one step.
 - An instance that stands on the old model's `create_actualisation` when the new models are deployed is created but
