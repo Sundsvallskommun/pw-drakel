@@ -35,7 +35,7 @@ log is not deployed yet, see [todo/lifecare-integrator.md](../todo/lifecare-inte
 
 - Client: `src/main/java/se/sundsvall/drakel/integration/lifecareintegrator/LifecareIntegratorClient.java`, models
   generated from `src/main/resources/integrations/lifecare-integrator.yaml`, the integrator's
-  `src/main/resources/openapi.yaml` copied verbatim from its branch `feature/ownership-checks` at commit `913b4b2`,
+  `src/main/resources/openapi.yaml` copied verbatim from its branch `feature/ownership-checks` at commit `c7ab82a`,
   which is not merged or deployed yet, see [todo/lifecare-integrator.md](../todo/lifecare-integrator.md).
 - `LifecareIntegratorIntegration` wraps the client; `ByteArrayMultipartFile` carries a PDF read from care-management
   as the file part.

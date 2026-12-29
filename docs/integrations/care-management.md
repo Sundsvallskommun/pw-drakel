@@ -68,9 +68,9 @@ type=processEngine`, which care-management records as the actor in the errand's 
   patch has no such fields.
 - `CreateActualisationTask` needs `applicant` and `applicationMonth` (`yyyy-MM`) as well. It answers an
   actualisation already recorded on the errand as a `Decision(ACTUALISATION)` rather than creating a second. That works
-  only with the errand's id, which is why the step requires it. `RecordActualisationTask` needs `applicant` and
-  `actualisationId` from the create step and takes `lifecareServiceId` and `caseworkerUserId` when set; care-management
-  writes the decision. How both work is in [lifecare-integrator.md](lifecare-integrator.md#actualisation).
+  only with the errand's id, which is why the step requires it. `RecordActualisationTask` needs `applicant`, and
+  `actualisationId` from the create step, and takes `lifecareServiceId` and `caseworkerUserId` when set;
+  care-management writes the decision. How both work is in [lifecare-integrator.md](lifecare-integrator.md#actualisation).
 - `CheckPaymentStatusTask` needs `applicant` and `applicationMonth` (`yyyy-MM`; another form raises an incident at
   once) and makes no payment (Draken registers it). How it reads Lifecare is in
   [lifecare-integrator.md](lifecare-integrator.md#payment-status). Its lock is the 20 minutes every worker takes,

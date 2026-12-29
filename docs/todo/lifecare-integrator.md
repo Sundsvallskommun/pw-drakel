@@ -3,7 +3,7 @@
 ## Take the contract from the integrator's main branch
 
 `src/main/resources/integrations/lifecare-integrator.yaml` is a copy of the integrator's branch
-`feature/ownership-checks` at `913b4b2`, which is not merged. Replace it with the copy on `origin/main` once the
+`feature/ownership-checks` at `c7ab82a`, which is not merged. Replace it with the copy on `origin/main` once the
 intake and the attachment's `partyId` are merged there.
 
 Done when the copy matches the integrator's `origin/main`.
@@ -14,6 +14,14 @@ The create step calls `POST …/actualisations/intake`, which no environment has
 actualisation raises an incident.
 
 Done when the integrator with the intake is deployed in each environment this service runs in.
+
+## Release before the integrator's ownership check
+
+The record step sends the applicant's `partyId` with each archived document, which the integrator's attachment upload
+will require. Deployed in an environment before this service, the integrator answers every upload with 400. The
+archive only warns, so the application never reaches Lifecare.
+
+Done when this service with `partyId` runs in each environment before the integrator with the ownership check does.
 
 ## An OAuth2 client for this service in each environment
 

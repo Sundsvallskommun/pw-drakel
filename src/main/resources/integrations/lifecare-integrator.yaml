@@ -1952,8 +1952,8 @@ paths:
       tags:
       - Family care
       summary: Get a saved decision
-      description: "The decision as Lifecare has it saved, without the personnummer\
-        \ of the persons it concerns"
+      description: "The decision as Lifecare has it saved, without the persons it\
+        \ concerns"
       operationId: getSavedDecision
       parameters:
       - name: municipalityId
@@ -2006,6 +2006,12 @@ paths:
                 - $ref: "#/components/schemas/ConstraintViolationProblem"
         "404":
           description: Lifecare has no such decision
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/Problem"
+        "422":
+          description: Lifecare refused the request
           content:
             application/problem+json:
               schema:
@@ -2113,15 +2119,15 @@ paths:
                 $ref: "#/components/schemas/Problem"
         "502":
           description: "Lifecare could not be reached, would not give a session, answered\
-            \ with an error, or did not confirm the change. A change can be saved\
-            \ again"
+            \ with an error, answered no decision or no proposal, or did not confirm\
+            \ the change. A change can be saved again"
           content:
             application/problem+json:
               schema:
                 $ref: "#/components/schemas/Problem"
         "503":
           description: Lifecare is refused at once while its circuit breaker is open.
-            Nothing is sent
+            The decision is not saved
           content:
             application/problem+json:
               schema:
@@ -3830,6 +3836,12 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/LatestNormCalculationsResponse"
+        "404":
+          description: Lifecare has no such service
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/Problem"
         "422":
           description: Lifecare refused the request
           content:
@@ -3846,12 +3858,6 @@ paths:
                 - $ref: "#/components/schemas/ConstraintViolationProblem"
         "403":
           description: Lifecare does not let the integration account do this
-          content:
-            application/problem+json:
-              schema:
-                $ref: "#/components/schemas/Problem"
-        "404":
-          description: Lifecare or Party has no such object
           content:
             application/problem+json:
               schema:
@@ -3934,6 +3940,12 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/NormCalculation"
+        "404":
+          description: Lifecare or Party has no such object
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/Problem"
         "422":
           description: "Lifecare refused the calculation, the catalogue has no entry\
             \ with a name the request gives, Lifecare's household has no member the\
@@ -3953,12 +3965,6 @@ paths:
                 - $ref: "#/components/schemas/ConstraintViolationProblem"
         "403":
           description: Lifecare does not let the integration account do this
-          content:
-            application/problem+json:
-              schema:
-                $ref: "#/components/schemas/Problem"
-        "404":
-          description: Lifecare or Party has no such object
           content:
             application/problem+json:
               schema:
@@ -4483,17 +4489,17 @@ paths:
               schema:
                 $ref: "#/components/schemas/Problem"
         "502":
-          description: "Lifecare could not be reached, would not give a session or\
-            \ answered with an error. When the create was sent but not confirmed,\
-            \ or answered without an id, the detail says to check the service's decisions\
-            \ in Lifecare before saving again"
+          description: "Lifecare could not be reached, would not give a session, answered\
+            \ with an error or answered no proposal. When the create was sent but\
+            \ not confirmed, or answered without an id, the detail says to check the\
+            \ service's decisions in Lifecare before saving again"
           content:
             application/problem+json:
               schema:
                 $ref: "#/components/schemas/Problem"
         "503":
           description: Lifecare is refused at once while its circuit breaker is open.
-            Nothing is sent
+            The decision is not saved
           content:
             application/problem+json:
               schema:
@@ -4973,6 +4979,8 @@ paths:
                 partyId:
                   type: string
                   description: Party id of the person the actualisation is about
+                  examples:
+                  - 81471222-5798-11e9-ae24-57fa13b361e1
                 documentType:
                   type: string
                   description: The document type code
@@ -5165,6 +5173,12 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/NormCalculation"
+        "404":
+          description: Lifecare or Party has no such object
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/Problem"
         "422":
           description: Lifecare refused the request
           content:
@@ -5181,12 +5195,6 @@ paths:
                 - $ref: "#/components/schemas/ConstraintViolationProblem"
         "403":
           description: Lifecare does not let the integration account do this
-          content:
-            application/problem+json:
-              schema:
-                $ref: "#/components/schemas/Problem"
-        "404":
-          description: Lifecare or Party has no such object
           content:
             application/problem+json:
               schema:
@@ -5269,6 +5277,12 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/NormCalculation"
+        "404":
+          description: Lifecare or Party has no such object
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/Problem"
         "422":
           description: "Lifecare refused the change, the calculation is saved as final,\
             \ the catalogue has no active type, norm or norm row the change names,\
@@ -5288,12 +5302,6 @@ paths:
                 - $ref: "#/components/schemas/ConstraintViolationProblem"
         "403":
           description: Lifecare does not let the integration account do this
-          content:
-            application/problem+json:
-              schema:
-                $ref: "#/components/schemas/Problem"
-        "404":
-          description: Lifecare or Party has no such object
           content:
             application/problem+json:
               schema:
@@ -8260,6 +8268,12 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/NormCalculationCatalogue"
+        "404":
+          description: Lifecare has no such service
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/Problem"
         "422":
           description: Lifecare refused the request
           content:
@@ -8276,12 +8290,6 @@ paths:
                 - $ref: "#/components/schemas/ConstraintViolationProblem"
         "403":
           description: Lifecare does not let the integration account do this
-          content:
-            application/problem+json:
-              schema:
-                $ref: "#/components/schemas/Problem"
-        "404":
-          description: Lifecare or Party has no such object
           content:
             application/problem+json:
               schema:
@@ -8950,6 +8958,12 @@ paths:
                 $ref: "#/components/schemas/Calculation"
         "204":
           description: The person has no calculation before the month
+        "404":
+          description: Lifecare or Party has no such object
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/Problem"
         "422":
           description: Lifecare refused the request
           content:
@@ -8966,12 +8980,6 @@ paths:
                 - $ref: "#/components/schemas/ConstraintViolationProblem"
         "403":
           description: Lifecare does not let the integration account do this
-          content:
-            application/problem+json:
-              schema:
-                $ref: "#/components/schemas/Problem"
-        "404":
-          description: Lifecare or Party has no such object
           content:
             application/problem+json:
               schema:
@@ -9056,6 +9064,12 @@ paths:
                 - $ref: "#/components/schemas/ConstraintViolationProblem"
         "404":
           description: Lifecare has no such decision type
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/Problem"
+        "422":
+          description: Lifecare refused the request
           content:
             application/problem+json:
               schema:
@@ -10250,9 +10264,9 @@ components:
         type:
           type: string
           format: uri
-        detail:
-          type: string
         title:
+          type: string
+        detail:
           type: string
         status:
           type: integer
@@ -13194,8 +13208,7 @@ components:
           - 0
         date:
           type: string
-          description: "The decision date, yyyy-MM-dd, or empty when Lifecare has\
-            \ none"
+          description: "The decision date, yyyy-MM-dd"
           examples:
           - 2026-09-23
         periodFrom:
