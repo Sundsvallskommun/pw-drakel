@@ -24,7 +24,7 @@ processes in tenant `DRAKEL` ([adr/0004](adr/0004-processes-started-through-this
 [adr/0006](adr/0006-errand-events-from-care-management.md)). care-management sends these events from its branch
 `pw-drakel`. TODO: find out when that branch runs in Drakel. Until it does, care-management there still starts the
 process definitions without a tenant and correlates their messages through api-service-operaton. This service never
-sees those instances, since it fetches tasks in tenant `DRAKEL` only, see [todo/deploy.md](todo/deploy.md).
+sees those instances, since it fetches tasks in tenant `DRAKEL` only.
 
 The service reports each process's state back to care-management: after a start, when a step runs, completes or
 fails, after a correlated message, and when a worker finds its task gone. A report that fails is dropped and never fails the step or the event, see
