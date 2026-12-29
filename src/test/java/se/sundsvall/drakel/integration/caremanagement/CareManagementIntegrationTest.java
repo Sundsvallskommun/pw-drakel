@@ -9,6 +9,7 @@ import generated.se.sundsvall.caremanagement.FinancialAssistanceView;
 import generated.se.sundsvall.caremanagement.HouseholdIdentifiers;
 import generated.se.sundsvall.caremanagement.Notification;
 import generated.se.sundsvall.caremanagement.PatchErrand;
+import generated.se.sundsvall.caremanagement.RecordActualisationRequest;
 import java.util.List;
 import java.util.UUID;
 import org.junit.jupiter.api.Test;
@@ -21,7 +22,6 @@ import se.sundsvall.dept44.exception.ClientProblem;
 import se.sundsvall.dept44.exception.ServerProblem;
 import se.sundsvall.dept44.problem.ThrowableProblem;
 import se.sundsvall.drakel.exception.NonRetryableException;
-import se.sundsvall.drakel.integration.caremanagement.model.ActualisationRecord;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
@@ -279,21 +279,21 @@ class CareManagementIntegrationTest {
 
 	@Test
 	void recordActualisationSendsTheRecord() {
-		final var actualisationRecord = new ActualisationRecord(12345, 7700, "annand01");
+		final var request = new RecordActualisationRequest().actualisationId(12345).serviceId(7700).assignedUserId("annand01");
 
-		careManagementIntegration.recordActualisation(MUNICIPALITY_ID, NAMESPACE, ERRAND_ID, actualisationRecord);
+		careManagementIntegration.recordActualisation(MUNICIPALITY_ID, NAMESPACE, ERRAND_ID, request);
 
-		verify(careManagementClientMock).recordActualisation(MUNICIPALITY_ID, NAMESPACE, ERRAND_ID, actualisationRecord);
+		verify(careManagementClientMock).recordActualisation(MUNICIPALITY_ID, NAMESPACE, ERRAND_ID, request);
 		verifyNoMoreInteractions(careManagementClientMock);
 	}
 
 	/** Another errand already holds the actualisation, which a person has to sort out. */
 	@Test
 	void recordActualisationRaisesAnIncidentNamingTheConflict() {
-		final var actualisationRecord = new ActualisationRecord(12345, null, null);
-		when(careManagementClientMock.recordActualisation(MUNICIPALITY_ID, NAMESPACE, ERRAND_ID, actualisationRecord)).thenThrow(CONFLICT_ANSWER);
+		final var request = new RecordActualisationRequest().actualisationId(12345);
+		when(careManagementClientMock.recordActualisation(MUNICIPALITY_ID, NAMESPACE, ERRAND_ID, request)).thenThrow(CONFLICT_ANSWER);
 
-		assertThatThrownBy(() -> careManagementIntegration.recordActualisation(MUNICIPALITY_ID, NAMESPACE, ERRAND_ID, actualisationRecord))
+		assertThatThrownBy(() -> careManagementIntegration.recordActualisation(MUNICIPALITY_ID, NAMESPACE, ERRAND_ID, request))
 			.isInstanceOf(NonRetryableException.class)
 			.hasMessage("Care management refused actualisation 12345 on errand '%s': the errand holds another actualisation, or another errand holds this one".formatted(ERRAND_ID))
 			.hasCause(CONFLICT_ANSWER);
@@ -301,10 +301,10 @@ class CareManagementIntegrationTest {
 
 	@Test
 	void recordActualisationRaisesAnIncidentWhenCareManagementRefusesIt() {
-		final var actualisationRecord = new ActualisationRecord(12345, 7700, "annand01");
-		when(careManagementClientMock.recordActualisation(MUNICIPALITY_ID, NAMESPACE, ERRAND_ID, actualisationRecord)).thenThrow(REFUSAL_NAMING_A_PERSON);
+		final var request = new RecordActualisationRequest().actualisationId(12345).serviceId(7700).assignedUserId("annand01");
+		when(careManagementClientMock.recordActualisation(MUNICIPALITY_ID, NAMESPACE, ERRAND_ID, request)).thenThrow(REFUSAL_NAMING_A_PERSON);
 
-		assertThatThrownBy(() -> careManagementIntegration.recordActualisation(MUNICIPALITY_ID, NAMESPACE, ERRAND_ID, actualisationRecord))
+		assertThatThrownBy(() -> careManagementIntegration.recordActualisation(MUNICIPALITY_ID, NAMESPACE, ERRAND_ID, request))
 			.isInstanceOf(NonRetryableException.class)
 			.hasMessageStartingWith("Care management refused the actualisation of errand '%s'".formatted(ERRAND_ID))
 			.hasMessageNotContaining("199001012385");

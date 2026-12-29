@@ -5,6 +5,7 @@ import generated.se.sundsvall.caremanagement.Decision;
 import generated.se.sundsvall.caremanagement.FinancialAssistanceData;
 import generated.se.sundsvall.caremanagement.FinancialAssistanceView;
 import generated.se.sundsvall.caremanagement.ProcessActivity;
+import generated.se.sundsvall.caremanagement.RecordActualisationRequest;
 import generated.se.sundsvall.lifecareintegrator.ActualisationIntakeResponse;
 import generated.se.sundsvall.lifecareintegrator.Caseworker;
 import generated.se.sundsvall.lifecareintegrator.CreateActualisationIntakeRequest;
@@ -25,7 +26,6 @@ import org.mockito.junit.jupiter.MockitoExtension;
 import se.sundsvall.dept44.exception.ServerProblem;
 import se.sundsvall.drakel.exception.NonRetryableException;
 import se.sundsvall.drakel.integration.caremanagement.CareManagementIntegration;
-import se.sundsvall.drakel.integration.caremanagement.model.ActualisationRecord;
 import se.sundsvall.drakel.integration.lifecareintegrator.LifecareIntegratorIntegration;
 import se.sundsvall.drakel.integration.lifecareintegrator.model.ActualisationAttachment;
 import se.sundsvall.drakel.service.model.CreatedActualisation;
@@ -175,7 +175,7 @@ class ActualisationServiceTest {
 
 		assertThat(activity).isEqualTo(new ProcessActivity("ARCHIVE", NOW).severity(INFO).message("Application archived to Lifecare as EB-1_ansokan.pdf, EB-1_bilagor.pdf."));
 		final var inOrder = inOrder(careManagementIntegrationMock, lifecareIntegratorIntegrationMock);
-		inOrder.verify(careManagementIntegrationMock).recordActualisation(MUNICIPALITY_ID, NAMESPACE, ERRAND_ID, new ActualisationRecord(12345, 7700, "annand01"));
+		inOrder.verify(careManagementIntegrationMock).recordActualisation(MUNICIPALITY_ID, NAMESPACE, ERRAND_ID, new RecordActualisationRequest().actualisationId(12345).serviceId(7700).assignedUserId("annand01"));
 		inOrder.verify(lifecareIntegratorIntegrationMock, times(2)).addActualisationAttachment(eq(MUNICIPALITY_ID), eq(ERRAND_ID), eq(APPLICANT), eq(12345), attachmentCaptor.capture());
 		assertThat(attachmentCaptor.getAllValues()).extracting(ActualisationAttachment::documentType, ActualisationAttachment::senderType, ActualisationAttachment::title,
 			ActualisationAttachment::senderName, ActualisationAttachment::fileName, ActualisationAttachment::content)
@@ -217,7 +217,7 @@ class ActualisationServiceTest {
 	@Test
 	void aRefusedRecordRaisesTheIncidentAndArchivesNothing() {
 		final var conflict = new NonRetryableException("another errand holds it");
-		doThrow(conflict).when(careManagementIntegrationMock).recordActualisation(MUNICIPALITY_ID, NAMESPACE, ERRAND_ID, new ActualisationRecord(12345, 7700, "annand01"));
+		doThrow(conflict).when(careManagementIntegrationMock).recordActualisation(MUNICIPALITY_ID, NAMESPACE, ERRAND_ID, new RecordActualisationRequest().actualisationId(12345).serviceId(7700).assignedUserId("annand01"));
 
 		assertThatThrownBy(this::recordActualisation).isSameAs(conflict);
 		verifyNoMoreInteractions(careManagementIntegrationMock);

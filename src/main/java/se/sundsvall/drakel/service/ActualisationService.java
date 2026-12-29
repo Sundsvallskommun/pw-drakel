@@ -6,6 +6,7 @@ import generated.se.sundsvall.caremanagement.FinancialAssistanceData;
 import generated.se.sundsvall.caremanagement.FinancialAssistanceView;
 import generated.se.sundsvall.caremanagement.ProcessActivity;
 import generated.se.sundsvall.caremanagement.ProcessActivity.SeverityEnum;
+import generated.se.sundsvall.caremanagement.RecordActualisationRequest;
 import generated.se.sundsvall.lifecareintegrator.Caseworker;
 import java.time.Clock;
 import java.time.LocalDate;
@@ -18,7 +19,6 @@ import org.slf4j.LoggerFactory;
 import org.springframework.stereotype.Service;
 import org.springframework.util.StringUtils;
 import se.sundsvall.drakel.integration.caremanagement.CareManagementIntegration;
-import se.sundsvall.drakel.integration.caremanagement.model.ActualisationRecord;
 import se.sundsvall.drakel.integration.lifecareintegrator.LifecareIntegratorIntegration;
 import se.sundsvall.drakel.integration.lifecareintegrator.model.ActualisationAttachment;
 import se.sundsvall.drakel.service.model.ActualisationNames;
@@ -100,7 +100,7 @@ public class ActualisationService {
 	 */
 	public ProcessActivity recordActualisation(final String municipalityId, final String namespace, final String errandId, final String applicant,
 		final Integer actualisationId, final Integer serviceId, final String assignedUserId) {
-		careManagementIntegration.recordActualisation(municipalityId, namespace, errandId, new ActualisationRecord(actualisationId, serviceId, assignedUserId));
+		careManagementIntegration.recordActualisation(municipalityId, namespace, errandId, new RecordActualisationRequest().actualisationId(actualisationId).serviceId(serviceId).assignedUserId(assignedUserId));
 		return archiveApplication(municipalityId, namespace, errandId, applicant, actualisationId);
 	}
 
