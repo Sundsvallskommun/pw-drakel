@@ -149,7 +149,7 @@ class LifecareIntegratorIntegrationTest {
 	void addActualisationAttachmentSendsTheDocumentAsAPdfPart() {
 		final var content = "pdf".getBytes();
 
-		lifecareIntegratorIntegration.addActualisationAttachment(MUNICIPALITY_ID, ERRAND_ID, PARTY_ID, 12345,
+		lifecareIntegratorIntegration.addActualisationAttachment(MUNICIPALITY_ID, ERRAND_ID, 12345, PARTY_ID,
 			new ActualisationAttachment("1", "1", "Ansökan ekonomiskt bistånd EB-1", "Draken", "EB-1_ansokan.pdf", content));
 
 		verify(lifecareIntegratorClientMock).addActualisationAttachment(eq(ERRAND_ID), eq(MUNICIPALITY_ID), eq(12345), eq(PARTY_ID), eq("1"), eq("1"), eq("Ansökan ekonomiskt bistånd EB-1"),
@@ -166,7 +166,7 @@ class LifecareIntegratorIntegrationTest {
 			.thenThrow(REFUSAL_NAMING_A_PERSON);
 		final var attachment = new ActualisationAttachment("1", "1", "title", "Draken", "file.pdf", new byte[0]);
 
-		assertThatThrownBy(() -> lifecareIntegratorIntegration.addActualisationAttachment(MUNICIPALITY_ID, ERRAND_ID, PARTY_ID, 12345, attachment))
+		assertThatThrownBy(() -> lifecareIntegratorIntegration.addActualisationAttachment(MUNICIPALITY_ID, ERRAND_ID, 12345, PARTY_ID, attachment))
 			.isInstanceOf(NonRetryableException.class)
 			.hasMessageStartingWith("Lifecare integrator refused the attachment on actualisation 12345 of errand '%s'".formatted(ERRAND_ID));
 	}

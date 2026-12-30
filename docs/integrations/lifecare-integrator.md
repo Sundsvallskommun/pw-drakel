@@ -34,8 +34,8 @@ errand. care-management sends its errand in the same header, so both log under o
 
 - Client: `src/main/java/se/sundsvall/drakel/integration/lifecareintegrator/LifecareIntegratorClient.java`, models
   generated from `src/main/resources/integrations/lifecare-integrator.yaml`, the integrator's
-  `src/main/resources/openapi.yaml` copied verbatim from its branch `feature/ownership-checks` at commit `c7ab82a`,
-  which is not merged yet, see [todo/lifecare-integrator.md](../todo/lifecare-integrator.md).
+  `src/main/resources/openapi.yaml` copied verbatim from its `main` at commit `f00be99`;
+  replace it when main changes the contract.
 - `LifecareIntegratorIntegration` wraps the client; `ByteArrayMultipartFile` carries a PDF read from care-management
   as the file part.
 - Configuration: `integration.lifecare-integrator`, the `lifecare-integrator` OAuth2 registration and circuit breaker
