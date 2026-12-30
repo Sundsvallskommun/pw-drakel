@@ -77,6 +77,11 @@ paths:
         schema:
           type: string
         example: 2281
+      - name: X-Sent-By
+        in: header
+        required: true
+        schema:
+          type: string
       - name: reminderId
         in: path
         description: The Lifecare reminder id
@@ -86,23 +91,6 @@ paths:
           format: int64
           exclusiveMinimum: 0
         example: 7
-      - name: X-Sent-By
-        in: header
-        description: "The user in the client system, at most 255 characters with a\
-          \ type of at most 64"
-        required: true
-        schema:
-          type: string
-        example: joe01doe; type=adAccount
-      - name: X-Reference
-        in: header
-        description: "The client's own reference for the call, such as an errand id,\
-          \ stored with every access it logs"
-        required: false
-        schema:
-          type: string
-          maxLength: 255
-        example: ERRAND-42
       responses:
         "200":
           description: Lifecare's answer
@@ -150,13 +138,6 @@ paths:
             application/problem+json:
               schema:
                 $ref: "#/components/schemas/Problem"
-        "401":
-          description: A JWT naming the calling system in 'sub' is required in the
-            X-JWT-Assertion header
-          content:
-            application/problem+json:
-              schema:
-                $ref: "#/components/schemas/Problem"
       deprecated: true
     put:
       tags:
@@ -174,6 +155,11 @@ paths:
         schema:
           type: string
         example: 2281
+      - name: X-Sent-By
+        in: header
+        required: true
+        schema:
+          type: string
       - name: reminderId
         in: path
         description: The Lifecare reminder id
@@ -183,23 +169,6 @@ paths:
           format: int64
           exclusiveMinimum: 0
         example: 7
-      - name: X-Sent-By
-        in: header
-        description: "The user in the client system, at most 255 characters with a\
-          \ type of at most 64"
-        required: true
-        schema:
-          type: string
-        example: joe01doe; type=adAccount
-      - name: X-Reference
-        in: header
-        description: "The client's own reference for the call, such as an errand id,\
-          \ stored with every access it logs"
-        required: false
-        schema:
-          type: string
-          maxLength: 255
-        example: ERRAND-42
       requestBody:
         content:
           application/json:
@@ -249,13 +218,6 @@ paths:
             application/problem+json:
               schema:
                 $ref: "#/components/schemas/Problem"
-        "401":
-          description: A JWT naming the calling system in 'sub' is required in the
-            X-JWT-Assertion header
-          content:
-            application/problem+json:
-              schema:
-                $ref: "#/components/schemas/Problem"
       deprecated: true
     delete:
       tags:
@@ -272,6 +234,11 @@ paths:
         schema:
           type: string
         example: 2281
+      - name: X-Sent-By
+        in: header
+        required: true
+        schema:
+          type: string
       - name: reminderId
         in: path
         description: The Lifecare reminder id
@@ -281,23 +248,6 @@ paths:
           format: int64
           exclusiveMinimum: 0
         example: 7
-      - name: X-Sent-By
-        in: header
-        description: "The user in the client system, at most 255 characters with a\
-          \ type of at most 64"
-        required: true
-        schema:
-          type: string
-        example: joe01doe; type=adAccount
-      - name: X-Reference
-        in: header
-        description: "The client's own reference for the call, such as an errand id,\
-          \ stored with every access it logs"
-        required: false
-        schema:
-          type: string
-          maxLength: 255
-        example: ERRAND-42
       responses:
         "204":
           description: Removed
@@ -341,13 +291,6 @@ paths:
             application/problem+json:
               schema:
                 $ref: "#/components/schemas/Problem"
-        "401":
-          description: A JWT naming the calling system in 'sub' is required in the
-            X-JWT-Assertion header
-          content:
-            application/problem+json:
-              schema:
-                $ref: "#/components/schemas/Problem"
       deprecated: true
   /{municipalityId}/professional-web/journal-notes/{id}:
     get:
@@ -365,6 +308,11 @@ paths:
         schema:
           type: string
         example: 2281
+      - name: X-Sent-By
+        in: header
+        required: true
+        schema:
+          type: string
       - name: id
         in: path
         description: The Lifecare document id of the journal note
@@ -374,23 +322,6 @@ paths:
           format: int64
           exclusiveMinimum: 0
         example: 1
-      - name: X-Sent-By
-        in: header
-        description: "The user in the client system, at most 255 characters with a\
-          \ type of at most 64"
-        required: true
-        schema:
-          type: string
-        example: joe01doe; type=adAccount
-      - name: X-Reference
-        in: header
-        description: "The client's own reference for the call, such as an errand id,\
-          \ stored with every access it logs"
-        required: false
-        schema:
-          type: string
-          maxLength: 255
-        example: ERRAND-42
       responses:
         "200":
           description: Lifecare's answer
@@ -435,13 +366,6 @@ paths:
         "502":
           description: "Lifecare could not be reached, would not give a session or\
             \ answered with an error"
-          content:
-            application/problem+json:
-              schema:
-                $ref: "#/components/schemas/Problem"
-        "401":
-          description: A JWT naming the calling system in 'sub' is required in the
-            X-JWT-Assertion header
           content:
             application/problem+json:
               schema:
@@ -463,6 +387,11 @@ paths:
         schema:
           type: string
         example: 2281
+      - name: X-Sent-By
+        in: header
+        required: true
+        schema:
+          type: string
       - name: id
         in: path
         description: The Lifecare document id of the journal note
@@ -472,23 +401,6 @@ paths:
           format: int64
           exclusiveMinimum: 0
         example: 1
-      - name: X-Sent-By
-        in: header
-        description: "The user in the client system, at most 255 characters with a\
-          \ type of at most 64"
-        required: true
-        schema:
-          type: string
-        example: joe01doe; type=adAccount
-      - name: X-Reference
-        in: header
-        description: "The client's own reference for the call, such as an errand id,\
-          \ stored with every access it logs"
-        required: false
-        schema:
-          type: string
-          maxLength: 255
-        example: ERRAND-42
       requestBody:
         content:
           application/json:
@@ -546,13 +458,6 @@ paths:
         "502":
           description: "Lifecare could not be reached, would not give a session or\
             \ answered with an error"
-          content:
-            application/problem+json:
-              schema:
-                $ref: "#/components/schemas/Problem"
-        "401":
-          description: A JWT naming the calling system in 'sub' is required in the
-            X-JWT-Assertion header
           content:
             application/problem+json:
               schema:
@@ -574,6 +479,11 @@ paths:
         schema:
           type: string
         example: 2281
+      - name: X-Sent-By
+        in: header
+        required: true
+        schema:
+          type: string
       - name: id
         in: path
         description: The Lifecare document id
@@ -583,23 +493,6 @@ paths:
           format: int64
           exclusiveMinimum: 0
         example: 1
-      - name: X-Sent-By
-        in: header
-        description: "The user in the client system, at most 255 characters with a\
-          \ type of at most 64"
-        required: true
-        schema:
-          type: string
-        example: joe01doe; type=adAccount
-      - name: X-Reference
-        in: header
-        description: "The client's own reference for the call, such as an errand id,\
-          \ stored with every access it logs"
-        required: false
-        schema:
-          type: string
-          maxLength: 255
-        example: ERRAND-42
       responses:
         "200":
           description: Lifecare's answer
@@ -644,13 +537,6 @@ paths:
         "502":
           description: "Lifecare could not be reached, would not give a session or\
             \ answered with an error"
-          content:
-            application/problem+json:
-              schema:
-                $ref: "#/components/schemas/Problem"
-        "401":
-          description: A JWT naming the calling system in 'sub' is required in the
-            X-JWT-Assertion header
           content:
             application/problem+json:
               schema:
@@ -672,6 +558,11 @@ paths:
         schema:
           type: string
         example: 2281
+      - name: X-Sent-By
+        in: header
+        required: true
+        schema:
+          type: string
       - name: id
         in: path
         description: The Lifecare document id
@@ -681,23 +572,6 @@ paths:
           format: int64
           exclusiveMinimum: 0
         example: 1
-      - name: X-Sent-By
-        in: header
-        description: "The user in the client system, at most 255 characters with a\
-          \ type of at most 64"
-        required: true
-        schema:
-          type: string
-        example: joe01doe; type=adAccount
-      - name: X-Reference
-        in: header
-        description: "The client's own reference for the call, such as an errand id,\
-          \ stored with every access it logs"
-        required: false
-        schema:
-          type: string
-          maxLength: 255
-        example: ERRAND-42
       requestBody:
         content:
           application/json:
@@ -759,13 +633,6 @@ paths:
             application/problem+json:
               schema:
                 $ref: "#/components/schemas/Problem"
-        "401":
-          description: A JWT naming the calling system in 'sub' is required in the
-            X-JWT-Assertion header
-          content:
-            application/problem+json:
-              schema:
-                $ref: "#/components/schemas/Problem"
       deprecated: true
   /{municipalityId}/professional-web/decisions/{decisionId}:
     get:
@@ -783,6 +650,11 @@ paths:
         schema:
           type: string
         example: 2281
+      - name: X-Sent-By
+        in: header
+        required: true
+        schema:
+          type: string
       - name: decisionId
         in: path
         description: The Lifecare decision id
@@ -792,23 +664,6 @@ paths:
           format: int64
           exclusiveMinimum: 0
         example: 9
-      - name: X-Sent-By
-        in: header
-        description: "The user in the client system, at most 255 characters with a\
-          \ type of at most 64"
-        required: true
-        schema:
-          type: string
-        example: joe01doe; type=adAccount
-      - name: X-Reference
-        in: header
-        description: "The client's own reference for the call, such as an errand id,\
-          \ stored with every access it logs"
-        required: false
-        schema:
-          type: string
-          maxLength: 255
-        example: ERRAND-42
       responses:
         "200":
           description: Lifecare's answer
@@ -856,13 +711,6 @@ paths:
             application/problem+json:
               schema:
                 $ref: "#/components/schemas/Problem"
-        "401":
-          description: A JWT naming the calling system in 'sub' is required in the
-            X-JWT-Assertion header
-          content:
-            application/problem+json:
-              schema:
-                $ref: "#/components/schemas/Problem"
       deprecated: true
     put:
       tags:
@@ -880,6 +728,11 @@ paths:
         schema:
           type: string
         example: 2281
+      - name: X-Sent-By
+        in: header
+        required: true
+        schema:
+          type: string
       - name: decisionId
         in: path
         description: The Lifecare decision id
@@ -889,23 +742,6 @@ paths:
           format: int64
           exclusiveMinimum: 0
         example: 9
-      - name: X-Sent-By
-        in: header
-        description: "The user in the client system, at most 255 characters with a\
-          \ type of at most 64"
-        required: true
-        schema:
-          type: string
-        example: joe01doe; type=adAccount
-      - name: X-Reference
-        in: header
-        description: "The client's own reference for the call, such as an errand id,\
-          \ stored with every access it logs"
-        required: false
-        schema:
-          type: string
-          maxLength: 255
-        example: ERRAND-42
       requestBody:
         content:
           application/json:
@@ -962,13 +798,6 @@ paths:
         "502":
           description: "Lifecare could not be reached, would not give a session or\
             \ answered with an error"
-          content:
-            application/problem+json:
-              schema:
-                $ref: "#/components/schemas/Problem"
-        "401":
-          description: A JWT naming the calling system in 'sub' is required in the
-            X-JWT-Assertion header
           content:
             application/problem+json:
               schema:
@@ -991,6 +820,11 @@ paths:
         schema:
           type: string
         example: 2281
+      - name: X-Sent-By
+        in: header
+        required: true
+        schema:
+          type: string
       - name: calculationId
         in: path
         description: The Lifecare calculation (beräkning) id
@@ -1000,23 +834,6 @@ paths:
           format: int64
           exclusiveMinimum: 0
         example: 7
-      - name: X-Sent-By
-        in: header
-        description: "The user in the client system, at most 255 characters with a\
-          \ type of at most 64"
-        required: true
-        schema:
-          type: string
-        example: joe01doe; type=adAccount
-      - name: X-Reference
-        in: header
-        description: "The client's own reference for the call, such as an errand id,\
-          \ stored with every access it logs"
-        required: false
-        schema:
-          type: string
-          maxLength: 255
-        example: ERRAND-42
       responses:
         "200":
           description: Lifecare's answer
@@ -1064,13 +881,6 @@ paths:
             application/problem+json:
               schema:
                 $ref: "#/components/schemas/Problem"
-        "401":
-          description: A JWT naming the calling system in 'sub' is required in the
-            X-JWT-Assertion header
-          content:
-            application/problem+json:
-              schema:
-                $ref: "#/components/schemas/Problem"
       deprecated: true
     put:
       tags:
@@ -1088,6 +898,11 @@ paths:
         schema:
           type: string
         example: 2281
+      - name: X-Sent-By
+        in: header
+        required: true
+        schema:
+          type: string
       - name: calculationId
         in: path
         description: The Lifecare calculation (beräkning) id
@@ -1097,23 +912,6 @@ paths:
           format: int64
           exclusiveMinimum: 0
         example: 7
-      - name: X-Sent-By
-        in: header
-        description: "The user in the client system, at most 255 characters with a\
-          \ type of at most 64"
-        required: true
-        schema:
-          type: string
-        example: joe01doe; type=adAccount
-      - name: X-Reference
-        in: header
-        description: "The client's own reference for the call, such as an errand id,\
-          \ stored with every access it logs"
-        required: false
-        schema:
-          type: string
-          maxLength: 255
-        example: ERRAND-42
       requestBody:
         content:
           application/json:
@@ -1174,19 +972,13 @@ paths:
             application/problem+json:
               schema:
                 $ref: "#/components/schemas/Problem"
-        "401":
-          description: A JWT naming the calling system in 'sub' is required in the
-            X-JWT-Assertion header
-          content:
-            application/problem+json:
-              schema:
-                $ref: "#/components/schemas/Problem"
       deprecated: true
     delete:
       tags:
       - ProfessionalWeb calculations
       summary: Remove a calculation
-      description: Lifecare's api2/Calculation/Delete
+      description: "Deprecated: use DELETE /{municipalityId}/family-care/norm-calculations/{calculationId}\
+        \ instead. Lifecare's api2/Calculation/Delete"
       operationId: deleteCalculation
       parameters:
       - name: municipalityId
@@ -1196,6 +988,11 @@ paths:
         schema:
           type: string
         example: 2281
+      - name: X-Sent-By
+        in: header
+        required: true
+        schema:
+          type: string
       - name: calculationId
         in: path
         description: The Lifecare calculation (beräkning) id
@@ -1205,23 +1002,6 @@ paths:
           format: int64
           exclusiveMinimum: 0
         example: 7
-      - name: X-Sent-By
-        in: header
-        description: "The user in the client system, at most 255 characters with a\
-          \ type of at most 64"
-        required: true
-        schema:
-          type: string
-        example: joe01doe; type=adAccount
-      - name: X-Reference
-        in: header
-        description: "The client's own reference for the call, such as an errand id,\
-          \ stored with every access it logs"
-        required: false
-        schema:
-          type: string
-          maxLength: 255
-        example: ERRAND-42
       responses:
         "204":
           description: Removed
@@ -1265,13 +1045,7 @@ paths:
             application/problem+json:
               schema:
                 $ref: "#/components/schemas/Problem"
-        "401":
-          description: A JWT naming the calling system in 'sub' is required in the
-            X-JWT-Assertion header
-          content:
-            application/problem+json:
-              schema:
-                $ref: "#/components/schemas/Problem"
+      deprecated: true
   /{municipalityId}/family-care/services/{serviceId}/reminders/{reminderId}:
     put:
       tags:
@@ -1289,6 +1063,11 @@ paths:
         schema:
           type: string
         example: 2281
+      - name: X-Sent-By
+        in: header
+        required: true
+        schema:
+          type: string
       - name: serviceId
         in: path
         description: The Lifecare service (insats) id
@@ -1307,23 +1086,6 @@ paths:
           format: int64
           exclusiveMinimum: 0
         example: 40
-      - name: X-Sent-By
-        in: header
-        description: "The user in the client system, at most 255 characters with a\
-          \ type of at most 64"
-        required: true
-        schema:
-          type: string
-        example: joe01doe; type=adAccount
-      - name: X-Reference
-        in: header
-        description: "The client's own reference for the call, such as an errand id,\
-          \ stored with every access it logs"
-        required: false
-        schema:
-          type: string
-          maxLength: 255
-        example: ERRAND-42
       requestBody:
         content:
           application/json:
@@ -1373,13 +1135,6 @@ paths:
             application/problem+json:
               schema:
                 $ref: "#/components/schemas/Problem"
-        "401":
-          description: A JWT naming the calling system in 'sub' is required in the
-            X-JWT-Assertion header
-          content:
-            application/problem+json:
-              schema:
-                $ref: "#/components/schemas/Problem"
     delete:
       tags:
       - Family care
@@ -1393,6 +1148,11 @@ paths:
         schema:
           type: string
         example: 2281
+      - name: X-Sent-By
+        in: header
+        required: true
+        schema:
+          type: string
       - name: serviceId
         in: path
         description: The Lifecare service (insats) id
@@ -1411,23 +1171,6 @@ paths:
           format: int64
           exclusiveMinimum: 0
         example: 40
-      - name: X-Sent-By
-        in: header
-        description: "The user in the client system, at most 255 characters with a\
-          \ type of at most 64"
-        required: true
-        schema:
-          type: string
-        example: joe01doe; type=adAccount
-      - name: X-Reference
-        in: header
-        description: "The client's own reference for the call, such as an errand id,\
-          \ stored with every access it logs"
-        required: false
-        schema:
-          type: string
-          maxLength: 255
-        example: ERRAND-42
       responses:
         "204":
           description: Removed
@@ -1470,13 +1213,6 @@ paths:
             application/problem+json:
               schema:
                 $ref: "#/components/schemas/Problem"
-        "401":
-          description: A JWT naming the calling system in 'sub' is required in the
-            X-JWT-Assertion header
-          content:
-            application/problem+json:
-              schema:
-                $ref: "#/components/schemas/Problem"
   /{municipalityId}/family-care/persons/{partyId}/journal-notes/{id}:
     get:
       tags:
@@ -1493,6 +1229,11 @@ paths:
         schema:
           type: string
         example: 2281
+      - name: X-Sent-By
+        in: header
+        required: true
+        schema:
+          type: string
       - name: partyId
         in: path
         description: Party id of the person
@@ -1519,23 +1260,6 @@ paths:
           items:
             type: string
         example: EK
-      - name: X-Sent-By
-        in: header
-        description: "The user in the client system, at most 255 characters with a\
-          \ type of at most 64"
-        required: true
-        schema:
-          type: string
-        example: joe01doe; type=adAccount
-      - name: X-Reference
-        in: header
-        description: "The client's own reference for the call, such as an errand id,\
-          \ stored with every access it logs"
-        required: false
-        schema:
-          type: string
-          maxLength: 255
-        example: ERRAND-42
       responses:
         "200":
           description: Successful operation
@@ -1578,13 +1302,6 @@ paths:
             application/problem+json:
               schema:
                 $ref: "#/components/schemas/Problem"
-        "401":
-          description: A JWT naming the calling system in 'sub' is required in the
-            X-JWT-Assertion header
-          content:
-            application/problem+json:
-              schema:
-                $ref: "#/components/schemas/Problem"
     put:
       tags:
       - Family care
@@ -1602,6 +1319,11 @@ paths:
         schema:
           type: string
         example: 2281
+      - name: X-Sent-By
+        in: header
+        required: true
+        schema:
+          type: string
       - name: partyId
         in: path
         description: Party id of the person
@@ -1628,23 +1350,6 @@ paths:
           items:
             type: string
         example: EK
-      - name: X-Sent-By
-        in: header
-        description: "The user in the client system, at most 255 characters with a\
-          \ type of at most 64"
-        required: true
-        schema:
-          type: string
-        example: joe01doe; type=adAccount
-      - name: X-Reference
-        in: header
-        description: "The client's own reference for the call, such as an errand id,\
-          \ stored with every access it logs"
-        required: false
-        schema:
-          type: string
-          maxLength: 255
-        example: ERRAND-42
       requestBody:
         content:
           application/json:
@@ -1705,13 +1410,6 @@ paths:
             application/problem+json:
               schema:
                 $ref: "#/components/schemas/Problem"
-        "401":
-          description: A JWT naming the calling system in 'sub' is required in the
-            X-JWT-Assertion header
-          content:
-            application/problem+json:
-              schema:
-                $ref: "#/components/schemas/Problem"
   /{municipalityId}/family-care/persons/{partyId}/documents/{id}:
     get:
       tags:
@@ -1728,6 +1426,11 @@ paths:
         schema:
           type: string
         example: 2281
+      - name: X-Sent-By
+        in: header
+        required: true
+        schema:
+          type: string
       - name: partyId
         in: path
         description: Party id of the person
@@ -1754,23 +1457,6 @@ paths:
           items:
             type: string
         example: EK
-      - name: X-Sent-By
-        in: header
-        description: "The user in the client system, at most 255 characters with a\
-          \ type of at most 64"
-        required: true
-        schema:
-          type: string
-        example: joe01doe; type=adAccount
-      - name: X-Reference
-        in: header
-        description: "The client's own reference for the call, such as an errand id,\
-          \ stored with every access it logs"
-        required: false
-        schema:
-          type: string
-          maxLength: 255
-        example: ERRAND-42
       responses:
         "200":
           description: Successful operation
@@ -1813,13 +1499,6 @@ paths:
             application/problem+json:
               schema:
                 $ref: "#/components/schemas/Problem"
-        "401":
-          description: A JWT naming the calling system in 'sub' is required in the
-            X-JWT-Assertion header
-          content:
-            application/problem+json:
-              schema:
-                $ref: "#/components/schemas/Problem"
     put:
       tags:
       - Family care
@@ -1837,6 +1516,11 @@ paths:
         schema:
           type: string
         example: 2281
+      - name: X-Sent-By
+        in: header
+        required: true
+        schema:
+          type: string
       - name: partyId
         in: path
         description: Party id of the person
@@ -1863,23 +1547,6 @@ paths:
           items:
             type: string
         example: EK
-      - name: X-Sent-By
-        in: header
-        description: "The user in the client system, at most 255 characters with a\
-          \ type of at most 64"
-        required: true
-        schema:
-          type: string
-        example: joe01doe; type=adAccount
-      - name: X-Reference
-        in: header
-        description: "The client's own reference for the call, such as an errand id,\
-          \ stored with every access it logs"
-        required: false
-        schema:
-          type: string
-          maxLength: 255
-        example: ERRAND-42
       requestBody:
         content:
           application/json:
@@ -1940,13 +1607,6 @@ paths:
             application/problem+json:
               schema:
                 $ref: "#/components/schemas/Problem"
-        "401":
-          description: A JWT naming the calling system in 'sub' is required in the
-            X-JWT-Assertion header
-          content:
-            application/problem+json:
-              schema:
-                $ref: "#/components/schemas/Problem"
   /{municipalityId}/family-care/decisions/{decisionId}:
     get:
       tags:
@@ -1963,6 +1623,11 @@ paths:
         schema:
           type: string
         example: 2281
+      - name: X-Sent-By
+        in: header
+        required: true
+        schema:
+          type: string
       - name: decisionId
         in: path
         description: The decision's id in Lifecare
@@ -1972,23 +1637,6 @@ paths:
           format: int64
           exclusiveMinimum: 0
         example: 98
-      - name: X-Sent-By
-        in: header
-        description: "The user in the client system, at most 255 characters with a\
-          \ type of at most 64"
-        required: true
-        schema:
-          type: string
-        example: joe01doe; type=adAccount
-      - name: X-Reference
-        in: header
-        description: "The client's own reference for the call, such as an errand id,\
-          \ stored with every access it logs"
-        required: false
-        schema:
-          type: string
-          maxLength: 255
-        example: ERRAND-42
       responses:
         "200":
           description: Successful operation
@@ -2036,13 +1684,6 @@ paths:
             application/problem+json:
               schema:
                 $ref: "#/components/schemas/Problem"
-        "401":
-          description: A JWT naming the calling system in 'sub' is required in the
-            X-JWT-Assertion header
-          content:
-            application/problem+json:
-              schema:
-                $ref: "#/components/schemas/Problem"
     put:
       tags:
       - Family care
@@ -2060,6 +1701,11 @@ paths:
         schema:
           type: string
         example: 2281
+      - name: X-Sent-By
+        in: header
+        required: true
+        schema:
+          type: string
       - name: decisionId
         in: path
         description: The decision's id in Lifecare
@@ -2069,23 +1715,6 @@ paths:
           format: int64
           exclusiveMinimum: 0
         example: 98
-      - name: X-Sent-By
-        in: header
-        description: "The user in the client system, at most 255 characters with a\
-          \ type of at most 64"
-        required: true
-        schema:
-          type: string
-        example: joe01doe; type=adAccount
-      - name: X-Reference
-        in: header
-        description: "The client's own reference for the call, such as an errand id,\
-          \ stored with every access it logs"
-        required: false
-        schema:
-          type: string
-          maxLength: 255
-        example: ERRAND-42
       requestBody:
         content:
           application/json:
@@ -2138,13 +1767,6 @@ paths:
             application/problem+json:
               schema:
                 $ref: "#/components/schemas/Problem"
-        "401":
-          description: A JWT naming the calling system in 'sub' is required in the
-            X-JWT-Assertion header
-          content:
-            application/problem+json:
-              schema:
-                $ref: "#/components/schemas/Problem"
   /{municipalityId}/professional-web/services/{serviceId}/payments:
     post:
       tags:
@@ -2162,6 +1784,11 @@ paths:
         schema:
           type: string
         example: 2281
+      - name: X-Sent-By
+        in: header
+        required: true
+        schema:
+          type: string
       - name: serviceId
         in: path
         description: The Lifecare service (insats) id
@@ -2171,23 +1798,6 @@ paths:
           format: int64
           exclusiveMinimum: 0
         example: 42
-      - name: X-Sent-By
-        in: header
-        description: "The user in the client system, at most 255 characters with a\
-          \ type of at most 64"
-        required: true
-        schema:
-          type: string
-        example: joe01doe; type=adAccount
-      - name: X-Reference
-        in: header
-        description: "The client's own reference for the call, such as an errand id,\
-          \ stored with every access it logs"
-        required: false
-        schema:
-          type: string
-          maxLength: 255
-        example: ERRAND-42
       requestBody:
         content:
           application/json:
@@ -2248,13 +1858,6 @@ paths:
             application/problem+json:
               schema:
                 $ref: "#/components/schemas/Problem"
-        "401":
-          description: A JWT naming the calling system in 'sub' is required in the
-            X-JWT-Assertion header
-          content:
-            application/problem+json:
-              schema:
-                $ref: "#/components/schemas/Problem"
       deprecated: true
   /{municipalityId}/professional-web/services/{serviceId}/decisions:
     post:
@@ -2273,6 +1876,11 @@ paths:
         schema:
           type: string
         example: 2281
+      - name: X-Sent-By
+        in: header
+        required: true
+        schema:
+          type: string
       - name: serviceId
         in: path
         description: The Lifecare service (insats) id
@@ -2282,23 +1890,6 @@ paths:
           format: int64
           exclusiveMinimum: 0
         example: 42
-      - name: X-Sent-By
-        in: header
-        description: "The user in the client system, at most 255 characters with a\
-          \ type of at most 64"
-        required: true
-        schema:
-          type: string
-        example: joe01doe; type=adAccount
-      - name: X-Reference
-        in: header
-        description: "The client's own reference for the call, such as an errand id,\
-          \ stored with every access it logs"
-        required: false
-        schema:
-          type: string
-          maxLength: 255
-        example: ERRAND-42
       requestBody:
         content:
           application/json:
@@ -2355,13 +1946,6 @@ paths:
         "502":
           description: "Lifecare could not be reached, would not give a session or\
             \ answered with an error"
-          content:
-            application/problem+json:
-              schema:
-                $ref: "#/components/schemas/Problem"
-        "401":
-          description: A JWT naming the calling system in 'sub' is required in the
-            X-JWT-Assertion header
           content:
             application/problem+json:
               schema:
@@ -2384,6 +1968,11 @@ paths:
         schema:
           type: string
         example: 2281
+      - name: X-Sent-By
+        in: header
+        required: true
+        schema:
+          type: string
       - name: serviceId
         in: path
         description: The Lifecare service (insats) id
@@ -2393,23 +1982,6 @@ paths:
           format: int64
           exclusiveMinimum: 0
         example: 42
-      - name: X-Sent-By
-        in: header
-        description: "The user in the client system, at most 255 characters with a\
-          \ type of at most 64"
-        required: true
-        schema:
-          type: string
-        example: joe01doe; type=adAccount
-      - name: X-Reference
-        in: header
-        description: "The client's own reference for the call, such as an errand id,\
-          \ stored with every access it logs"
-        required: false
-        schema:
-          type: string
-          maxLength: 255
-        example: ERRAND-42
       requestBody:
         content:
           application/json:
@@ -2466,13 +2038,6 @@ paths:
         "502":
           description: "Lifecare could not be reached, would not give a session or\
             \ answered with an error"
-          content:
-            application/problem+json:
-              schema:
-                $ref: "#/components/schemas/Problem"
-        "401":
-          description: A JWT naming the calling system in 'sub' is required in the
-            X-JWT-Assertion header
           content:
             application/problem+json:
               schema:
@@ -2497,21 +2062,9 @@ paths:
         example: 2281
       - name: X-Sent-By
         in: header
-        description: "The user in the client system, at most 255 characters with a\
-          \ type of at most 64"
         required: true
         schema:
           type: string
-        example: joe01doe; type=adAccount
-      - name: X-Reference
-        in: header
-        description: "The client's own reference for the call, such as an errand id,\
-          \ stored with every access it logs"
-        required: false
-        schema:
-          type: string
-          maxLength: 255
-        example: ERRAND-42
       requestBody:
         content:
           application/json:
@@ -2572,13 +2125,6 @@ paths:
             application/problem+json:
               schema:
                 $ref: "#/components/schemas/Problem"
-        "401":
-          description: A JWT naming the calling system in 'sub' is required in the
-            X-JWT-Assertion header
-          content:
-            application/problem+json:
-              schema:
-                $ref: "#/components/schemas/Problem"
       deprecated: true
   /{municipalityId}/professional-web/payees:
     post:
@@ -2598,21 +2144,9 @@ paths:
         example: 2281
       - name: X-Sent-By
         in: header
-        description: "The user in the client system, at most 255 characters with a\
-          \ type of at most 64"
         required: true
         schema:
           type: string
-        example: joe01doe; type=adAccount
-      - name: X-Reference
-        in: header
-        description: "The client's own reference for the call, such as an errand id,\
-          \ stored with every access it logs"
-        required: false
-        schema:
-          type: string
-          maxLength: 255
-        example: ERRAND-42
       requestBody:
         content:
           application/json:
@@ -2673,13 +2207,6 @@ paths:
             application/problem+json:
               schema:
                 $ref: "#/components/schemas/Problem"
-        "401":
-          description: A JWT naming the calling system in 'sub' is required in the
-            X-JWT-Assertion header
-          content:
-            application/problem+json:
-              schema:
-                $ref: "#/components/schemas/Problem"
       deprecated: true
   /{municipalityId}/professional-web/journal-notes:
     post:
@@ -2700,21 +2227,9 @@ paths:
         example: 2281
       - name: X-Sent-By
         in: header
-        description: "The user in the client system, at most 255 characters with a\
-          \ type of at most 64"
         required: true
         schema:
           type: string
-        example: joe01doe; type=adAccount
-      - name: X-Reference
-        in: header
-        description: "The client's own reference for the call, such as an errand id,\
-          \ stored with every access it logs"
-        required: false
-        schema:
-          type: string
-          maxLength: 255
-        example: ERRAND-42
       requestBody:
         content:
           application/json:
@@ -2776,13 +2291,6 @@ paths:
             application/problem+json:
               schema:
                 $ref: "#/components/schemas/Problem"
-        "401":
-          description: A JWT naming the calling system in 'sub' is required in the
-            X-JWT-Assertion header
-          content:
-            application/problem+json:
-              schema:
-                $ref: "#/components/schemas/Problem"
       deprecated: true
   /{municipalityId}/professional-web/job-stimulus:
     post:
@@ -2803,21 +2311,9 @@ paths:
         example: 2281
       - name: X-Sent-By
         in: header
-        description: "The user in the client system, at most 255 characters with a\
-          \ type of at most 64"
         required: true
         schema:
           type: string
-        example: joe01doe; type=adAccount
-      - name: X-Reference
-        in: header
-        description: "The client's own reference for the call, such as an errand id,\
-          \ stored with every access it logs"
-        required: false
-        schema:
-          type: string
-          maxLength: 255
-        example: ERRAND-42
       requestBody:
         content:
           application/json:
@@ -2878,13 +2374,6 @@ paths:
             application/problem+json:
               schema:
                 $ref: "#/components/schemas/Problem"
-        "401":
-          description: A JWT naming the calling system in 'sub' is required in the
-            X-JWT-Assertion header
-          content:
-            application/problem+json:
-              schema:
-                $ref: "#/components/schemas/Problem"
       deprecated: true
   /{municipalityId}/professional-web/documents:
     post:
@@ -2905,21 +2394,9 @@ paths:
         example: 2281
       - name: X-Sent-By
         in: header
-        description: "The user in the client system, at most 255 characters with a\
-          \ type of at most 64"
         required: true
         schema:
           type: string
-        example: joe01doe; type=adAccount
-      - name: X-Reference
-        in: header
-        description: "The client's own reference for the call, such as an errand id,\
-          \ stored with every access it logs"
-        required: false
-        schema:
-          type: string
-          maxLength: 255
-        example: ERRAND-42
       requestBody:
         content:
           application/json:
@@ -2981,13 +2458,6 @@ paths:
             application/problem+json:
               schema:
                 $ref: "#/components/schemas/Problem"
-        "401":
-          description: A JWT naming the calling system in 'sub' is required in the
-            X-JWT-Assertion header
-          content:
-            application/problem+json:
-              schema:
-                $ref: "#/components/schemas/Problem"
       deprecated: true
   /{municipalityId}/professional-web/calculations/shared-cost:
     post:
@@ -3009,21 +2479,9 @@ paths:
         example: 2281
       - name: X-Sent-By
         in: header
-        description: "The user in the client system, at most 255 characters with a\
-          \ type of at most 64"
         required: true
         schema:
           type: string
-        example: joe01doe; type=adAccount
-      - name: X-Reference
-        in: header
-        description: "The client's own reference for the call, such as an errand id,\
-          \ stored with every access it logs"
-        required: false
-        schema:
-          type: string
-          maxLength: 255
-        example: ERRAND-42
       requestBody:
         content:
           application/json:
@@ -3077,13 +2535,6 @@ paths:
             application/problem+json:
               schema:
                 $ref: "#/components/schemas/Problem"
-        "401":
-          description: A JWT naming the calling system in 'sub' is required in the
-            X-JWT-Assertion header
-          content:
-            application/problem+json:
-              schema:
-                $ref: "#/components/schemas/Problem"
       deprecated: true
   /{municipalityId}/professional-web/calculations/place-persons:
     post:
@@ -3105,21 +2556,9 @@ paths:
         example: 2281
       - name: X-Sent-By
         in: header
-        description: "The user in the client system, at most 255 characters with a\
-          \ type of at most 64"
         required: true
         schema:
           type: string
-        example: joe01doe; type=adAccount
-      - name: X-Reference
-        in: header
-        description: "The client's own reference for the call, such as an errand id,\
-          \ stored with every access it logs"
-        required: false
-        schema:
-          type: string
-          maxLength: 255
-        example: ERRAND-42
       requestBody:
         content:
           application/json:
@@ -3169,13 +2608,6 @@ paths:
         "502":
           description: "Lifecare could not be reached, would not give a session or\
             \ answered with an error"
-          content:
-            application/problem+json:
-              schema:
-                $ref: "#/components/schemas/Problem"
-        "401":
-          description: A JWT naming the calling system in 'sub' is required in the
-            X-JWT-Assertion header
           content:
             application/problem+json:
               schema:
@@ -3201,21 +2633,9 @@ paths:
         example: 2281
       - name: X-Sent-By
         in: header
-        description: "The user in the client system, at most 255 characters with a\
-          \ type of at most 64"
         required: true
         schema:
           type: string
-        example: joe01doe; type=adAccount
-      - name: X-Reference
-        in: header
-        description: "The client's own reference for the call, such as an errand id,\
-          \ stored with every access it logs"
-        required: false
-        schema:
-          type: string
-          maxLength: 255
-        example: ERRAND-42
       requestBody:
         content:
           application/json:
@@ -3265,13 +2685,6 @@ paths:
         "502":
           description: "Lifecare could not be reached, would not give a session or\
             \ answered with an error"
-          content:
-            application/problem+json:
-              schema:
-                $ref: "#/components/schemas/Problem"
-        "401":
-          description: A JWT naming the calling system in 'sub' is required in the
-            X-JWT-Assertion header
           content:
             application/problem+json:
               schema:
@@ -3297,21 +2710,9 @@ paths:
         example: 2281
       - name: X-Sent-By
         in: header
-        description: "The user in the client system, at most 255 characters with a\
-          \ type of at most 64"
         required: true
         schema:
           type: string
-        example: joe01doe; type=adAccount
-      - name: X-Reference
-        in: header
-        description: "The client's own reference for the call, such as an errand id,\
-          \ stored with every access it logs"
-        required: false
-        schema:
-          type: string
-          maxLength: 255
-        example: ERRAND-42
       requestBody:
         content:
           application/json:
@@ -3365,13 +2766,6 @@ paths:
             application/problem+json:
               schema:
                 $ref: "#/components/schemas/Problem"
-        "401":
-          description: A JWT naming the calling system in 'sub' is required in the
-            X-JWT-Assertion header
-          content:
-            application/problem+json:
-              schema:
-                $ref: "#/components/schemas/Problem"
       deprecated: true
   /{municipalityId}/family-care/services/{serviceId}/reminders:
     get:
@@ -3389,6 +2783,11 @@ paths:
         schema:
           type: string
         example: 2281
+      - name: X-Sent-By
+        in: header
+        required: true
+        schema:
+          type: string
       - name: serviceId
         in: path
         description: The Lifecare service (insats) id
@@ -3398,23 +2797,6 @@ paths:
           format: int64
           exclusiveMinimum: 0
         example: 24
-      - name: X-Sent-By
-        in: header
-        description: "The user in the client system, at most 255 characters with a\
-          \ type of at most 64"
-        required: true
-        schema:
-          type: string
-        example: joe01doe; type=adAccount
-      - name: X-Reference
-        in: header
-        description: "The client's own reference for the call, such as an errand id,\
-          \ stored with every access it logs"
-        required: false
-        schema:
-          type: string
-          maxLength: 255
-        example: ERRAND-42
       responses:
         "200":
           description: Successful operation
@@ -3462,13 +2844,6 @@ paths:
             application/problem+json:
               schema:
                 $ref: "#/components/schemas/Problem"
-        "401":
-          description: A JWT naming the calling system in 'sub' is required in the
-            X-JWT-Assertion header
-          content:
-            application/problem+json:
-              schema:
-                $ref: "#/components/schemas/Problem"
     post:
       tags:
       - Family care
@@ -3484,6 +2859,11 @@ paths:
         schema:
           type: string
         example: 2281
+      - name: X-Sent-By
+        in: header
+        required: true
+        schema:
+          type: string
       - name: serviceId
         in: path
         description: The Lifecare service (insats) id
@@ -3493,23 +2873,6 @@ paths:
           format: int64
           exclusiveMinimum: 0
         example: 24
-      - name: X-Sent-By
-        in: header
-        description: "The user in the client system, at most 255 characters with a\
-          \ type of at most 64"
-        required: true
-        schema:
-          type: string
-        example: joe01doe; type=adAccount
-      - name: X-Reference
-        in: header
-        description: "The client's own reference for the call, such as an errand id,\
-          \ stored with every access it logs"
-        required: false
-        schema:
-          type: string
-          maxLength: 255
-        example: ERRAND-42
       requestBody:
         content:
           application/json:
@@ -3518,7 +2881,8 @@ paths:
         required: true
       responses:
         "201":
-          description: "Created, with the reminder's id when Lifecare answers it"
+          description: "Created, with the new reminder's id when exactly one reminder\
+            \ on the service is new"
           content:
             application/json:
               schema:
@@ -3566,13 +2930,6 @@ paths:
             application/problem+json:
               schema:
                 $ref: "#/components/schemas/Problem"
-        "401":
-          description: A JWT naming the calling system in 'sub' is required in the
-            X-JWT-Assertion header
-          content:
-            application/problem+json:
-              schema:
-                $ref: "#/components/schemas/Problem"
   /{municipalityId}/family-care/services/{serviceId}/payments:
     get:
       tags:
@@ -3589,6 +2946,11 @@ paths:
         schema:
           type: string
         example: 2281
+      - name: X-Sent-By
+        in: header
+        required: true
+        schema:
+          type: string
       - name: serviceId
         in: path
         description: The Lifecare service (insats) id
@@ -3598,23 +2960,6 @@ paths:
           format: int64
           exclusiveMinimum: 0
         example: 24
-      - name: X-Sent-By
-        in: header
-        description: "The user in the client system, at most 255 characters with a\
-          \ type of at most 64"
-        required: true
-        schema:
-          type: string
-        example: joe01doe; type=adAccount
-      - name: X-Reference
-        in: header
-        description: "The client's own reference for the call, such as an errand id,\
-          \ stored with every access it logs"
-        required: false
-        schema:
-          type: string
-          maxLength: 255
-        example: ERRAND-42
       responses:
         "200":
           description: Successful operation
@@ -3662,13 +3007,6 @@ paths:
             application/problem+json:
               schema:
                 $ref: "#/components/schemas/Problem"
-        "401":
-          description: A JWT naming the calling system in 'sub' is required in the
-            X-JWT-Assertion header
-          content:
-            application/problem+json:
-              schema:
-                $ref: "#/components/schemas/Problem"
     post:
       tags:
       - Family care
@@ -3687,6 +3025,11 @@ paths:
         schema:
           type: string
         example: 2281
+      - name: X-Sent-By
+        in: header
+        required: true
+        schema:
+          type: string
       - name: serviceId
         in: path
         description: The Lifecare service (insats) id
@@ -3696,23 +3039,6 @@ paths:
           format: int64
           exclusiveMinimum: 0
         example: 24
-      - name: X-Sent-By
-        in: header
-        description: "The user in the client system, at most 255 characters with a\
-          \ type of at most 64"
-        required: true
-        schema:
-          type: string
-        example: joe01doe; type=adAccount
-      - name: X-Reference
-        in: header
-        description: "The client's own reference for the call, such as an errand id,\
-          \ stored with every access it logs"
-        required: false
-        schema:
-          type: string
-          maxLength: 255
-        example: ERRAND-42
       requestBody:
         content:
           application/json:
@@ -3780,13 +3106,6 @@ paths:
             application/problem+json:
               schema:
                 $ref: "#/components/schemas/Problem"
-        "401":
-          description: A JWT naming the calling system in 'sub' is required in the
-            X-JWT-Assertion header
-          content:
-            application/problem+json:
-              schema:
-                $ref: "#/components/schemas/Problem"
   /{municipalityId}/family-care/services/{serviceId}/norm-calculations:
     get:
       tags:
@@ -3803,6 +3122,11 @@ paths:
         schema:
           type: string
         example: 2281
+      - name: X-Sent-By
+        in: header
+        required: true
+        schema:
+          type: string
       - name: serviceId
         in: path
         description: The Lifecare service (insats) id
@@ -3812,23 +3136,6 @@ paths:
           format: int64
           exclusiveMinimum: 0
         example: 24
-      - name: X-Sent-By
-        in: header
-        description: "The user in the client system, at most 255 characters with a\
-          \ type of at most 64"
-        required: true
-        schema:
-          type: string
-        example: joe01doe; type=adAccount
-      - name: X-Reference
-        in: header
-        description: "The client's own reference for the call, such as an errand id,\
-          \ stored with every access it logs"
-        required: false
-        schema:
-          type: string
-          maxLength: 255
-        example: ERRAND-42
       responses:
         "200":
           description: Successful operation
@@ -3876,13 +3183,6 @@ paths:
             application/problem+json:
               schema:
                 $ref: "#/components/schemas/Problem"
-        "401":
-          description: A JWT naming the calling system in 'sub' is required in the
-            X-JWT-Assertion header
-          content:
-            application/problem+json:
-              schema:
-                $ref: "#/components/schemas/Problem"
     post:
       tags:
       - Family care
@@ -3901,6 +3201,11 @@ paths:
         schema:
           type: string
         example: 2281
+      - name: X-Sent-By
+        in: header
+        required: true
+        schema:
+          type: string
       - name: serviceId
         in: path
         description: The Lifecare service (insats) id
@@ -3910,23 +3215,6 @@ paths:
           format: int64
           exclusiveMinimum: 0
         example: 24
-      - name: X-Sent-By
-        in: header
-        description: "The user in the client system, at most 255 characters with a\
-          \ type of at most 64"
-        required: true
-        schema:
-          type: string
-        example: joe01doe; type=adAccount
-      - name: X-Reference
-        in: header
-        description: "The client's own reference for the call, such as an errand id,\
-          \ stored with every access it logs"
-        required: false
-        schema:
-          type: string
-          maxLength: 255
-        example: ERRAND-42
       requestBody:
         content:
           application/json:
@@ -3983,13 +3271,6 @@ paths:
             application/problem+json:
               schema:
                 $ref: "#/components/schemas/Problem"
-        "401":
-          description: A JWT naming the calling system in 'sub' is required in the
-            X-JWT-Assertion header
-          content:
-            application/problem+json:
-              schema:
-                $ref: "#/components/schemas/Problem"
   /{municipalityId}/family-care/services/{serviceId}/journal-notes:
     post:
       tags:
@@ -4006,6 +3287,11 @@ paths:
         schema:
           type: string
         example: 2281
+      - name: X-Sent-By
+        in: header
+        required: true
+        schema:
+          type: string
       - name: serviceId
         in: path
         description: The Lifecare service (insats) id
@@ -4015,23 +3301,6 @@ paths:
           format: int64
           exclusiveMinimum: 0
         example: 24
-      - name: X-Sent-By
-        in: header
-        description: "The user in the client system, at most 255 characters with a\
-          \ type of at most 64"
-        required: true
-        schema:
-          type: string
-        example: joe01doe; type=adAccount
-      - name: X-Reference
-        in: header
-        description: "The client's own reference for the call, such as an errand id,\
-          \ stored with every access it logs"
-        required: false
-        schema:
-          type: string
-          maxLength: 255
-        example: ERRAND-42
       requestBody:
         content:
           application/json:
@@ -4086,13 +3355,6 @@ paths:
             application/problem+json:
               schema:
                 $ref: "#/components/schemas/Problem"
-        "401":
-          description: A JWT naming the calling system in 'sub' is required in the
-            X-JWT-Assertion header
-          content:
-            application/problem+json:
-              schema:
-                $ref: "#/components/schemas/Problem"
   /{municipalityId}/family-care/services/{serviceId}/job-stimulus-periods:
     get:
       tags:
@@ -4110,6 +3372,11 @@ paths:
         schema:
           type: string
         example: 2281
+      - name: X-Sent-By
+        in: header
+        required: true
+        schema:
+          type: string
       - name: serviceId
         in: path
         description: The Lifecare service (insats) id
@@ -4119,23 +3386,6 @@ paths:
           format: int64
           exclusiveMinimum: 0
         example: 24
-      - name: X-Sent-By
-        in: header
-        description: "The user in the client system, at most 255 characters with a\
-          \ type of at most 64"
-        required: true
-        schema:
-          type: string
-        example: joe01doe; type=adAccount
-      - name: X-Reference
-        in: header
-        description: "The client's own reference for the call, such as an errand id,\
-          \ stored with every access it logs"
-        required: false
-        schema:
-          type: string
-          maxLength: 255
-        example: ERRAND-42
       responses:
         "200":
           description: Successful operation
@@ -4183,13 +3433,6 @@ paths:
             application/problem+json:
               schema:
                 $ref: "#/components/schemas/Problem"
-        "401":
-          description: A JWT naming the calling system in 'sub' is required in the
-            X-JWT-Assertion header
-          content:
-            application/problem+json:
-              schema:
-                $ref: "#/components/schemas/Problem"
     post:
       tags:
       - Family care
@@ -4208,6 +3451,11 @@ paths:
         schema:
           type: string
         example: 2281
+      - name: X-Sent-By
+        in: header
+        required: true
+        schema:
+          type: string
       - name: serviceId
         in: path
         description: The Lifecare service (insats) id
@@ -4217,23 +3465,6 @@ paths:
           format: int64
           exclusiveMinimum: 0
         example: 24
-      - name: X-Sent-By
-        in: header
-        description: "The user in the client system, at most 255 characters with a\
-          \ type of at most 64"
-        required: true
-        schema:
-          type: string
-        example: joe01doe; type=adAccount
-      - name: X-Reference
-        in: header
-        description: "The client's own reference for the call, such as an errand id,\
-          \ stored with every access it logs"
-        required: false
-        schema:
-          type: string
-          maxLength: 255
-        example: ERRAND-42
       requestBody:
         content:
           application/json:
@@ -4289,13 +3520,6 @@ paths:
             application/problem+json:
               schema:
                 $ref: "#/components/schemas/Problem"
-        "401":
-          description: A JWT naming the calling system in 'sub' is required in the
-            X-JWT-Assertion header
-          content:
-            application/problem+json:
-              schema:
-                $ref: "#/components/schemas/Problem"
   /{municipalityId}/family-care/services/{serviceId}/documents:
     post:
       tags:
@@ -4312,6 +3536,11 @@ paths:
         schema:
           type: string
         example: 2281
+      - name: X-Sent-By
+        in: header
+        required: true
+        schema:
+          type: string
       - name: serviceId
         in: path
         description: The Lifecare service (insats) id
@@ -4321,23 +3550,6 @@ paths:
           format: int64
           exclusiveMinimum: 0
         example: 24
-      - name: X-Sent-By
-        in: header
-        description: "The user in the client system, at most 255 characters with a\
-          \ type of at most 64"
-        required: true
-        schema:
-          type: string
-        example: joe01doe; type=adAccount
-      - name: X-Reference
-        in: header
-        description: "The client's own reference for the call, such as an errand id,\
-          \ stored with every access it logs"
-        required: false
-        schema:
-          type: string
-          maxLength: 255
-        example: ERRAND-42
       requestBody:
         content:
           application/json:
@@ -4391,13 +3603,6 @@ paths:
             application/problem+json:
               schema:
                 $ref: "#/components/schemas/Problem"
-        "401":
-          description: A JWT naming the calling system in 'sub' is required in the
-            X-JWT-Assertion header
-          content:
-            application/problem+json:
-              schema:
-                $ref: "#/components/schemas/Problem"
   /{municipalityId}/family-care/services/{serviceId}/decisions:
     post:
       tags:
@@ -4417,6 +3622,11 @@ paths:
         schema:
           type: string
         example: 2281
+      - name: X-Sent-By
+        in: header
+        required: true
+        schema:
+          type: string
       - name: serviceId
         in: path
         description: The Lifecare service (insats) id
@@ -4435,23 +3645,6 @@ paths:
           format: int64
           exclusiveMinimum: 0
         example: 25
-      - name: X-Sent-By
-        in: header
-        description: "The user in the client system, at most 255 characters with a\
-          \ type of at most 64"
-        required: true
-        schema:
-          type: string
-        example: joe01doe; type=adAccount
-      - name: X-Reference
-        in: header
-        description: "The client's own reference for the call, such as an errand id,\
-          \ stored with every access it logs"
-        required: false
-        schema:
-          type: string
-          maxLength: 255
-        example: ERRAND-42
       requestBody:
         content:
           application/json:
@@ -4510,13 +3703,6 @@ paths:
             application/problem+json:
               schema:
                 $ref: "#/components/schemas/Problem"
-        "401":
-          description: A JWT naming the calling system in 'sub' is required in the
-            X-JWT-Assertion header
-          content:
-            application/problem+json:
-              schema:
-                $ref: "#/components/schemas/Problem"
   /{municipalityId}/calculations:
     get:
       tags:
@@ -4531,6 +3717,11 @@ paths:
         schema:
           type: string
         example: 2281
+      - name: X-Sent-By
+        in: header
+        required: true
+        schema:
+          type: string
       - name: partyId
         in: query
         description: Party id of the person
@@ -4593,23 +3784,6 @@ paths:
           examples:
           - 15
           minimum: 1
-      - name: X-Sent-By
-        in: header
-        description: "The user in the client system, at most 255 characters with a\
-          \ type of at most 64"
-        required: true
-        schema:
-          type: string
-        example: joe01doe; type=adAccount
-      - name: X-Reference
-        in: header
-        description: "The client's own reference for the call, such as an errand id,\
-          \ stored with every access it logs"
-        required: false
-        schema:
-          type: string
-          maxLength: 255
-        example: ERRAND-42
       responses:
         "200":
           description: Successful operation
@@ -4644,13 +3818,6 @@ paths:
             application/problem+json:
               schema:
                 $ref: "#/components/schemas/Problem"
-        "401":
-          description: A JWT naming the calling system in 'sub' is required in the
-            X-JWT-Assertion header
-          content:
-            application/problem+json:
-              schema:
-                $ref: "#/components/schemas/Problem"
     post:
       tags:
       - Calculations
@@ -4667,21 +3834,9 @@ paths:
         example: 2281
       - name: X-Sent-By
         in: header
-        description: "The user in the client system, at most 255 characters with a\
-          \ type of at most 64"
         required: true
         schema:
           type: string
-        example: joe01doe; type=adAccount
-      - name: X-Reference
-        in: header
-        description: "The client's own reference for the call, such as an errand id,\
-          \ stored with every access it logs"
-        required: false
-        schema:
-          type: string
-          maxLength: 255
-        example: ERRAND-42
       requestBody:
         content:
           application/json:
@@ -4715,13 +3870,6 @@ paths:
             application/problem+json:
               schema:
                 $ref: "#/components/schemas/Problem"
-        "401":
-          description: A JWT naming the calling system in 'sub' is required in the
-            X-JWT-Assertion header
-          content:
-            application/problem+json:
-              schema:
-                $ref: "#/components/schemas/Problem"
   /{municipalityId}/actualisations:
     get:
       tags:
@@ -4737,6 +3885,11 @@ paths:
         schema:
           type: string
         example: 2281
+      - name: X-Sent-By
+        in: header
+        required: true
+        schema:
+          type: string
       - name: partyId
         in: query
         description: Party id of the person
@@ -4799,23 +3952,6 @@ paths:
           examples:
           - 15
           minimum: 1
-      - name: X-Sent-By
-        in: header
-        description: "The user in the client system, at most 255 characters with a\
-          \ type of at most 64"
-        required: true
-        schema:
-          type: string
-        example: joe01doe; type=adAccount
-      - name: X-Reference
-        in: header
-        description: "The client's own reference for the call, such as an errand id,\
-          \ stored with every access it logs"
-        required: false
-        schema:
-          type: string
-          maxLength: 255
-        example: ERRAND-42
       responses:
         "200":
           description: Successful operation
@@ -4850,13 +3986,6 @@ paths:
             application/problem+json:
               schema:
                 $ref: "#/components/schemas/Problem"
-        "401":
-          description: A JWT naming the calling system in 'sub' is required in the
-            X-JWT-Assertion header
-          content:
-            application/problem+json:
-              schema:
-                $ref: "#/components/schemas/Problem"
     post:
       tags:
       - Actualisations
@@ -4874,21 +4003,9 @@ paths:
         example: 2281
       - name: X-Sent-By
         in: header
-        description: "The user in the client system, at most 255 characters with a\
-          \ type of at most 64"
         required: true
         schema:
           type: string
-        example: joe01doe; type=adAccount
-      - name: X-Reference
-        in: header
-        description: "The client's own reference for the call, such as an errand id,\
-          \ stored with every access it logs"
-        required: false
-        schema:
-          type: string
-          maxLength: 255
-        example: ERRAND-42
       requestBody:
         content:
           application/json:
@@ -4922,13 +4039,6 @@ paths:
             application/problem+json:
               schema:
                 $ref: "#/components/schemas/Problem"
-        "401":
-          description: A JWT naming the calling system in 'sub' is required in the
-            X-JWT-Assertion header
-          content:
-            application/problem+json:
-              schema:
-                $ref: "#/components/schemas/Problem"
       deprecated: true
   /{municipalityId}/actualisations/{actualisationId}/attachments:
     post:
@@ -4945,6 +4055,11 @@ paths:
         schema:
           type: string
         example: 2281
+      - name: X-Sent-By
+        in: header
+        required: true
+        schema:
+          type: string
       - name: actualisationId
         in: path
         description: Id of the actualisation
@@ -4953,23 +4068,6 @@ paths:
           type: integer
           format: int32
         example: 12345
-      - name: X-Sent-By
-        in: header
-        description: "The user in the client system, at most 255 characters with a\
-          \ type of at most 64"
-        required: true
-        schema:
-          type: string
-        example: joe01doe; type=adAccount
-      - name: X-Reference
-        in: header
-        description: "The client's own reference for the call, such as an errand id,\
-          \ stored with every access it logs"
-        required: false
-        schema:
-          type: string
-          maxLength: 255
-        example: ERRAND-42
       requestBody:
         content:
           multipart/form-data:
@@ -5028,13 +4126,6 @@ paths:
             application/problem+json:
               schema:
                 $ref: "#/components/schemas/Problem"
-        "401":
-          description: A JWT naming the calling system in 'sub' is required in the
-            X-JWT-Assertion header
-          content:
-            application/problem+json:
-              schema:
-                $ref: "#/components/schemas/Problem"
   /{municipalityId}/actualisations/intake:
     post:
       tags:
@@ -5054,21 +4145,9 @@ paths:
         example: 2281
       - name: X-Sent-By
         in: header
-        description: "The user in the client system, at most 255 characters with a\
-          \ type of at most 64"
         required: true
         schema:
           type: string
-        example: joe01doe; type=adAccount
-      - name: X-Reference
-        in: header
-        description: "The client's own reference for the call, such as an errand id,\
-          \ stored with every access it logs"
-        required: false
-        schema:
-          type: string
-          maxLength: 255
-        example: ERRAND-42
       requestBody:
         content:
           application/json:
@@ -5117,13 +4196,6 @@ paths:
             application/problem+json:
               schema:
                 $ref: "#/components/schemas/Problem"
-        "401":
-          description: A JWT naming the calling system in 'sub' is required in the
-            X-JWT-Assertion header
-          content:
-            application/problem+json:
-              schema:
-                $ref: "#/components/schemas/Problem"
   /{municipalityId}/family-care/norm-calculations/{calculationId}:
     get:
       tags:
@@ -5140,6 +4212,11 @@ paths:
         schema:
           type: string
         example: 2281
+      - name: X-Sent-By
+        in: header
+        required: true
+        schema:
+          type: string
       - name: calculationId
         in: path
         description: The calculation's id in Lifecare
@@ -5149,23 +4226,6 @@ paths:
           format: int64
           exclusiveMinimum: 0
         example: 54321
-      - name: X-Sent-By
-        in: header
-        description: "The user in the client system, at most 255 characters with a\
-          \ type of at most 64"
-        required: true
-        schema:
-          type: string
-        example: joe01doe; type=adAccount
-      - name: X-Reference
-        in: header
-        description: "The client's own reference for the call, such as an errand id,\
-          \ stored with every access it logs"
-        required: false
-        schema:
-          type: string
-          maxLength: 255
-        example: ERRAND-42
       responses:
         "200":
           description: Successful operation
@@ -5213,9 +4273,73 @@ paths:
             application/problem+json:
               schema:
                 $ref: "#/components/schemas/Problem"
-        "401":
-          description: A JWT naming the calling system in 'sub' is required in the
-            X-JWT-Assertion header
+    delete:
+      tags:
+      - Family care
+      summary: Remove a normberäkning
+      description: Lifecare's api2/Calculation/Delete
+      operationId: deleteNormCalculation
+      parameters:
+      - name: municipalityId
+        in: path
+        description: Municipality id
+        required: true
+        schema:
+          type: string
+        example: 2281
+      - name: X-Sent-By
+        in: header
+        required: true
+        schema:
+          type: string
+      - name: calculationId
+        in: path
+        description: The calculation's id in Lifecare
+        required: true
+        schema:
+          type: integer
+          format: int64
+          exclusiveMinimum: 0
+        example: 54321
+      responses:
+        "204":
+          description: Removed
+        "404":
+          description: Lifecare has no such calculation
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/Problem"
+        "422":
+          description: "Lifecare refused the removal, with Lifecare's text"
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/Problem"
+        "400":
+          description: Bad request
+          content:
+            application/problem+json:
+              schema:
+                oneOf:
+                - $ref: "#/components/schemas/Problem"
+                - $ref: "#/components/schemas/ConstraintViolationProblem"
+        "403":
+          description: Lifecare does not let the integration account do this
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/Problem"
+        "502":
+          description: "Lifecare could not be reached, would not give a session or\
+            \ answered with an error"
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/Problem"
+        "503":
+          description: "An integration is refused at once while its circuit breaker\
+            \ is open, or the access could not be logged"
           content:
             application/problem+json:
               schema:
@@ -5238,6 +4362,11 @@ paths:
         schema:
           type: string
         example: 2281
+      - name: X-Sent-By
+        in: header
+        required: true
+        schema:
+          type: string
       - name: calculationId
         in: path
         description: The calculation's id in Lifecare
@@ -5247,23 +4376,6 @@ paths:
           format: int64
           exclusiveMinimum: 0
         example: 54321
-      - name: X-Sent-By
-        in: header
-        description: "The user in the client system, at most 255 characters with a\
-          \ type of at most 64"
-        required: true
-        schema:
-          type: string
-        example: joe01doe; type=adAccount
-      - name: X-Reference
-        in: header
-        description: "The client's own reference for the call, such as an errand id,\
-          \ stored with every access it logs"
-        required: false
-        schema:
-          type: string
-          maxLength: 255
-        example: ERRAND-42
       requestBody:
         content:
           application/json:
@@ -5320,13 +4432,6 @@ paths:
             application/problem+json:
               schema:
                 $ref: "#/components/schemas/Problem"
-        "401":
-          description: A JWT naming the calling system in 'sub' is required in the
-            X-JWT-Assertion header
-          content:
-            application/problem+json:
-              schema:
-                $ref: "#/components/schemas/Problem"
   /{municipalityId}/users:
     get:
       tags:
@@ -5342,6 +4447,11 @@ paths:
         schema:
           type: string
         example: 2281
+      - name: X-Sent-By
+        in: header
+        required: true
+        schema:
+          type: string
       - name: limit
         in: query
         description: The maximum number of users to return
@@ -5375,23 +4485,6 @@ paths:
         schema:
           type: string
           format: date-time
-      - name: X-Sent-By
-        in: header
-        description: "The user in the client system, at most 255 characters with a\
-          \ type of at most 64"
-        required: true
-        schema:
-          type: string
-        example: joe01doe; type=adAccount
-      - name: X-Reference
-        in: header
-        description: "The client's own reference for the call, such as an errand id,\
-          \ stored with every access it logs"
-        required: false
-        schema:
-          type: string
-          maxLength: 255
-        example: ERRAND-42
       responses:
         "200":
           description: Successful operation
@@ -5413,13 +4506,6 @@ paths:
             application/problem+json:
               schema:
                 $ref: "#/components/schemas/Problem"
-        "401":
-          description: A JWT naming the calling system in 'sub' is required in the
-            X-JWT-Assertion header
-          content:
-            application/problem+json:
-              schema:
-                $ref: "#/components/schemas/Problem"
       deprecated: true
   /{municipalityId}/services:
     get:
@@ -5435,6 +4521,11 @@ paths:
         schema:
           type: string
         example: 2281
+      - name: X-Sent-By
+        in: header
+        required: true
+        schema:
+          type: string
       - name: partyId
         in: query
         description: Party id of the person
@@ -5497,23 +4588,6 @@ paths:
           examples:
           - 15
           minimum: 1
-      - name: X-Sent-By
-        in: header
-        description: "The user in the client system, at most 255 characters with a\
-          \ type of at most 64"
-        required: true
-        schema:
-          type: string
-        example: joe01doe; type=adAccount
-      - name: X-Reference
-        in: header
-        description: "The client's own reference for the call, such as an errand id,\
-          \ stored with every access it logs"
-        required: false
-        schema:
-          type: string
-          maxLength: 255
-        example: ERRAND-42
       responses:
         "200":
           description: Successful operation
@@ -5548,13 +4622,6 @@ paths:
             application/problem+json:
               schema:
                 $ref: "#/components/schemas/Problem"
-        "401":
-          description: A JWT naming the calling system in 'sub' is required in the
-            X-JWT-Assertion header
-          content:
-            application/problem+json:
-              schema:
-                $ref: "#/components/schemas/Problem"
   /{municipalityId}/resource-allocations:
     get:
       tags:
@@ -5570,6 +4637,11 @@ paths:
         schema:
           type: string
         example: 2281
+      - name: X-Sent-By
+        in: header
+        required: true
+        schema:
+          type: string
       - name: partyId
         in: query
         description: Party id of the person
@@ -5632,23 +4704,6 @@ paths:
           examples:
           - 15
           minimum: 1
-      - name: X-Sent-By
-        in: header
-        description: "The user in the client system, at most 255 characters with a\
-          \ type of at most 64"
-        required: true
-        schema:
-          type: string
-        example: joe01doe; type=adAccount
-      - name: X-Reference
-        in: header
-        description: "The client's own reference for the call, such as an errand id,\
-          \ stored with every access it logs"
-        required: false
-        schema:
-          type: string
-          maxLength: 255
-        example: ERRAND-42
       responses:
         "200":
           description: Successful operation
@@ -5683,13 +4738,6 @@ paths:
             application/problem+json:
               schema:
                 $ref: "#/components/schemas/Problem"
-        "401":
-          description: A JWT naming the calling system in 'sub' is required in the
-            X-JWT-Assertion header
-          content:
-            application/problem+json:
-              schema:
-                $ref: "#/components/schemas/Problem"
       deprecated: true
   /{municipalityId}/professional-web/services/{serviceId}/reminders:
     get:
@@ -5697,7 +4745,7 @@ paths:
       - ProfessionalWeb reminders
       summary: List the reminders of a service
       description: "Deprecated: use GET /{municipalityId}/family-care/services/{serviceId}/reminders\
-        \ instead. Lifecare's api2/Reminders/ListRemindersByServiceId"
+        \ instead. Lifecare's api2/Reminders/ListRemindersByServiceIdAndCaseworkerIds/"
       operationId: listReminders
       parameters:
       - name: municipalityId
@@ -5707,6 +4755,11 @@ paths:
         schema:
           type: string
         example: 2281
+      - name: X-Sent-By
+        in: header
+        required: true
+        schema:
+          type: string
       - name: serviceId
         in: path
         description: The Lifecare service (insats) id
@@ -5716,23 +4769,6 @@ paths:
           format: int64
           exclusiveMinimum: 0
         example: 42
-      - name: X-Sent-By
-        in: header
-        description: "The user in the client system, at most 255 characters with a\
-          \ type of at most 64"
-        required: true
-        schema:
-          type: string
-        example: joe01doe; type=adAccount
-      - name: X-Reference
-        in: header
-        description: "The client's own reference for the call, such as an errand id,\
-          \ stored with every access it logs"
-        required: false
-        schema:
-          type: string
-          maxLength: 255
-        example: ERRAND-42
       responses:
         "200":
           description: Lifecare's answer
@@ -5776,13 +4812,6 @@ paths:
         "502":
           description: "Lifecare could not be reached, would not give a session or\
             \ answered with an error"
-          content:
-            application/problem+json:
-              schema:
-                $ref: "#/components/schemas/Problem"
-        "401":
-          description: A JWT naming the calling system in 'sub' is required in the
-            X-JWT-Assertion header
           content:
             application/problem+json:
               schema:
@@ -5804,6 +4833,11 @@ paths:
         schema:
           type: string
         example: 2281
+      - name: X-Sent-By
+        in: header
+        required: true
+        schema:
+          type: string
       - name: serviceId
         in: path
         description: The Lifecare service (insats) id
@@ -5813,23 +4847,6 @@ paths:
           format: int64
           exclusiveMinimum: 0
         example: 42
-      - name: X-Sent-By
-        in: header
-        description: "The user in the client system, at most 255 characters with a\
-          \ type of at most 64"
-        required: true
-        schema:
-          type: string
-        example: joe01doe; type=adAccount
-      - name: X-Reference
-        in: header
-        description: "The client's own reference for the call, such as an errand id,\
-          \ stored with every access it logs"
-        required: false
-        schema:
-          type: string
-          maxLength: 255
-        example: ERRAND-42
       responses:
         "200":
           description: Lifecare's answer
@@ -5873,13 +4890,6 @@ paths:
         "502":
           description: "Lifecare could not be reached, would not give a session or\
             \ answered with an error"
-          content:
-            application/problem+json:
-              schema:
-                $ref: "#/components/schemas/Problem"
-        "401":
-          description: A JWT naming the calling system in 'sub' is required in the
-            X-JWT-Assertion header
           content:
             application/problem+json:
               schema:
@@ -5902,6 +4912,11 @@ paths:
         schema:
           type: string
         example: 2281
+      - name: X-Sent-By
+        in: header
+        required: true
+        schema:
+          type: string
       - name: serviceId
         in: path
         description: The Lifecare service (insats) id
@@ -5911,23 +4926,6 @@ paths:
           format: int64
           exclusiveMinimum: 0
         example: 42
-      - name: X-Sent-By
-        in: header
-        description: "The user in the client system, at most 255 characters with a\
-          \ type of at most 64"
-        required: true
-        schema:
-          type: string
-        example: joe01doe; type=adAccount
-      - name: X-Reference
-        in: header
-        description: "The client's own reference for the call, such as an errand id,\
-          \ stored with every access it logs"
-        required: false
-        schema:
-          type: string
-          maxLength: 255
-        example: ERRAND-42
       responses:
         "200":
           description: Lifecare's answer
@@ -5975,13 +4973,6 @@ paths:
             application/problem+json:
               schema:
                 $ref: "#/components/schemas/Problem"
-        "401":
-          description: A JWT naming the calling system in 'sub' is required in the
-            X-JWT-Assertion header
-          content:
-            application/problem+json:
-              schema:
-                $ref: "#/components/schemas/Problem"
       deprecated: true
   /{municipalityId}/professional-web/services/{serviceId}/payments/latest:
     get:
@@ -5999,6 +4990,11 @@ paths:
         schema:
           type: string
         example: 2281
+      - name: X-Sent-By
+        in: header
+        required: true
+        schema:
+          type: string
       - name: serviceId
         in: path
         description: The Lifecare service (insats) id
@@ -6008,23 +5004,6 @@ paths:
           format: int64
           exclusiveMinimum: 0
         example: 42
-      - name: X-Sent-By
-        in: header
-        description: "The user in the client system, at most 255 characters with a\
-          \ type of at most 64"
-        required: true
-        schema:
-          type: string
-        example: joe01doe; type=adAccount
-      - name: X-Reference
-        in: header
-        description: "The client's own reference for the call, such as an errand id,\
-          \ stored with every access it logs"
-        required: false
-        schema:
-          type: string
-          maxLength: 255
-        example: ERRAND-42
       responses:
         "200":
           description: Lifecare's answer
@@ -6072,13 +5051,6 @@ paths:
             application/problem+json:
               schema:
                 $ref: "#/components/schemas/Problem"
-        "401":
-          description: A JWT naming the calling system in 'sub' is required in the
-            X-JWT-Assertion header
-          content:
-            application/problem+json:
-              schema:
-                $ref: "#/components/schemas/Problem"
       deprecated: true
   /{municipalityId}/professional-web/services/{serviceId}/journal-notes/proposal:
     get:
@@ -6096,6 +5068,11 @@ paths:
         schema:
           type: string
         example: 2281
+      - name: X-Sent-By
+        in: header
+        required: true
+        schema:
+          type: string
       - name: serviceId
         in: path
         description: The Lifecare service (insats) id
@@ -6105,23 +5082,6 @@ paths:
           format: int64
           exclusiveMinimum: 0
         example: 42
-      - name: X-Sent-By
-        in: header
-        description: "The user in the client system, at most 255 characters with a\
-          \ type of at most 64"
-        required: true
-        schema:
-          type: string
-        example: joe01doe; type=adAccount
-      - name: X-Reference
-        in: header
-        description: "The client's own reference for the call, such as an errand id,\
-          \ stored with every access it logs"
-        required: false
-        schema:
-          type: string
-          maxLength: 255
-        example: ERRAND-42
       responses:
         "200":
           description: Lifecare's answer
@@ -6170,13 +5130,6 @@ paths:
             application/problem+json:
               schema:
                 $ref: "#/components/schemas/Problem"
-        "401":
-          description: A JWT naming the calling system in 'sub' is required in the
-            X-JWT-Assertion header
-          content:
-            application/problem+json:
-              schema:
-                $ref: "#/components/schemas/Problem"
       deprecated: true
   /{municipalityId}/professional-web/services/{serviceId}/job-stimulus:
     get:
@@ -6194,6 +5147,11 @@ paths:
         schema:
           type: string
         example: 2281
+      - name: X-Sent-By
+        in: header
+        required: true
+        schema:
+          type: string
       - name: serviceId
         in: path
         description: The Lifecare service (insats) id
@@ -6203,23 +5161,6 @@ paths:
           format: int64
           exclusiveMinimum: 0
         example: 42
-      - name: X-Sent-By
-        in: header
-        description: "The user in the client system, at most 255 characters with a\
-          \ type of at most 64"
-        required: true
-        schema:
-          type: string
-        example: joe01doe; type=adAccount
-      - name: X-Reference
-        in: header
-        description: "The client's own reference for the call, such as an errand id,\
-          \ stored with every access it logs"
-        required: false
-        schema:
-          type: string
-          maxLength: 255
-        example: ERRAND-42
       responses:
         "200":
           description: Lifecare's answer
@@ -6267,13 +5208,6 @@ paths:
             application/problem+json:
               schema:
                 $ref: "#/components/schemas/Problem"
-        "401":
-          description: A JWT naming the calling system in 'sub' is required in the
-            X-JWT-Assertion header
-          content:
-            application/problem+json:
-              schema:
-                $ref: "#/components/schemas/Problem"
       deprecated: true
   /{municipalityId}/professional-web/services/{serviceId}/household:
     get:
@@ -6293,6 +5227,11 @@ paths:
         schema:
           type: string
         example: 2281
+      - name: X-Sent-By
+        in: header
+        required: true
+        schema:
+          type: string
       - name: serviceId
         in: path
         description: The Lifecare service (insats) id
@@ -6310,23 +5249,6 @@ paths:
           type: string
           format: date
         example: 2026-11-01
-      - name: X-Sent-By
-        in: header
-        description: "The user in the client system, at most 255 characters with a\
-          \ type of at most 64"
-        required: true
-        schema:
-          type: string
-        example: joe01doe; type=adAccount
-      - name: X-Reference
-        in: header
-        description: "The client's own reference for the call, such as an errand id,\
-          \ stored with every access it logs"
-        required: false
-        schema:
-          type: string
-          maxLength: 255
-        example: ERRAND-42
       responses:
         "200":
           description: Lifecare's answer
@@ -6374,13 +5296,6 @@ paths:
             application/problem+json:
               schema:
                 $ref: "#/components/schemas/Problem"
-        "401":
-          description: A JWT naming the calling system in 'sub' is required in the
-            X-JWT-Assertion header
-          content:
-            application/problem+json:
-              schema:
-                $ref: "#/components/schemas/Problem"
       deprecated: true
   /{municipalityId}/professional-web/services/{serviceId}/documents/proposal:
     get:
@@ -6398,6 +5313,11 @@ paths:
         schema:
           type: string
         example: 2281
+      - name: X-Sent-By
+        in: header
+        required: true
+        schema:
+          type: string
       - name: serviceId
         in: path
         description: The Lifecare service (insats) id
@@ -6407,23 +5327,6 @@ paths:
           format: int64
           exclusiveMinimum: 0
         example: 42
-      - name: X-Sent-By
-        in: header
-        description: "The user in the client system, at most 255 characters with a\
-          \ type of at most 64"
-        required: true
-        schema:
-          type: string
-        example: joe01doe; type=adAccount
-      - name: X-Reference
-        in: header
-        description: "The client's own reference for the call, such as an errand id,\
-          \ stored with every access it logs"
-        required: false
-        schema:
-          type: string
-          maxLength: 255
-        example: ERRAND-42
       responses:
         "200":
           description: Lifecare's answer
@@ -6472,13 +5375,6 @@ paths:
             application/problem+json:
               schema:
                 $ref: "#/components/schemas/Problem"
-        "401":
-          description: A JWT naming the calling system in 'sub' is required in the
-            X-JWT-Assertion header
-          content:
-            application/problem+json:
-              schema:
-                $ref: "#/components/schemas/Problem"
       deprecated: true
   /{municipalityId}/professional-web/services/{serviceId}/decisions/proposal:
     get:
@@ -6501,6 +5397,11 @@ paths:
         schema:
           type: string
         example: 2281
+      - name: X-Sent-By
+        in: header
+        required: true
+        schema:
+          type: string
       - name: serviceId
         in: path
         description: The Lifecare service (insats) id
@@ -6529,23 +5430,6 @@ paths:
           default: 0
           minimum: 0
         example: 7
-      - name: X-Sent-By
-        in: header
-        description: "The user in the client system, at most 255 characters with a\
-          \ type of at most 64"
-        required: true
-        schema:
-          type: string
-        example: joe01doe; type=adAccount
-      - name: X-Reference
-        in: header
-        description: "The client's own reference for the call, such as an errand id,\
-          \ stored with every access it logs"
-        required: false
-        schema:
-          type: string
-          maxLength: 255
-        example: ERRAND-42
       responses:
         "200":
           description: Lifecare's answer
@@ -6589,13 +5473,6 @@ paths:
         "502":
           description: "Lifecare could not be reached, would not give a session or\
             \ answered with an error"
-          content:
-            application/problem+json:
-              schema:
-                $ref: "#/components/schemas/Problem"
-        "401":
-          description: A JWT naming the calling system in 'sub' is required in the
-            X-JWT-Assertion header
           content:
             application/problem+json:
               schema:
@@ -6618,6 +5495,11 @@ paths:
         schema:
           type: string
         example: 2281
+      - name: X-Sent-By
+        in: header
+        required: true
+        schema:
+          type: string
       - name: serviceId
         in: path
         description: The Lifecare service (insats) id
@@ -6627,23 +5509,6 @@ paths:
           format: int64
           exclusiveMinimum: 0
         example: 42
-      - name: X-Sent-By
-        in: header
-        description: "The user in the client system, at most 255 characters with a\
-          \ type of at most 64"
-        required: true
-        schema:
-          type: string
-        example: joe01doe; type=adAccount
-      - name: X-Reference
-        in: header
-        description: "The client's own reference for the call, such as an errand id,\
-          \ stored with every access it logs"
-        required: false
-        schema:
-          type: string
-          maxLength: 255
-        example: ERRAND-42
       responses:
         "200":
           description: Lifecare's answer
@@ -6691,13 +5556,6 @@ paths:
             application/problem+json:
               schema:
                 $ref: "#/components/schemas/Problem"
-        "401":
-          description: A JWT naming the calling system in 'sub' is required in the
-            X-JWT-Assertion header
-          content:
-            application/problem+json:
-              schema:
-                $ref: "#/components/schemas/Problem"
       deprecated: true
   /{municipalityId}/professional-web/services/{serviceId}/calculations/latest:
     get:
@@ -6715,6 +5573,11 @@ paths:
         schema:
           type: string
         example: 2281
+      - name: X-Sent-By
+        in: header
+        required: true
+        schema:
+          type: string
       - name: serviceId
         in: path
         description: The Lifecare service (insats) id
@@ -6724,23 +5587,6 @@ paths:
           format: int64
           exclusiveMinimum: 0
         example: 42
-      - name: X-Sent-By
-        in: header
-        description: "The user in the client system, at most 255 characters with a\
-          \ type of at most 64"
-        required: true
-        schema:
-          type: string
-        example: joe01doe; type=adAccount
-      - name: X-Reference
-        in: header
-        description: "The client's own reference for the call, such as an errand id,\
-          \ stored with every access it logs"
-        required: false
-        schema:
-          type: string
-          maxLength: 255
-        example: ERRAND-42
       responses:
         "200":
           description: Lifecare's answer
@@ -6788,13 +5634,6 @@ paths:
             application/problem+json:
               schema:
                 $ref: "#/components/schemas/Problem"
-        "401":
-          description: A JWT naming the calling system in 'sub' is required in the
-            X-JWT-Assertion header
-          content:
-            application/problem+json:
-              schema:
-                $ref: "#/components/schemas/Problem"
       deprecated: true
   /{municipalityId}/professional-web/persons/{partyId}/documents:
     get:
@@ -6812,6 +5651,11 @@ paths:
         schema:
           type: string
         example: 2281
+      - name: X-Sent-By
+        in: header
+        required: true
+        schema:
+          type: string
       - name: partyId
         in: path
         description: Party id of the person
@@ -6819,23 +5663,6 @@ paths:
         schema:
           type: string
         example: 81471222-5798-11e9-ae24-57fa13b361e1
-      - name: X-Sent-By
-        in: header
-        description: "The user in the client system, at most 255 characters with a\
-          \ type of at most 64"
-        required: true
-        schema:
-          type: string
-        example: joe01doe; type=adAccount
-      - name: X-Reference
-        in: header
-        description: "The client's own reference for the call, such as an errand id,\
-          \ stored with every access it logs"
-        required: false
-        schema:
-          type: string
-          maxLength: 255
-        example: ERRAND-42
       responses:
         "200":
           description: Lifecare's answer
@@ -6880,13 +5707,6 @@ paths:
         "502":
           description: "Lifecare could not be reached, would not give a session or\
             \ answered with an error"
-          content:
-            application/problem+json:
-              schema:
-                $ref: "#/components/schemas/Problem"
-        "401":
-          description: A JWT naming the calling system in 'sub' is required in the
-            X-JWT-Assertion header
           content:
             application/problem+json:
               schema:
@@ -6909,6 +5729,11 @@ paths:
         schema:
           type: string
         example: 2281
+      - name: X-Sent-By
+        in: header
+        required: true
+        schema:
+          type: string
       - name: id
         in: path
         description: The Lifecare document id of the journal note
@@ -6918,23 +5743,6 @@ paths:
           format: int64
           exclusiveMinimum: 0
         example: 1
-      - name: X-Sent-By
-        in: header
-        description: "The user in the client system, at most 255 characters with a\
-          \ type of at most 64"
-        required: true
-        schema:
-          type: string
-        example: joe01doe; type=adAccount
-      - name: X-Reference
-        in: header
-        description: "The client's own reference for the call, such as an errand id,\
-          \ stored with every access it logs"
-        required: false
-        schema:
-          type: string
-          maxLength: 255
-        example: ERRAND-42
       responses:
         "200":
           description: Lifecare's answer
@@ -6983,13 +5791,6 @@ paths:
             application/problem+json:
               schema:
                 $ref: "#/components/schemas/Problem"
-        "401":
-          description: A JWT naming the calling system in 'sub' is required in the
-            X-JWT-Assertion header
-          content:
-            application/problem+json:
-              schema:
-                $ref: "#/components/schemas/Problem"
       deprecated: true
   /{municipalityId}/professional-web/job-stimulus/end-date:
     get:
@@ -7008,6 +5809,11 @@ paths:
         schema:
           type: string
         example: 2281
+      - name: X-Sent-By
+        in: header
+        required: true
+        schema:
+          type: string
       - name: fromDate
         in: query
         description: The first day of the period
@@ -7016,23 +5822,6 @@ paths:
           type: string
           format: date
         example: 2026-11-01
-      - name: X-Sent-By
-        in: header
-        description: "The user in the client system, at most 255 characters with a\
-          \ type of at most 64"
-        required: true
-        schema:
-          type: string
-        example: joe01doe; type=adAccount
-      - name: X-Reference
-        in: header
-        description: "The client's own reference for the call, such as an errand id,\
-          \ stored with every access it logs"
-        required: false
-        schema:
-          type: string
-          maxLength: 255
-        example: ERRAND-42
       responses:
         "200":
           description: Lifecare's answer
@@ -7080,20 +5869,14 @@ paths:
             application/problem+json:
               schema:
                 $ref: "#/components/schemas/Problem"
-        "401":
-          description: A JWT naming the calling system in 'sub' is required in the
-            X-JWT-Assertion header
-          content:
-            application/problem+json:
-              schema:
-                $ref: "#/components/schemas/Problem"
       deprecated: true
   /{municipalityId}/professional-web/documents/{id}/pdf:
     get:
       tags:
       - ProfessionalWeb prints
       summary: Get Lifecare's print of a written document or form
-      description: "Lifecare's RenderPdf/PrintDocument, with the configured document\
+      description: "Deprecated: use GET /{municipalityId}/family-care/documents/{id}/pdf\
+        \ instead. Lifecare's RenderPdf/PrintDocument, with the configured document\
         \ template"
       operationId: getDocumentPdf
       parameters:
@@ -7104,6 +5887,11 @@ paths:
         schema:
           type: string
         example: 2281
+      - name: X-Sent-By
+        in: header
+        required: true
+        schema:
+          type: string
       - name: id
         in: path
         description: The Lifecare document id
@@ -7113,23 +5901,6 @@ paths:
           format: int64
           exclusiveMinimum: 0
         example: 1
-      - name: X-Sent-By
-        in: header
-        description: "The user in the client system, at most 255 characters with a\
-          \ type of at most 64"
-        required: true
-        schema:
-          type: string
-        example: joe01doe; type=adAccount
-      - name: X-Reference
-        in: header
-        description: "The client's own reference for the call, such as an errand id,\
-          \ stored with every access it logs"
-        required: false
-        schema:
-          type: string
-          maxLength: 255
-        example: ERRAND-42
       responses:
         "200":
           description: Lifecare's PDF
@@ -7178,13 +5949,7 @@ paths:
             application/problem+json:
               schema:
                 $ref: "#/components/schemas/Problem"
-        "401":
-          description: A JWT naming the calling system in 'sub' is required in the
-            X-JWT-Assertion header
-          content:
-            application/problem+json:
-              schema:
-                $ref: "#/components/schemas/Problem"
+      deprecated: true
   /{municipalityId}/professional-web/documents/{id}/edit:
     get:
       tags:
@@ -7202,6 +5967,11 @@ paths:
         schema:
           type: string
         example: 2281
+      - name: X-Sent-By
+        in: header
+        required: true
+        schema:
+          type: string
       - name: id
         in: path
         description: The Lifecare document id
@@ -7211,23 +5981,6 @@ paths:
           format: int64
           exclusiveMinimum: 0
         example: 1
-      - name: X-Sent-By
-        in: header
-        description: "The user in the client system, at most 255 characters with a\
-          \ type of at most 64"
-        required: true
-        schema:
-          type: string
-        example: joe01doe; type=adAccount
-      - name: X-Reference
-        in: header
-        description: "The client's own reference for the call, such as an errand id,\
-          \ stored with every access it logs"
-        required: false
-        schema:
-          type: string
-          maxLength: 255
-        example: ERRAND-42
       responses:
         "200":
           description: Lifecare's answer
@@ -7276,20 +6029,14 @@ paths:
             application/problem+json:
               schema:
                 $ref: "#/components/schemas/Problem"
-        "401":
-          description: A JWT naming the calling system in 'sub' is required in the
-            X-JWT-Assertion header
-          content:
-            application/problem+json:
-              schema:
-                $ref: "#/components/schemas/Problem"
       deprecated: true
   /{municipalityId}/professional-web/decisions/{decisionId}/pdf:
     get:
       tags:
       - ProfessionalWeb prints
       summary: Get Lifecare's print of a decision
-      description: "Lifecare's RenderPdf/PrintDecision, with the configured decision\
+      description: "Deprecated: use GET /{municipalityId}/family-care/decisions/{decisionId}/pdf\
+        \ instead. Lifecare's RenderPdf/PrintDecision, with the configured decision\
         \ template. Parameter questions are answered with Lifecare's defaults"
       operationId: getDecisionPdf
       parameters:
@@ -7300,6 +6047,11 @@ paths:
         schema:
           type: string
         example: 2281
+      - name: X-Sent-By
+        in: header
+        required: true
+        schema:
+          type: string
       - name: decisionId
         in: path
         description: The Lifecare decision id
@@ -7309,23 +6061,6 @@ paths:
           format: int64
           exclusiveMinimum: 0
         example: 9
-      - name: X-Sent-By
-        in: header
-        description: "The user in the client system, at most 255 characters with a\
-          \ type of at most 64"
-        required: true
-        schema:
-          type: string
-        example: joe01doe; type=adAccount
-      - name: X-Reference
-        in: header
-        description: "The client's own reference for the call, such as an errand id,\
-          \ stored with every access it logs"
-        required: false
-        schema:
-          type: string
-          maxLength: 255
-        example: ERRAND-42
       responses:
         "200":
           description: Lifecare's PDF
@@ -7374,13 +6109,7 @@ paths:
             application/problem+json:
               schema:
                 $ref: "#/components/schemas/Problem"
-        "401":
-          description: A JWT naming the calling system in 'sub' is required in the
-            X-JWT-Assertion header
-          content:
-            application/problem+json:
-              schema:
-                $ref: "#/components/schemas/Problem"
+      deprecated: true
   /{municipalityId}/professional-web/decision-codes/{decisionCode}/reasons:
     get:
       tags:
@@ -7397,6 +6126,11 @@ paths:
         schema:
           type: string
         example: 2281
+      - name: X-Sent-By
+        in: header
+        required: true
+        schema:
+          type: string
       - name: decisionCode
         in: path
         description: The Lifecare decision type (beslutstyp) code
@@ -7406,23 +6140,6 @@ paths:
           format: int64
           exclusiveMinimum: 0
         example: 5
-      - name: X-Sent-By
-        in: header
-        description: "The user in the client system, at most 255 characters with a\
-          \ type of at most 64"
-        required: true
-        schema:
-          type: string
-        example: joe01doe; type=adAccount
-      - name: X-Reference
-        in: header
-        description: "The client's own reference for the call, such as an errand id,\
-          \ stored with every access it logs"
-        required: false
-        schema:
-          type: string
-          maxLength: 255
-        example: ERRAND-42
       responses:
         "200":
           description: Lifecare's answer
@@ -7470,20 +6187,14 @@ paths:
             application/problem+json:
               schema:
                 $ref: "#/components/schemas/Problem"
-        "401":
-          description: A JWT naming the calling system in 'sub' is required in the
-            X-JWT-Assertion header
-          content:
-            application/problem+json:
-              schema:
-                $ref: "#/components/schemas/Problem"
       deprecated: true
   /{municipalityId}/professional-web/calculations/{calculationId}/pdf:
     get:
       tags:
       - ProfessionalWeb prints
       summary: Get Lifecare's print of a calculation
-      description: "Lifecare's RenderPdf/PrintContainer, with the configured calculation\
+      description: "Deprecated: use GET /{municipalityId}/family-care/norm-calculations/{calculationId}/pdf\
+        \ instead. Lifecare's RenderPdf/PrintContainer, with the configured calculation\
         \ template"
       operationId: getCalculationPdf
       parameters:
@@ -7494,6 +6205,11 @@ paths:
         schema:
           type: string
         example: 2281
+      - name: X-Sent-By
+        in: header
+        required: true
+        schema:
+          type: string
       - name: calculationId
         in: path
         description: The Lifecare calculation (beräkning) id
@@ -7503,23 +6219,6 @@ paths:
           format: int64
           exclusiveMinimum: 0
         example: 7
-      - name: X-Sent-By
-        in: header
-        description: "The user in the client system, at most 255 characters with a\
-          \ type of at most 64"
-        required: true
-        schema:
-          type: string
-        example: joe01doe; type=adAccount
-      - name: X-Reference
-        in: header
-        description: "The client's own reference for the call, such as an errand id,\
-          \ stored with every access it logs"
-        required: false
-        schema:
-          type: string
-          maxLength: 255
-        example: ERRAND-42
       responses:
         "200":
           description: Lifecare's PDF
@@ -7568,13 +6267,7 @@ paths:
             application/problem+json:
               schema:
                 $ref: "#/components/schemas/Problem"
-        "401":
-          description: A JWT naming the calling system in 'sub' is required in the
-            X-JWT-Assertion header
-          content:
-            application/problem+json:
-              schema:
-                $ref: "#/components/schemas/Problem"
+      deprecated: true
   /{municipalityId}/professional-web/calculations/{calculationId}/edit:
     get:
       tags:
@@ -7593,6 +6286,11 @@ paths:
         schema:
           type: string
         example: 2281
+      - name: X-Sent-By
+        in: header
+        required: true
+        schema:
+          type: string
       - name: calculationId
         in: path
         description: The Lifecare calculation (beräkning) id
@@ -7602,23 +6300,6 @@ paths:
           format: int64
           exclusiveMinimum: 0
         example: 7
-      - name: X-Sent-By
-        in: header
-        description: "The user in the client system, at most 255 characters with a\
-          \ type of at most 64"
-        required: true
-        schema:
-          type: string
-        example: joe01doe; type=adAccount
-      - name: X-Reference
-        in: header
-        description: "The client's own reference for the call, such as an errand id,\
-          \ stored with every access it logs"
-        required: false
-        schema:
-          type: string
-          maxLength: 255
-        example: ERRAND-42
       responses:
         "200":
           description: Lifecare's answer
@@ -7666,13 +6347,6 @@ paths:
             application/problem+json:
               schema:
                 $ref: "#/components/schemas/Problem"
-        "401":
-          description: A JWT naming the calling system in 'sub' is required in the
-            X-JWT-Assertion header
-          content:
-            application/problem+json:
-              schema:
-                $ref: "#/components/schemas/Problem"
       deprecated: true
   /{municipalityId}/person:
     get:
@@ -7688,6 +6362,11 @@ paths:
         schema:
           type: string
         example: 2281
+      - name: X-Sent-By
+        in: header
+        required: true
+        schema:
+          type: string
       - name: partyId
         in: query
         description: Party id of the person
@@ -7695,23 +6374,6 @@ paths:
         schema:
           type: string
         example: 81471222-5798-11e9-ae24-57fa13b361e1
-      - name: X-Sent-By
-        in: header
-        description: "The user in the client system, at most 255 characters with a\
-          \ type of at most 64"
-        required: true
-        schema:
-          type: string
-        example: joe01doe; type=adAccount
-      - name: X-Reference
-        in: header
-        description: "The client's own reference for the call, such as an errand id,\
-          \ stored with every access it logs"
-        required: false
-        schema:
-          type: string
-          maxLength: 255
-        example: ERRAND-42
       responses:
         "200":
           description: Successful operation
@@ -7748,13 +6410,6 @@ paths:
             application/problem+json:
               schema:
                 $ref: "#/components/schemas/Problem"
-        "401":
-          description: A JWT naming the calling system in 'sub' is required in the
-            X-JWT-Assertion header
-          content:
-            application/problem+json:
-              schema:
-                $ref: "#/components/schemas/Problem"
   /{municipalityId}/payments:
     get:
       tags:
@@ -7769,6 +6424,11 @@ paths:
         schema:
           type: string
         example: 2281
+      - name: X-Sent-By
+        in: header
+        required: true
+        schema:
+          type: string
       - name: partyId
         in: query
         description: Party id of the person
@@ -7831,23 +6491,6 @@ paths:
           examples:
           - 15
           minimum: 1
-      - name: X-Sent-By
-        in: header
-        description: "The user in the client system, at most 255 characters with a\
-          \ type of at most 64"
-        required: true
-        schema:
-          type: string
-        example: joe01doe; type=adAccount
-      - name: X-Reference
-        in: header
-        description: "The client's own reference for the call, such as an errand id,\
-          \ stored with every access it logs"
-        required: false
-        schema:
-          type: string
-          maxLength: 255
-        example: ERRAND-42
       responses:
         "200":
           description: Successful operation
@@ -7882,13 +6525,6 @@ paths:
             application/problem+json:
               schema:
                 $ref: "#/components/schemas/Problem"
-        "401":
-          description: A JWT naming the calling system in 'sub' is required in the
-            X-JWT-Assertion header
-          content:
-            application/problem+json:
-              schema:
-                $ref: "#/components/schemas/Problem"
   /{municipalityId}/investigations:
     get:
       tags:
@@ -7904,6 +6540,11 @@ paths:
         schema:
           type: string
         example: 2281
+      - name: X-Sent-By
+        in: header
+        required: true
+        schema:
+          type: string
       - name: partyId
         in: query
         description: Party id of the person
@@ -7966,23 +6607,6 @@ paths:
           examples:
           - 15
           minimum: 1
-      - name: X-Sent-By
-        in: header
-        description: "The user in the client system, at most 255 characters with a\
-          \ type of at most 64"
-        required: true
-        schema:
-          type: string
-        example: joe01doe; type=adAccount
-      - name: X-Reference
-        in: header
-        description: "The client's own reference for the call, such as an errand id,\
-          \ stored with every access it logs"
-        required: false
-        schema:
-          type: string
-          maxLength: 255
-        example: ERRAND-42
       responses:
         "200":
           description: Successful operation
@@ -8017,13 +6641,6 @@ paths:
             application/problem+json:
               schema:
                 $ref: "#/components/schemas/Problem"
-        "401":
-          description: A JWT naming the calling system in 'sub' is required in the
-            X-JWT-Assertion header
-          content:
-            application/problem+json:
-              schema:
-                $ref: "#/components/schemas/Problem"
       deprecated: true
   /{municipalityId}/family-care/services/{serviceId}/reminders/options:
     get:
@@ -8041,6 +6658,11 @@ paths:
         schema:
           type: string
         example: 2281
+      - name: X-Sent-By
+        in: header
+        required: true
+        schema:
+          type: string
       - name: serviceId
         in: path
         description: The Lifecare service (insats) id
@@ -8050,23 +6672,6 @@ paths:
           format: int64
           exclusiveMinimum: 0
         example: 24
-      - name: X-Sent-By
-        in: header
-        description: "The user in the client system, at most 255 characters with a\
-          \ type of at most 64"
-        required: true
-        schema:
-          type: string
-        example: joe01doe; type=adAccount
-      - name: X-Reference
-        in: header
-        description: "The client's own reference for the call, such as an errand id,\
-          \ stored with every access it logs"
-        required: false
-        schema:
-          type: string
-          maxLength: 255
-        example: ERRAND-42
       responses:
         "200":
           description: Successful operation
@@ -8114,13 +6719,6 @@ paths:
             application/problem+json:
               schema:
                 $ref: "#/components/schemas/Problem"
-        "401":
-          description: A JWT naming the calling system in 'sub' is required in the
-            X-JWT-Assertion header
-          content:
-            application/problem+json:
-              schema:
-                $ref: "#/components/schemas/Problem"
   /{municipalityId}/family-care/services/{serviceId}/payments/options:
     get:
       tags:
@@ -8138,6 +6736,11 @@ paths:
         schema:
           type: string
         example: 2281
+      - name: X-Sent-By
+        in: header
+        required: true
+        schema:
+          type: string
       - name: serviceId
         in: path
         description: The Lifecare service (insats) id
@@ -8147,23 +6750,6 @@ paths:
           format: int64
           exclusiveMinimum: 0
         example: 24
-      - name: X-Sent-By
-        in: header
-        description: "The user in the client system, at most 255 characters with a\
-          \ type of at most 64"
-        required: true
-        schema:
-          type: string
-        example: joe01doe; type=adAccount
-      - name: X-Reference
-        in: header
-        description: "The client's own reference for the call, such as an errand id,\
-          \ stored with every access it logs"
-        required: false
-        schema:
-          type: string
-          maxLength: 255
-        example: ERRAND-42
       responses:
         "200":
           description: Successful operation
@@ -8211,13 +6797,6 @@ paths:
             application/problem+json:
               schema:
                 $ref: "#/components/schemas/Problem"
-        "401":
-          description: A JWT naming the calling system in 'sub' is required in the
-            X-JWT-Assertion header
-          content:
-            application/problem+json:
-              schema:
-                $ref: "#/components/schemas/Problem"
   /{municipalityId}/family-care/services/{serviceId}/norm-calculations/catalogue:
     get:
       tags:
@@ -8235,6 +6814,11 @@ paths:
         schema:
           type: string
         example: 2281
+      - name: X-Sent-By
+        in: header
+        required: true
+        schema:
+          type: string
       - name: serviceId
         in: path
         description: The Lifecare service (insats) id
@@ -8244,23 +6828,6 @@ paths:
           format: int64
           exclusiveMinimum: 0
         example: 24
-      - name: X-Sent-By
-        in: header
-        description: "The user in the client system, at most 255 characters with a\
-          \ type of at most 64"
-        required: true
-        schema:
-          type: string
-        example: joe01doe; type=adAccount
-      - name: X-Reference
-        in: header
-        description: "The client's own reference for the call, such as an errand id,\
-          \ stored with every access it logs"
-        required: false
-        schema:
-          type: string
-          maxLength: 255
-        example: ERRAND-42
       responses:
         "200":
           description: Successful operation
@@ -8308,13 +6875,6 @@ paths:
             application/problem+json:
               schema:
                 $ref: "#/components/schemas/Problem"
-        "401":
-          description: A JWT naming the calling system in 'sub' is required in the
-            X-JWT-Assertion header
-          content:
-            application/problem+json:
-              schema:
-                $ref: "#/components/schemas/Problem"
   /{municipalityId}/family-care/services/{serviceId}/journal-note-types:
     get:
       tags:
@@ -8331,6 +6891,11 @@ paths:
         schema:
           type: string
         example: 2281
+      - name: X-Sent-By
+        in: header
+        required: true
+        schema:
+          type: string
       - name: serviceId
         in: path
         description: The Lifecare service (insats) id
@@ -8340,23 +6905,6 @@ paths:
           format: int64
           exclusiveMinimum: 0
         example: 24
-      - name: X-Sent-By
-        in: header
-        description: "The user in the client system, at most 255 characters with a\
-          \ type of at most 64"
-        required: true
-        schema:
-          type: string
-        example: joe01doe; type=adAccount
-      - name: X-Reference
-        in: header
-        description: "The client's own reference for the call, such as an errand id,\
-          \ stored with every access it logs"
-        required: false
-        schema:
-          type: string
-          maxLength: 255
-        example: ERRAND-42
       responses:
         "200":
           description: Successful operation
@@ -8404,13 +6952,6 @@ paths:
             application/problem+json:
               schema:
                 $ref: "#/components/schemas/Problem"
-        "401":
-          description: A JWT naming the calling system in 'sub' is required in the
-            X-JWT-Assertion header
-          content:
-            application/problem+json:
-              schema:
-                $ref: "#/components/schemas/Problem"
   /{municipalityId}/family-care/services/{serviceId}/document-types:
     get:
       tags:
@@ -8427,6 +6968,11 @@ paths:
         schema:
           type: string
         example: 2281
+      - name: X-Sent-By
+        in: header
+        required: true
+        schema:
+          type: string
       - name: serviceId
         in: path
         description: The Lifecare service (insats) id
@@ -8436,23 +6982,6 @@ paths:
           format: int64
           exclusiveMinimum: 0
         example: 24
-      - name: X-Sent-By
-        in: header
-        description: "The user in the client system, at most 255 characters with a\
-          \ type of at most 64"
-        required: true
-        schema:
-          type: string
-        example: joe01doe; type=adAccount
-      - name: X-Reference
-        in: header
-        description: "The client's own reference for the call, such as an errand id,\
-          \ stored with every access it logs"
-        required: false
-        schema:
-          type: string
-          maxLength: 255
-        example: ERRAND-42
       responses:
         "200":
           description: Successful operation
@@ -8500,13 +7029,6 @@ paths:
             application/problem+json:
               schema:
                 $ref: "#/components/schemas/Problem"
-        "401":
-          description: A JWT naming the calling system in 'sub' is required in the
-            X-JWT-Assertion header
-          content:
-            application/problem+json:
-              schema:
-                $ref: "#/components/schemas/Problem"
   /{municipalityId}/family-care/services/{serviceId}/decision-types:
     get:
       tags:
@@ -8523,6 +7045,11 @@ paths:
         schema:
           type: string
         example: 2281
+      - name: X-Sent-By
+        in: header
+        required: true
+        schema:
+          type: string
       - name: serviceId
         in: path
         description: The Lifecare service (insats) id
@@ -8532,23 +7059,6 @@ paths:
           format: int64
           exclusiveMinimum: 0
         example: 24
-      - name: X-Sent-By
-        in: header
-        description: "The user in the client system, at most 255 characters with a\
-          \ type of at most 64"
-        required: true
-        schema:
-          type: string
-        example: joe01doe; type=adAccount
-      - name: X-Reference
-        in: header
-        description: "The client's own reference for the call, such as an errand id,\
-          \ stored with every access it logs"
-        required: false
-        schema:
-          type: string
-          maxLength: 255
-        example: ERRAND-42
       responses:
         "200":
           description: Successful operation
@@ -8596,13 +7106,6 @@ paths:
             application/problem+json:
               schema:
                 $ref: "#/components/schemas/Problem"
-        "401":
-          description: A JWT naming the calling system in 'sub' is required in the
-            X-JWT-Assertion header
-          content:
-            application/problem+json:
-              schema:
-                $ref: "#/components/schemas/Problem"
   /{municipalityId}/family-care/persons/{partyId}/records:
     get:
       tags:
@@ -8619,6 +7122,11 @@ paths:
         schema:
           type: string
         example: 2281
+      - name: X-Sent-By
+        in: header
+        required: true
+        schema:
+          type: string
       - name: partyId
         in: path
         description: Party id of the person
@@ -8636,23 +7144,6 @@ paths:
           items:
             type: string
         example: EK
-      - name: X-Sent-By
-        in: header
-        description: "The user in the client system, at most 255 characters with a\
-          \ type of at most 64"
-        required: true
-        schema:
-          type: string
-        example: joe01doe; type=adAccount
-      - name: X-Reference
-        in: header
-        description: "The client's own reference for the call, such as an errand id,\
-          \ stored with every access it logs"
-        required: false
-        schema:
-          type: string
-          maxLength: 255
-        example: ERRAND-42
       responses:
         "200":
           description: Successful operation
@@ -8694,13 +7185,6 @@ paths:
             application/problem+json:
               schema:
                 $ref: "#/components/schemas/Problem"
-        "401":
-          description: A JWT naming the calling system in 'sub' is required in the
-            X-JWT-Assertion header
-          content:
-            application/problem+json:
-              schema:
-                $ref: "#/components/schemas/Problem"
   /{municipalityId}/family-care/persons/{partyId}/journal-notes/contents:
     get:
       tags:
@@ -8718,6 +7202,11 @@ paths:
         schema:
           type: string
         example: 2281
+      - name: X-Sent-By
+        in: header
+        required: true
+        schema:
+          type: string
       - name: partyId
         in: path
         description: Party id of the person
@@ -8735,23 +7224,6 @@ paths:
           items:
             type: string
         example: EK
-      - name: X-Sent-By
-        in: header
-        description: "The user in the client system, at most 255 characters with a\
-          \ type of at most 64"
-        required: true
-        schema:
-          type: string
-        example: joe01doe; type=adAccount
-      - name: X-Reference
-        in: header
-        description: "The client's own reference for the call, such as an errand id,\
-          \ stored with every access it logs"
-        required: false
-        schema:
-          type: string
-          maxLength: 255
-        example: ERRAND-42
       responses:
         "200":
           description: Successful operation
@@ -8793,9 +7265,93 @@ paths:
             application/problem+json:
               schema:
                 $ref: "#/components/schemas/Problem"
-        "401":
-          description: A JWT naming the calling system in 'sub' is required in the
-            X-JWT-Assertion header
+  /{municipalityId}/family-care/persons/{partyId}/documents/{id}/file:
+    get:
+      tags:
+      - Family care
+      summary: Get the file of one of a person's attached documents
+      description: "The PDF Lifecare stores for a document of kind Pdf, such as an\
+        \ application's attached file. It must be one of the person's Pdf documents\
+        \ written under one of the areas"
+      operationId: getAttachedFile
+      parameters:
+      - name: municipalityId
+        in: path
+        description: Municipality id
+        required: true
+        schema:
+          type: string
+        example: 2281
+      - name: X-Sent-By
+        in: header
+        required: true
+        schema:
+          type: string
+      - name: partyId
+        in: path
+        description: Party id of the person
+        required: true
+        schema:
+          type: string
+        example: 81471222-5798-11e9-ae24-57fa13b361e1
+      - name: id
+        in: path
+        description: The Lifecare id of the document
+        required: true
+        schema:
+          type: integer
+          format: int64
+          exclusiveMinimum: 0
+        example: 39
+      - name: areas
+        in: query
+        description: "The areas whose records are kept: the first word of the name\
+          \ of what a record is written under, such as EK for ekonomiskt bistånd"
+        required: true
+        schema:
+          type: array
+          items:
+            type: string
+        example: EK
+      responses:
+        "200":
+          description: Lifecare's PDF
+          content:
+            application/pdf:
+              schema:
+                type: string
+                format: binary
+        "404":
+          description: "Party has no person with the partyId, or the document is not\
+            \ one of the person's Pdf documents in the areas"
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/Problem"
+        "502":
+          description: "Lifecare could not be reached, would not give a session, answered\
+            \ with an error or with something that is not a PDF"
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/Problem"
+        "503":
+          description: "Lifecare or Party is refused at once while its circuit breaker\
+            \ is open, or the access could not be logged"
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/Problem"
+        "400":
+          description: Bad request
+          content:
+            application/problem+json:
+              schema:
+                oneOf:
+                - $ref: "#/components/schemas/Problem"
+                - $ref: "#/components/schemas/ConstraintViolationProblem"
+        "403":
+          description: Lifecare does not let the integration account do this
           content:
             application/problem+json:
               schema:
@@ -8817,6 +7373,11 @@ paths:
         schema:
           type: string
         example: 2281
+      - name: X-Sent-By
+        in: header
+        required: true
+        schema:
+          type: string
       - name: partyId
         in: path
         description: Party id of the person
@@ -8834,23 +7395,6 @@ paths:
           items:
             type: string
         example: EK
-      - name: X-Sent-By
-        in: header
-        description: "The user in the client system, at most 255 characters with a\
-          \ type of at most 64"
-        required: true
-        schema:
-          type: string
-        example: joe01doe; type=adAccount
-      - name: X-Reference
-        in: header
-        description: "The client's own reference for the call, such as an errand id,\
-          \ stored with every access it logs"
-        required: false
-        schema:
-          type: string
-          maxLength: 255
-        example: ERRAND-42
       responses:
         "200":
           description: Successful operation
@@ -8888,13 +7432,6 @@ paths:
                 - $ref: "#/components/schemas/ConstraintViolationProblem"
         "403":
           description: Lifecare does not let the integration account do this
-          content:
-            application/problem+json:
-              schema:
-                $ref: "#/components/schemas/Problem"
-        "401":
-          description: A JWT naming the calling system in 'sub' is required in the
-            X-JWT-Assertion header
           content:
             application/problem+json:
               schema:
@@ -8918,6 +7455,11 @@ paths:
         schema:
           type: string
         example: 2281
+      - name: X-Sent-By
+        in: header
+        required: true
+        schema:
+          type: string
       - name: partyId
         in: path
         description: Party id of the person
@@ -8932,23 +7474,6 @@ paths:
         schema:
           type: string
         example: 2026-05
-      - name: X-Sent-By
-        in: header
-        description: "The user in the client system, at most 255 characters with a\
-          \ type of at most 64"
-        required: true
-        schema:
-          type: string
-        example: joe01doe; type=adAccount
-      - name: X-Reference
-        in: header
-        description: "The client's own reference for the call, such as an errand id,\
-          \ stored with every access it logs"
-        required: false
-        schema:
-          type: string
-          maxLength: 255
-        example: ERRAND-42
       responses:
         "200":
           description: Successful operation
@@ -8998,9 +7523,236 @@ paths:
             application/problem+json:
               schema:
                 $ref: "#/components/schemas/Problem"
-        "401":
-          description: A JWT naming the calling system in 'sub' is required in the
-            X-JWT-Assertion header
+  /{municipalityId}/family-care/norm-calculations/{calculationId}/pdf:
+    get:
+      tags:
+      - Family care
+      summary: Get Lifecare's print of a normberäkning
+      description: "Lifecare's RenderPdf/PrintContainer, with the configured calculation\
+        \ template"
+      operationId: getNormCalculationPdf
+      parameters:
+      - name: municipalityId
+        in: path
+        description: Municipality id
+        required: true
+        schema:
+          type: string
+        example: 2281
+      - name: X-Sent-By
+        in: header
+        required: true
+        schema:
+          type: string
+      - name: calculationId
+        in: path
+        description: The Lifecare calculation (beräkning) id
+        required: true
+        schema:
+          type: integer
+          format: int64
+          exclusiveMinimum: 0
+        example: 7
+      responses:
+        "200":
+          description: Lifecare's PDF
+          content:
+            application/pdf:
+              schema:
+                type: string
+                format: binary
+        "503":
+          description: "An integration is refused at once while its circuit breaker\
+            \ is open, or the access could not be logged so the answer is withheld"
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/Problem"
+        "400":
+          description: Bad request
+          content:
+            application/problem+json:
+              schema:
+                oneOf:
+                - $ref: "#/components/schemas/Problem"
+                - $ref: "#/components/schemas/ConstraintViolationProblem"
+        "403":
+          description: Lifecare does not let the integration account do this
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/Problem"
+        "404":
+          description: Lifecare found nothing there
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/Problem"
+        "422":
+          description: "Lifecare refused the request, with Lifecare's text"
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/Problem"
+        "502":
+          description: "Lifecare could not be reached, would not give a session, answered\
+            \ with an error or with something that is not a PDF"
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/Problem"
+  /{municipalityId}/family-care/documents/{id}/pdf:
+    get:
+      tags:
+      - Family care
+      summary: Get Lifecare's print of a written document or form
+      description: "Lifecare's RenderPdf/PrintDocument, with the configured document\
+        \ template"
+      operationId: getDocumentPdf_1
+      parameters:
+      - name: municipalityId
+        in: path
+        description: Municipality id
+        required: true
+        schema:
+          type: string
+        example: 2281
+      - name: X-Sent-By
+        in: header
+        required: true
+        schema:
+          type: string
+      - name: id
+        in: path
+        description: The Lifecare document id
+        required: true
+        schema:
+          type: integer
+          format: int64
+          exclusiveMinimum: 0
+        example: 1
+      responses:
+        "200":
+          description: Lifecare's PDF
+          content:
+            application/pdf:
+              schema:
+                type: string
+                format: binary
+        "503":
+          description: "An integration is refused at once while its circuit breaker\
+            \ is open, or the access could not be logged so the answer is withheld"
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/Problem"
+        "400":
+          description: Bad request
+          content:
+            application/problem+json:
+              schema:
+                oneOf:
+                - $ref: "#/components/schemas/Problem"
+                - $ref: "#/components/schemas/ConstraintViolationProblem"
+        "403":
+          description: Lifecare does not let the integration account do this
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/Problem"
+        "404":
+          description: Lifecare found nothing there
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/Problem"
+        "422":
+          description: "Lifecare refused the request, with Lifecare's text"
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/Problem"
+        "502":
+          description: "Lifecare could not be reached, would not give a session, answered\
+            \ with an error or with something that is not a PDF"
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/Problem"
+  /{municipalityId}/family-care/decisions/{decisionId}/pdf:
+    get:
+      tags:
+      - Family care
+      summary: Get Lifecare's print of a decision
+      description: "Lifecare's RenderPdf/PrintDecision, with the configured decision\
+        \ template. Parameter questions are answered with Lifecare's defaults"
+      operationId: getDecisionPdf_1
+      parameters:
+      - name: municipalityId
+        in: path
+        description: Municipality id
+        required: true
+        schema:
+          type: string
+        example: 2281
+      - name: X-Sent-By
+        in: header
+        required: true
+        schema:
+          type: string
+      - name: decisionId
+        in: path
+        description: The Lifecare decision id
+        required: true
+        schema:
+          type: integer
+          format: int64
+          exclusiveMinimum: 0
+        example: 9
+      responses:
+        "200":
+          description: Lifecare's PDF
+          content:
+            application/pdf:
+              schema:
+                type: string
+                format: binary
+        "503":
+          description: "An integration is refused at once while its circuit breaker\
+            \ is open, or the access could not be logged so the answer is withheld"
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/Problem"
+        "400":
+          description: Bad request
+          content:
+            application/problem+json:
+              schema:
+                oneOf:
+                - $ref: "#/components/schemas/Problem"
+                - $ref: "#/components/schemas/ConstraintViolationProblem"
+        "403":
+          description: Lifecare does not let the integration account do this
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/Problem"
+        "404":
+          description: Lifecare found nothing there
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/Problem"
+        "422":
+          description: "Lifecare refused the request, with Lifecare's text"
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/Problem"
+        "502":
+          description: "Lifecare could not be reached, would not give a session, answered\
+            \ with an error or with something that is not a PDF"
           content:
             application/problem+json:
               schema:
@@ -9021,6 +7773,11 @@ paths:
         schema:
           type: string
         example: 2281
+      - name: X-Sent-By
+        in: header
+        required: true
+        schema:
+          type: string
       - name: code
         in: path
         description: The decision type's code in Lifecare
@@ -9030,23 +7787,6 @@ paths:
           format: int64
           exclusiveMinimum: 0
         example: 153
-      - name: X-Sent-By
-        in: header
-        description: "The user in the client system, at most 255 characters with a\
-          \ type of at most 64"
-        required: true
-        schema:
-          type: string
-        example: joe01doe; type=adAccount
-      - name: X-Reference
-        in: header
-        description: "The client's own reference for the call, such as an errand id,\
-          \ stored with every access it logs"
-        required: false
-        schema:
-          type: string
-          maxLength: 255
-        example: ERRAND-42
       responses:
         "200":
           description: Successful operation
@@ -9093,13 +7833,6 @@ paths:
             application/problem+json:
               schema:
                 $ref: "#/components/schemas/Problem"
-        "401":
-          description: A JWT naming the calling system in 'sub' is required in the
-            X-JWT-Assertion header
-          content:
-            application/problem+json:
-              schema:
-                $ref: "#/components/schemas/Problem"
   /{municipalityId}/executions:
     get:
       tags:
@@ -9115,6 +7848,11 @@ paths:
         schema:
           type: string
         example: 2281
+      - name: X-Sent-By
+        in: header
+        required: true
+        schema:
+          type: string
       - name: partyId
         in: query
         description: Party id of the person
@@ -9177,23 +7915,6 @@ paths:
           examples:
           - 15
           minimum: 1
-      - name: X-Sent-By
-        in: header
-        description: "The user in the client system, at most 255 characters with a\
-          \ type of at most 64"
-        required: true
-        schema:
-          type: string
-        example: joe01doe; type=adAccount
-      - name: X-Reference
-        in: header
-        description: "The client's own reference for the call, such as an errand id,\
-          \ stored with every access it logs"
-        required: false
-        schema:
-          type: string
-          maxLength: 255
-        example: ERRAND-42
       responses:
         "200":
           description: Successful operation
@@ -9228,20 +7949,14 @@ paths:
             application/problem+json:
               schema:
                 $ref: "#/components/schemas/Problem"
-        "401":
-          description: A JWT naming the calling system in 'sub' is required in the
-            X-JWT-Assertion header
-          content:
-            application/problem+json:
-              schema:
-                $ref: "#/components/schemas/Problem"
       deprecated: true
   /{municipalityId}/documents:
     get:
       tags:
       - Documents
-      description: Get document metadata for a person. The content of a single document
-        is fetched separately
+      description: "Deprecated: use GET /{municipalityId}/family-care/persons/{partyId}/records\
+        \ instead. Get document metadata for a person. The content of a single document\
+        \ is fetched separately"
       operationId: getDocuments_1
       parameters:
       - name: municipalityId
@@ -9251,6 +7966,11 @@ paths:
         schema:
           type: string
         example: 2281
+      - name: X-Sent-By
+        in: header
+        required: true
+        schema:
+          type: string
       - name: partyId
         in: query
         description: Party id of the person
@@ -9313,23 +8033,6 @@ paths:
           examples:
           - 15
           minimum: 1
-      - name: X-Sent-By
-        in: header
-        description: "The user in the client system, at most 255 characters with a\
-          \ type of at most 64"
-        required: true
-        schema:
-          type: string
-        example: joe01doe; type=adAccount
-      - name: X-Reference
-        in: header
-        description: "The client's own reference for the call, such as an errand id,\
-          \ stored with every access it logs"
-        required: false
-        schema:
-          type: string
-          maxLength: 255
-        example: ERRAND-42
       responses:
         "200":
           description: Successful operation
@@ -9357,18 +8060,13 @@ paths:
             application/problem+json:
               schema:
                 $ref: "#/components/schemas/Problem"
-        "401":
-          description: A JWT naming the calling system in 'sub' is required in the
-            X-JWT-Assertion header
-          content:
-            application/problem+json:
-              schema:
-                $ref: "#/components/schemas/Problem"
+      deprecated: true
   /{municipalityId}/documents/{documentId}/content:
     get:
       tags:
       - Documents
-      description: Get the content of one of the person's documents as a PDF
+      description: "Deprecated: use GET /{municipalityId}/family-care/persons/{partyId}/documents/{id}/file\
+        \ instead. Get the content of one of the person's documents as a PDF"
       operationId: getDocumentContent
       parameters:
       - name: municipalityId
@@ -9378,6 +8076,11 @@ paths:
         schema:
           type: string
         example: 2281
+      - name: X-Sent-By
+        in: header
+        required: true
+        schema:
+          type: string
       - name: documentId
         in: path
         description: The document id
@@ -9394,23 +8097,6 @@ paths:
         schema:
           type: string
         example: 81471222-5798-11e9-ae24-57fa13b361e1
-      - name: X-Sent-By
-        in: header
-        description: "The user in the client system, at most 255 characters with a\
-          \ type of at most 64"
-        required: true
-        schema:
-          type: string
-        example: joe01doe; type=adAccount
-      - name: X-Reference
-        in: header
-        description: "The client's own reference for the call, such as an errand id,\
-          \ stored with every access it logs"
-        required: false
-        schema:
-          type: string
-          maxLength: 255
-        example: ERRAND-42
       responses:
         "200":
           description: Successful operation
@@ -9447,13 +8133,7 @@ paths:
             application/problem+json:
               schema:
                 $ref: "#/components/schemas/Problem"
-        "401":
-          description: A JWT naming the calling system in 'sub' is required in the
-            X-JWT-Assertion header
-          content:
-            application/problem+json:
-              schema:
-                $ref: "#/components/schemas/Problem"
+      deprecated: true
   /{municipalityId}/decisions:
     get:
       tags:
@@ -9470,6 +8150,11 @@ paths:
         schema:
           type: string
         example: 2281
+      - name: X-Sent-By
+        in: header
+        required: true
+        schema:
+          type: string
       - name: partyId
         in: query
         description: Party id of the person
@@ -9493,23 +8178,6 @@ paths:
           type: string
           format: date
         example: 2026-12-31
-      - name: X-Sent-By
-        in: header
-        description: "The user in the client system, at most 255 characters with a\
-          \ type of at most 64"
-        required: true
-        schema:
-          type: string
-        example: joe01doe; type=adAccount
-      - name: X-Reference
-        in: header
-        description: "The client's own reference for the call, such as an errand id,\
-          \ stored with every access it logs"
-        required: false
-        schema:
-          type: string
-          maxLength: 255
-        example: ERRAND-42
       responses:
         "200":
           description: Successful operation
@@ -9544,13 +8212,6 @@ paths:
             application/problem+json:
               schema:
                 $ref: "#/components/schemas/Problem"
-        "401":
-          description: A JWT naming the calling system in 'sub' is required in the
-            X-JWT-Assertion header
-          content:
-            application/problem+json:
-              schema:
-                $ref: "#/components/schemas/Problem"
   /{municipalityId}/decisions/{decisionId}:
     get:
       tags:
@@ -9572,6 +8233,11 @@ paths:
         schema:
           type: string
         example: 2281
+      - name: X-Sent-By
+        in: header
+        required: true
+        schema:
+          type: string
       - name: decisionId
         in: path
         description: The decision id in the source system
@@ -9602,23 +8268,6 @@ paths:
         schema:
           type: string
         example: SOL
-      - name: X-Sent-By
-        in: header
-        description: "The user in the client system, at most 255 characters with a\
-          \ type of at most 64"
-        required: true
-        schema:
-          type: string
-        example: joe01doe; type=adAccount
-      - name: X-Reference
-        in: header
-        description: "The client's own reference for the call, such as an errand id,\
-          \ stored with every access it logs"
-        required: false
-        schema:
-          type: string
-          maxLength: 255
-        example: ERRAND-42
       responses:
         "200":
           description: Successful operation
@@ -9659,13 +8308,6 @@ paths:
             application/problem+json:
               schema:
                 $ref: "#/components/schemas/Problem"
-        "401":
-          description: A JWT naming the calling system in 'sub' is required in the
-            X-JWT-Assertion header
-          content:
-            application/problem+json:
-              schema:
-                $ref: "#/components/schemas/Problem"
       deprecated: true
   /{municipalityId}/contacts:
     get:
@@ -9682,6 +8324,11 @@ paths:
         schema:
           type: string
         example: 2281
+      - name: X-Sent-By
+        in: header
+        required: true
+        schema:
+          type: string
       - name: partyId
         in: query
         description: Party id of the person
@@ -9689,23 +8336,6 @@ paths:
         schema:
           type: string
         example: 81471222-5798-11e9-ae24-57fa13b361e1
-      - name: X-Sent-By
-        in: header
-        description: "The user in the client system, at most 255 characters with a\
-          \ type of at most 64"
-        required: true
-        schema:
-          type: string
-        example: joe01doe; type=adAccount
-      - name: X-Reference
-        in: header
-        description: "The client's own reference for the call, such as an errand id,\
-          \ stored with every access it logs"
-        required: false
-        schema:
-          type: string
-          maxLength: 255
-        example: ERRAND-42
       responses:
         "200":
           description: Successful operation
@@ -9742,13 +8372,6 @@ paths:
             application/problem+json:
               schema:
                 $ref: "#/components/schemas/Problem"
-        "401":
-          description: A JWT naming the calling system in 'sub' is required in the
-            X-JWT-Assertion header
-          content:
-            application/problem+json:
-              schema:
-                $ref: "#/components/schemas/Problem"
       deprecated: true
   /{municipalityId}/calculations/proposal:
     get:
@@ -9767,6 +8390,11 @@ paths:
         schema:
           type: string
         example: 2281
+      - name: X-Sent-By
+        in: header
+        required: true
+        schema:
+          type: string
       - name: partyId
         in: query
         description: Party id of the person
@@ -9774,23 +8402,6 @@ paths:
         schema:
           type: string
         example: 81471222-5798-11e9-ae24-57fa13b361e1
-      - name: X-Sent-By
-        in: header
-        description: "The user in the client system, at most 255 characters with a\
-          \ type of at most 64"
-        required: true
-        schema:
-          type: string
-        example: joe01doe; type=adAccount
-      - name: X-Reference
-        in: header
-        description: "The client's own reference for the call, such as an errand id,\
-          \ stored with every access it logs"
-        required: false
-        schema:
-          type: string
-          maxLength: 255
-        example: ERRAND-42
       responses:
         "200":
           description: Successful operation
@@ -9825,13 +8436,6 @@ paths:
             application/problem+json:
               schema:
                 $ref: "#/components/schemas/Problem"
-        "401":
-          description: A JWT naming the calling system in 'sub' is required in the
-            X-JWT-Assertion header
-          content:
-            application/problem+json:
-              schema:
-                $ref: "#/components/schemas/Problem"
   /{municipalityId}/actualisations/proposal:
     get:
       tags:
@@ -9847,6 +8451,11 @@ paths:
         schema:
           type: string
         example: 2281
+      - name: X-Sent-By
+        in: header
+        required: true
+        schema:
+          type: string
       - name: partyId
         in: query
         description: Party id of the person
@@ -9854,23 +8463,6 @@ paths:
         schema:
           type: string
         example: 81471222-5798-11e9-ae24-57fa13b361e1
-      - name: X-Sent-By
-        in: header
-        description: "The user in the client system, at most 255 characters with a\
-          \ type of at most 64"
-        required: true
-        schema:
-          type: string
-        example: joe01doe; type=adAccount
-      - name: X-Reference
-        in: header
-        description: "The client's own reference for the call, such as an errand id,\
-          \ stored with every access it logs"
-        required: false
-        schema:
-          type: string
-          maxLength: 255
-        example: ERRAND-42
       responses:
         "200":
           description: Successful operation
@@ -9905,13 +8497,6 @@ paths:
             application/problem+json:
               schema:
                 $ref: "#/components/schemas/Problem"
-        "401":
-          description: A JWT naming the calling system in 'sub' is required in the
-            X-JWT-Assertion header
-          content:
-            application/problem+json:
-              schema:
-                $ref: "#/components/schemas/Problem"
   /{municipalityId}/access-log/users:
     get:
       tags:
@@ -9927,6 +8512,11 @@ paths:
         schema:
           type: string
         example: 2281
+      - name: X-Sent-By
+        in: header
+        required: true
+        schema:
+          type: string
       - name: user
         in: query
         description: "The user as sent in X-Sent-By, without the type. Matched regardless\
@@ -9963,23 +8553,6 @@ paths:
           examples:
           - 15
           minimum: 1
-      - name: X-Sent-By
-        in: header
-        description: "The user in the client system, at most 255 characters with a\
-          \ type of at most 64"
-        required: true
-        schema:
-          type: string
-        example: joe01doe; type=adAccount
-      - name: X-Reference
-        in: header
-        description: "The client's own reference for the call, such as an errand id,\
-          \ stored with every access it logs"
-        required: false
-        schema:
-          type: string
-          maxLength: 255
-        example: ERRAND-42
       responses:
         "200":
           description: Successful operation
@@ -10008,13 +8581,6 @@ paths:
             application/problem+json:
               schema:
                 $ref: "#/components/schemas/Problem"
-        "401":
-          description: A JWT naming the calling system in 'sub' is required in the
-            X-JWT-Assertion header
-          content:
-            application/problem+json:
-              schema:
-                $ref: "#/components/schemas/Problem"
   /{municipalityId}/access-log/references:
     get:
       tags:
@@ -10030,6 +8596,11 @@ paths:
         schema:
           type: string
         example: 2281
+      - name: X-Sent-By
+        in: header
+        required: true
+        schema:
+          type: string
       - name: reference
         in: query
         description: The reference the calling system sent in X-Reference
@@ -10064,23 +8635,6 @@ paths:
           examples:
           - 15
           minimum: 1
-      - name: X-Sent-By
-        in: header
-        description: "The user in the client system, at most 255 characters with a\
-          \ type of at most 64"
-        required: true
-        schema:
-          type: string
-        example: joe01doe; type=adAccount
-      - name: X-Reference
-        in: header
-        description: "The client's own reference for the call, such as an errand id,\
-          \ stored with every access it logs"
-        required: false
-        schema:
-          type: string
-          maxLength: 255
-        example: ERRAND-42
       responses:
         "200":
           description: Successful operation
@@ -10109,13 +8663,6 @@ paths:
             application/problem+json:
               schema:
                 $ref: "#/components/schemas/Problem"
-        "401":
-          description: A JWT naming the calling system in 'sub' is required in the
-            X-JWT-Assertion header
-          content:
-            application/problem+json:
-              schema:
-                $ref: "#/components/schemas/Problem"
   /{municipalityId}/access-log/objects:
     get:
       tags:
@@ -10131,6 +8678,11 @@ paths:
         schema:
           type: string
         example: 2281
+      - name: X-Sent-By
+        in: header
+        required: true
+        schema:
+          type: string
       - name: source
         in: query
         description: The care area the object was given out by
@@ -10185,23 +8737,6 @@ paths:
           examples:
           - 15
           minimum: 1
-      - name: X-Sent-By
-        in: header
-        description: "The user in the client system, at most 255 characters with a\
-          \ type of at most 64"
-        required: true
-        schema:
-          type: string
-        example: joe01doe; type=adAccount
-      - name: X-Reference
-        in: header
-        description: "The client's own reference for the call, such as an errand id,\
-          \ stored with every access it logs"
-        required: false
-        schema:
-          type: string
-          maxLength: 255
-        example: ERRAND-42
       responses:
         "200":
           description: Successful operation
@@ -10226,13 +8761,6 @@ paths:
         "503":
           description: The access log is refused at once while its circuit breaker
             is open
-          content:
-            application/problem+json:
-              schema:
-                $ref: "#/components/schemas/Problem"
-        "401":
-          description: A JWT naming the calling system in 'sub' is required in the
-            X-JWT-Assertion header
           content:
             application/problem+json:
               schema:
@@ -10264,9 +8792,9 @@ components:
         type:
           type: string
           format: uri
-        title:
-          type: string
         detail:
+          type: string
+        title:
           type: string
         status:
           type: integer

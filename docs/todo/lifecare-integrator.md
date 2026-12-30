@@ -1,13 +1,5 @@
 # To do: lifecare-integrator
 
-## Take the contract from the integrator's main branch
-
-`src/main/resources/integrations/lifecare-integrator.yaml` is a copy of the integrator's branch
-`feature/ownership-checks` at `c7ab82a`, which is not merged. Replace it with the copy on `origin/main` once the
-intake and the attachment's `partyId` are merged there.
-
-Done when the copy matches the integrator's `origin/main`.
-
 ## The integrator's Lifecare timeouts fit within 150 seconds
 
 The intake makes five Lifecare calls in a row (party, proposal, services, users, create) within this service's one
