@@ -117,4 +117,4 @@ A client error does not count against the `financial-aid` circuit breaker, which
 README.
 
 TODO: the two decisions are published without a tenant today, so every evaluation in `DRAKEL` fails. A run with an
-income to classify raises an incident until they are published there, see [todo/deploy.md](../todo/deploy.md).
+income to classify raises an incident until they are published there.

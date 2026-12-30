@@ -7,7 +7,7 @@ info:
     url: https://opensource.org/licenses/MIT
   version: "1.0"
 servers:
-- url: http://localhost:61401
+- url: http://localhost:61636
   description: Generated server url
 security:
 - sentBy: []
@@ -91,8 +91,9 @@ tags:
   description: "The applicant's case in Lifecare. The errand-scoped routes under /{errandId}/lifecare\
     \ read and write Lifecare ProfessionalWeb on the caseworker's behalf: normberä\
     kning, beslut, utbetalningar, betalningsmottagare, bevakningar, journal, dokument\
-    \ and jobbstimulans. careM derives every Lifecare key from the errand, logs each\
-    \ access on the errand and links what it creates back onto it."
+    \ and jobbstimulans. careM derives every Lifecare key from the errand and links\
+    \ what it creates back onto it; lifecare-integrator logs each access with the\
+    \ caller and the errand."
 - name: Errand decisions
   description: "Decision audit trail on an errand. Stores both system-generated decisions\
     \ (e.g. DMN-evaluated recommendations from a BPMN process) and human decisions\
@@ -763,8 +764,7 @@ paths:
       - Financial Assistance · Lifecare
       summary: Read the errand's beslut as it stands in Lifecare
       description: "The beslut the errand is linked to in Lifecare (lifecareDecisionId),\
-        \ read from Lifecare. 204 while no beslut has been saved. The read is logged\
-        \ in the errand's Lifecare access log."
+        \ read from Lifecare. 204 while no beslut has been saved."
       operationId: readDecision
       parameters:
       - name: municipalityId
@@ -835,8 +835,7 @@ paths:
         \ call, and Decision/Update of that same beslut every time after. With a normberä\
         kning linked (lifecareCalculationId) the underlag is read with it, and an\
         \ amount or period left out comes from it when it is saved as final (see the\
-        \ proposal route); the access log records the normberäkning and an amount\
-        \ that differs from it. The beslutsfattare is the caller (X-Sent-By), who\
+        \ proposal route). The beslutsfattare is the caller (X-Sent-By), who\
         \ must be one of Lifecare's beslutsfattare for the insats. Refused with 422,\
         \ worded for the caseworker, when the beslutstyp is not active on the insats\
         \ or cannot be registered from careM, the household has a medsökande and the\
@@ -1834,6 +1833,76 @@ paths:
                 oneOf:
                 - $ref: "#/components/schemas/Problem"
                 - $ref: "#/components/schemas/ConstraintViolationProblem"
+        "500":
+          description: Internal server error
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/Problem"
+  /{municipalityId}/{namespace}/errands/{errandId}/processes/retry:
+    post:
+      tags:
+      - Errand processes
+      summary: Start the failed process again
+      description: "Called by a caseworker once the errand's process is reported FAILED,\
+        \ for instance after an incident has been fixed: pw-drakel gives each step\
+        \ that has run out of retries one more attempt. The sender (X-Sent-By) must\
+        \ be an ad account. The request is written to the process event outbox and\
+        \ delivered to pw-drakel after the answer."
+      operationId: retryProcess
+      parameters:
+      - name: municipalityId
+        in: path
+        description: Municipality id
+        required: true
+        schema:
+          type: string
+        example: 2281
+      - name: namespace
+        in: path
+        description: Namespace
+        required: true
+        schema:
+          type: string
+          pattern: "[\\w\\-]+"
+        example: MY_NAMESPACE
+      - name: errandId
+        in: path
+        description: Errand id
+        required: true
+        schema:
+          type: string
+        example: b82bd8ac-1507-4d9a-958d-369261eecc15
+      responses:
+        "202":
+          description: Accepted
+        "403":
+          description: Forbidden - the sender is not an ad account
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/Problem"
+        "409":
+          description: "Conflict - the errand has no process, or its newest process\
+            \ is not reported FAILED"
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/Problem"
+        "400":
+          description: Bad request
+          content:
+            application/problem+json:
+              schema:
+                oneOf:
+                - $ref: "#/components/schemas/Problem"
+                - $ref: "#/components/schemas/ConstraintViolationProblem"
+        "404":
+          description: Not found
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/Problem"
         "500":
           description: Internal server error
           content:
@@ -2921,8 +2990,7 @@ paths:
       summary: List the bevakningar on the errand's insats
       description: "The bevakningar on the errand's Lifecare insats (and on the beslut\
         \ and aktualiseringar under it), read live from Lifecare, soonest first. The\
-        \ personnummer on the Lifecare rows is left out. The read is logged in the\
-        \ errand's access log."
+        \ personnummer on the Lifecare rows is left out."
       operationId: listReminders
       parameters:
       - name: municipalityId
@@ -3056,7 +3124,7 @@ paths:
       - Financial Assistance · Lifecare
       summary: "The utbetalningar registered on the errand's insats, read from Lifecare"
       description: "Lifecare's latest utbetalningar on the insats, newest payment\
-        \ date first. The read is logged on the errand."
+        \ date first."
       operationId: readPayments
       parameters:
       - name: municipalityId
@@ -3432,8 +3500,7 @@ paths:
       - Financial Assistance · Lifecare
       summary: "The jobbstimulans periods on the errand's insats, read from Lifecare"
       description: "The sökandes and the medsökandes periods, each marked with whose\
-        \ it is. Periods marked for removal are left out. The read is logged on the\
-        \ errand."
+        \ it is. Periods marked for removal are left out."
       operationId: readJobStimulusPeriods
       parameters:
       - name: municipalityId
@@ -3747,8 +3814,7 @@ paths:
       - Financial Assistance · Lifecare
       summary: Read the errand's normberäkning as it stands in Lifecare
       description: Lifecare's own beräkning linked to the errand (lifecareCalculationId)
-        with Lifecare's summering. 204 while none is saved in Lifecare. The read is
-        logged in the errand's access log.
+        with Lifecare's summering. 204 while none is saved in Lifecare.
       operationId: readCalculation
       parameters:
       - name: municipalityId
@@ -4645,61 +4711,6 @@ paths:
             application/problem+json:
               schema:
                 $ref: "#/components/schemas/Problem"
-  /{municipalityId}/{namespace}/errands/financial-assistance/actualisation:
-    post:
-      tags:
-      - Financial Assistance · Intake
-      summary: Create the Lifecare actualisation (case intake)
-      description: "Builds the actualisation against the applicant's Lifecare FamilyCare\
-        \ actualisation proposal and creates it in Lifecare, returning the created\
-        \ actualisation id. When the request carries an errandId, the creation is\
-        \ recorded on the errand as a Decision(ACTUALISATION) for the audit trail."
-      operationId: createActualisation
-      parameters:
-      - name: municipalityId
-        in: path
-        required: true
-        schema:
-          type: string
-      - name: namespace
-        in: path
-        required: true
-        schema:
-          type: string
-          pattern: "[\\w\\-]+"
-      requestBody:
-        content:
-          application/json:
-            schema:
-              $ref: "#/components/schemas/ActualisationRequest"
-        required: true
-      responses:
-        "200":
-          description: Successful Operation
-          content:
-            application/json:
-              schema:
-                $ref: "#/components/schemas/ActualisationResponse"
-        "502":
-          description: Bad Gateway
-          content:
-            application/problem+json:
-              schema:
-                $ref: "#/components/schemas/Problem"
-        "400":
-          description: Bad request
-          content:
-            application/problem+json:
-              schema:
-                oneOf:
-                - $ref: "#/components/schemas/Problem"
-                - $ref: "#/components/schemas/ConstraintViolationProblem"
-        "500":
-          description: Internal server error
-          content:
-            application/problem+json:
-              schema:
-                $ref: "#/components/schemas/Problem"
   /{municipalityId}/{namespace}/metadata/{name}:
     get:
       tags:
@@ -4999,7 +5010,8 @@ paths:
       tags:
       - Errands
       summary: Update errand
-      description: Patches the errand with the supplied attributes
+      description: Patches the errand with the supplied attributes. A type with a
+        status transition table allows only the status changes in it.
       operationId: updateErrand
       parameters:
       - name: municipalityId
@@ -5034,6 +5046,12 @@ paths:
           description: Successful operation
         "404":
           description: Not Found
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/Problem"
+        "409":
+          description: Conflict - the errand type does not allow this status change
           content:
             application/problem+json:
               schema:
@@ -7715,13 +7733,14 @@ paths:
         \ else in the agency answers, such as personnummer, names, addresses and the\
         \ other agencies' answers, is dropped by careM before the answer is returned\
         \ (dataminimering). The person is resolved from the errand, never taken from\
-        \ the caller, and the read is recorded in the errand's access log like every\
-        \ other errand-scoped request. No personnummer is accepted, and nothing is\
-        \ stored. The period is resolved in whole months and echoed on the response:\
-        \ it defaults to the three SSBTEK rule periods (jämförelseperiod M−2 through\
-        \ ansökningsperiod M), the same window the process asks for. Agency payload\
-        \ shapes are heterogeneous and follow the SSBTEK contract, so they are not\
-        \ modelled here."
+        \ the caller. The read is logged on the errand with the person and the period\
+        \ before the answer is returned, and a read that cannot be logged is refused.\
+        \ No personnummer is accepted, and nothing is stored. The period is echoed\
+        \ on the response. A missing bound is filled in whole months: without bounds\
+        \ it runs from the first day of M−2 to the last day of M, where M is the current\
+        \ month. An end after today is read up to today, since the agencies have no\
+        \ future payments. Agency payload shapes are heterogeneous and follow the\
+        \ SSBTEK contract, so they are not modelled here."
       operationId: getBasis
       parameters:
       - name: municipalityId
@@ -7766,7 +7785,7 @@ paths:
       - name: to
         in: query
         description: Inclusive end of the period (ISO date). Defaults to the last
-          day of the current month.
+          day of the current month. An end after today is read up to today.
         required: false
         schema:
           type: string
@@ -7991,8 +8010,7 @@ paths:
       description: "Everything the utbetalning form needs, read from Lifecare's underlag\
         \ for a new utbetalning on the errand's insats, plus a proposal to start from\
         \ (Lifecare's date and first open month, what is left on the saldon, and the\
-        \ payee the latest standing utbetalning went to). The read is logged on the\
-        \ errand."
+        \ payee the latest standing utbetalning went to)."
       operationId: readPaymentOptions
       parameters:
       - name: municipalityId
@@ -8308,7 +8326,7 @@ paths:
       description: "The applicant's Lifecare record, split into journalanteckningar\
         \ and documents, read live from Lifecare. Lifecare's list is person-wide,\
         \ so it spans all of the applicant's akter, not only this errand. The applicant\
-        \ is resolved from the errand. The read is logged in the errand's access log."
+        \ is resolved from the errand."
       operationId: listRecords
       parameters:
       - name: municipalityId
@@ -8445,7 +8463,7 @@ paths:
         \ the record is not in the applicant's Lifecare record or Lifecare holds no\
         \ PDF for it; 409 when several Lifecare documents share its title and date;\
         \ 502 when Lifecare refuses the print, for example because the print template\
-        \ is not available for the document's owner. The read is logged."
+        \ is not available for the document's owner."
       operationId: readDocumentPdf
       parameters:
       - name: municipalityId
@@ -8730,7 +8748,7 @@ paths:
         \ them from here; a value the caseworker gives wins. Lifecare keeps no link\
         \ between the beslut and the normberäkning, so compare the amounts here. Without\
         \ a linked normberäkning nothing is read from Lifecare and calculationId is\
-        \ absent. The read is logged in the errand's Lifecare access log."
+        \ absent."
       operationId: readDecisionProposal
       parameters:
       - name: municipalityId
@@ -8798,8 +8816,7 @@ paths:
       summary: Read the errand's beslut as Lifecare prints it (PDF)
       description: "The beslut the errand is linked to, rendered by Lifecare's own\
         \ decision print template - for the preview and for what is sent to the applicant.\
-        \ 404 while no beslut is saved in Lifecare. The read is logged in the errand's\
-        \ Lifecare access log."
+        \ 404 while no beslut is saved in Lifecare."
       operationId: readDecisionPdf
       parameters:
       - name: municipalityId
@@ -8861,7 +8878,7 @@ paths:
       - Financial Assistance · Lifecare
       summary: Read the errand's normberäkning as Lifecare prints it (PDF)
       description: Lifecare's print of the linked beräkning (RenderPdf/PrintContainer).
-        404 while none is saved in Lifecare. The read is logged.
+        404 while none is saved in Lifecare.
       operationId: readCalculationPdf
       parameters:
       - name: municipalityId
@@ -9312,8 +9329,7 @@ paths:
       summary: List the orsaker a beslut of a Lifecare beslutstyp can carry
       description: "Lifecare's orsak catalogue for the beslutstyp, flattened to its\
         \ choosable orsaker, each with the heading it sits under. The catalogue belongs\
-        \ to the beslutstyp, not to an applicant, so it is not errand-scoped and not\
-        \ logged in an access log."
+        \ to the beslutstyp, not to an applicant, so it is not errand-scoped."
       operationId: readDecisionReasons
       parameters:
       - name: municipalityId
@@ -9786,8 +9802,108 @@ paths:
             application/problem+json:
               schema:
                 $ref: "#/components/schemas/Problem"
+  /{municipalityId}/{namespace}/errands/financial-assistance/{errandId}/actualisation:
+    put:
+      tags:
+      - Financial Assistance · Intake
+      summary: Record the Lifecare actualisation pw-drakel created
+      description: "Called by pw-drakel (X-Sent-By) after it created the errand's\
+        \ actualisation in Lifecare. Records it on the errand as a Decision(ACTUALISATION),\
+        \ replaces the errand's lifecareServiceId when serviceId is set and assigns\
+        \ the errand when assignedUserId is set, all in one transaction. A repeat\
+        \ with the id already recorded changes nothing."
+      operationId: writeBackActualisation
+      parameters:
+      - name: municipalityId
+        in: path
+        required: true
+        schema:
+          type: string
+      - name: namespace
+        in: path
+        required: true
+        schema:
+          type: string
+          pattern: "[\\w\\-]+"
+      - name: errandId
+        in: path
+        required: true
+        schema:
+          type: string
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/RecordActualisationRequest"
+        required: true
+      responses:
+        "204":
+          description: Successful operation
+        "403":
+          description: Forbidden - the sender is not pw-drakel
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/Problem"
+        "404":
+          description: Not Found - no financial assistance errand with the id
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/Problem"
+        "409":
+          description: "Conflict - the errand has another actualisation recorded,\
+            \ or another errand has this one"
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/Problem"
+        "400":
+          description: Bad request
+          content:
+            application/problem+json:
+              schema:
+                oneOf:
+                - $ref: "#/components/schemas/Problem"
+                - $ref: "#/components/schemas/ConstraintViolationProblem"
+        "500":
+          description: Internal server error
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/Problem"
 components:
   schemas:
+    RecordActualisationRequest:
+      type: object
+      description: "The Lifecare actualisation pw-drakel created for the errand, to\
+        \ record on it."
+      properties:
+        actualisationId:
+          type: integer
+          format: int32
+          description: The id of the actualisation created in Lifecare
+          examples:
+          - 4711
+          exclusiveMinimum: 0
+        serviceId:
+          type: integer
+          format: int32
+          description: "The Lifecare insats the actualisation was linked to. Replaces\
+            \ the errand's lifecareServiceId; when null, the errand's is left as it\
+            \ is"
+          examples:
+          - 7700
+        assignedUserId:
+          type: string
+          description: "User id of the caseworker the actualisation was assigned to\
+            \ in Lifecare. When set, the errand is assigned to them"
+          examples:
+          - jane02doe
+          maxLength: 64
+          minLength: 0
+      required:
+      - actualisationId
     Problem:
       type: object
       properties:
@@ -9821,7 +9937,7 @@ components:
           description: "The process model this instance runs, as the process engine\
             \ names it"
           examples:
-          - rakel-ekonomiskt-bistand
+          - rakel-ekonomiskt-bistand-ateransokan
           maxLength: 128
           minLength: 0
         processInstanceId:
@@ -10040,7 +10156,7 @@ components:
           description: "The process model this instance runs, as the process engine\
             \ names it"
           examples:
-          - rakel-ekonomiskt-bistand
+          - rakel-ekonomiskt-bistand-ateransokan
         processInstanceId:
           type: string
           description: Id of the process instance in the process engine
@@ -11876,6 +11992,7 @@ components:
           - NEW_PERSON
           - INCOME_DROPPED
           - HOUSEHOLD_CHANGE
+          - PROCESS_RULE
           examples:
           - UNHANDLED_INCOME
           minLength: 1
@@ -11955,6 +12072,7 @@ components:
           - RECOVERY_CLAIM
           - LIFECARE_READ_FAILED
           - SSBTEK_CALCULATION_DIFF
+          - PROCESS_RULE
           examples:
           - EXPENSE_REVIEW
         typeDisplayName:
@@ -13675,9 +13793,9 @@ components:
             type: string
         changeWarnings:
           type: array
-          description: Ignored. The period-over-period change warnings the operaton
-            rules still send; caremanagement compares against the previous normberäkning
-            itself
+          description: "Rule warnings the process evaluated, each stored on the errand\
+            \ as a PROCESS_RULE warning. A text no longer sent closes its warning\
+            \ on the next run"
           items:
             type: string
         ssbtekError:
@@ -13821,46 +13939,6 @@ components:
           description: The sender name shown in Lifecare. Server default when omitted.
           examples:
           - Draken
-    ActualisationRequest:
-      type: object
-      description: Request to create the Lifecare actualisation (case intake) for
-        an application month.
-      properties:
-        applicant:
-          type: string
-          description: The applicant's partyId (personId GUID)
-          examples:
-          - f47ac10b-58cc-4372-a567-0e02b2c3d479
-        applicationMonth:
-          type: string
-          description: "The application month (ISO year-month, yyyy-MM). The actualisation's\
-            \ intake date (Ansökningsdatum) is the day the application was submitted,\
-            \ read from the errand's created stamp; when no errandId is given, or\
-            \ the errand is unknown, it falls back to the first day of this month."
-          examples:
-          - 2026-06
-          pattern: "^\\d{4}-(0[1-9]|1[0-2])$"
-        errandId:
-          type: string
-          description: "The id of the caremanagement errand the actualisation concerns.\
-            \ When present, a Decision(ACTUALISATION) recording the created Lifecare\
-            \ actualisation id is added to the errand's audit trail; when omitted,\
-            \ the actualisation is created without recording anything on an errand."
-          examples:
-          - cb20c51f-fcf3-42c0-b613-de563634a8ec
-      required:
-      - applicant
-      - applicationMonth
-    ActualisationResponse:
-      type: object
-      description: The created Lifecare actualisation id.
-      properties:
-        actualisationId:
-          type: integer
-          format: int32
-          description: The id of the actualisation created in Lifecare FamilyCare
-          examples:
-          - 5012
     PatchErrand:
       type: object
       description: PatchErrand model — patchable envelope fields only

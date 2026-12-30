@@ -10,6 +10,7 @@ import generated.se.sundsvall.caremanagement.FinancialAssistanceView;
 import generated.se.sundsvall.caremanagement.HouseholdIdentifiers;
 import generated.se.sundsvall.caremanagement.Notification;
 import generated.se.sundsvall.caremanagement.PatchErrand;
+import generated.se.sundsvall.caremanagement.RecordActualisationRequest;
 import io.github.resilience4j.circuitbreaker.annotation.CircuitBreaker;
 import java.util.List;
 import org.springframework.cloud.openfeign.FeignClient;
@@ -21,7 +22,6 @@ import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.PutMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import se.sundsvall.drakel.integration.caremanagement.configuration.CareManagementConfiguration;
-import se.sundsvall.drakel.integration.caremanagement.model.ActualisationRecord;
 
 import static org.springframework.http.MediaType.ALL_VALUE;
 import static org.springframework.http.MediaType.APPLICATION_JSON_VALUE;
@@ -98,7 +98,7 @@ public interface CareManagementClient {
 		@PathVariable String municipalityId,
 		@PathVariable String namespace,
 		@PathVariable String errandId,
-		@RequestBody ActualisationRecord actualisationRecord);
+		@RequestBody RecordActualisationRequest request);
 
 	/** Creates the errand's row for the instance on the first report, and replaces its state on every later one. */
 	@PutMapping(path = "/{municipalityId}/{namespace}/errands/{errandId}/processes/{processInstanceId}", consumes = APPLICATION_JSON_VALUE, produces = ALL_VALUE)

@@ -39,7 +39,7 @@ The models are the three in `src/main/resources/processmodels/`, one per process
 Two of them, the new and the supplementary application, have the same keys as definitions deployed without a tenant
 in the Drakel engine today. care-management
 starts by key without a tenant, which works only while a key exists in one tenant, so those definitions must be gone
-before the first deployment there, see [todo/deploy.md](../todo/deploy.md).
+before the first deployment there.
 
 ## DMN, from the modeler
 
@@ -58,7 +58,7 @@ a tenant, in their latest version. So:
 
 - `Decision_inkomstRalista` and `Decision_ssbtekSvarKvalitet` must be published under `DRAKEL` for the income step
   to work. Today every decision is published without a tenant, `DRAKEL` is the target. Until they are, every run of `PrepareIncomeBasisTask` that has an income to classify ends in an incident, and every a-kassa answer
-  counts as unverifiable, see [todo/deploy.md](../todo/deploy.md).
+  counts as unverifiable.
 - A key must exist in one tenant only, or careM's evaluation without a tenant fails.
 - Removing a decision from a file and publishing again does not remove it from the engine. The older deployment keeps
   it as the latest version of that key.

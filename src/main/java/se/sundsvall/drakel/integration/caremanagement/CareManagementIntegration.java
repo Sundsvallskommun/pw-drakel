@@ -9,13 +9,13 @@ import generated.se.sundsvall.caremanagement.FinancialAssistanceView;
 import generated.se.sundsvall.caremanagement.HouseholdIdentifiers;
 import generated.se.sundsvall.caremanagement.Notification;
 import generated.se.sundsvall.caremanagement.PatchErrand;
+import generated.se.sundsvall.caremanagement.RecordActualisationRequest;
 import java.util.List;
 import java.util.Optional;
 import org.springframework.stereotype.Component;
 import se.sundsvall.dept44.exception.ClientProblem;
 import se.sundsvall.dept44.problem.Problem;
 import se.sundsvall.drakel.exception.NonRetryableException;
-import se.sundsvall.drakel.integration.caremanagement.model.ActualisationRecord;
 
 import static org.springframework.http.HttpStatus.BAD_GATEWAY;
 import static org.springframework.http.HttpStatus.CONFLICT;
@@ -113,12 +113,12 @@ public class CareManagementIntegration {
 	}
 
 	/** A conflict means the errand holds another actualisation, or another errand holds this one. */
-	public void recordActualisation(final String municipalityId, final String namespace, final String errandId, final ActualisationRecord actualisationRecord) {
+	public void recordActualisation(final String municipalityId, final String namespace, final String errandId, final RecordActualisationRequest request) {
 		try {
-			careManagementClient.recordActualisation(municipalityId, namespace, errandId, actualisationRecord);
+			careManagementClient.recordActualisation(municipalityId, namespace, errandId, request);
 		} catch (final ClientProblem e) {
 			if (isConflict(e)) {
-				throw new NonRetryableException("Care management refused actualisation %d on errand '%s': the errand holds another actualisation, or another errand holds this one".formatted(actualisationRecord.actualisationId(),
+				throw new NonRetryableException("Care management refused actualisation %d on errand '%s': the errand holds another actualisation, or another errand holds this one".formatted(request.getActualisationId(),
 					errandId), e);
 			}
 			throw new NonRetryableException("Care management refused the actualisation of errand '%s': %s".formatted(errandId, toIncidentText(e)), e);

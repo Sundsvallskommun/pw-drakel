@@ -16,11 +16,11 @@ The workers go through `PaymentStatusService` and `ActualisationService`, which 
 
 ## Calls
 
-|                                 Call                                  |                                                  Purpose                                                   |
-|-----------------------------------------------------------------------|------------------------------------------------------------------------------------------------------------|
-| `GET /{municipalityId}/payments?partyId&from&to`                      | The person's payments in a window                                                                          |
-| `POST /{municipalityId}/actualisations/intake`                        | Create an actualisation from catalogue names, with the caseworker of the person's open service             |
-| `POST /{municipalityId}/actualisations/{actualisationId}/attachments` | Bind a PDF to an actualisation, as multipart (`documentType`, `senderType`, `title`, `senderName`, `file`) |
+|                                 Call                                  |                                                                 Purpose                                                                 |
+|-----------------------------------------------------------------------|-----------------------------------------------------------------------------------------------------------------------------------------|
+| `GET /{municipalityId}/payments?partyId&from&to`                      | The person's payments in a window                                                                                                       |
+| `POST /{municipalityId}/actualisations/intake`                        | Create an actualisation from catalogue names, with the caseworker of the person's open service                                          |
+| `POST /{municipalityId}/actualisations/{actualisationId}/attachments` | Bind a PDF to one of the person's actualisations, as multipart (`partyId`, `documentType`, `senderType`, `title`, `senderName`, `file`) |
 
 Only the first page of a listing is read.
 
@@ -28,15 +28,14 @@ Only the first page of a listing is read.
 
 OAuth2 client credentials, registration `lifecare-integrator`. Every call carries `X-Sent-By: pw-drakel;
 type=processEngine` and the errand it is made for in `X-Reference`, so the integrator can log the access against the
-errand. care-management sends its errand in the same header, so both log under one reference. The integrator's access
-log is not deployed yet, see [todo/lifecare-integrator.md](../todo/lifecare-integrator.md).
+errand. care-management sends its errand in the same header, so both log under one reference.
 
 ## Code and configuration
 
 - Client: `src/main/java/se/sundsvall/drakel/integration/lifecareintegrator/LifecareIntegratorClient.java`, models
   generated from `src/main/resources/integrations/lifecare-integrator.yaml`, the integrator's
-  `src/main/resources/openapi.yaml` copied verbatim from its branch `feature/actualisation-intake` at commit `4ee5189`,
-  which is not merged or deployed yet, see [todo/lifecare-integrator.md](../todo/lifecare-integrator.md).
+  `src/main/resources/openapi.yaml` copied verbatim from its branch `feature/ownership-checks` at commit `c7ab82a`,
+  which is not merged yet, see [todo/lifecare-integrator.md](../todo/lifecare-integrator.md).
 - `LifecareIntegratorIntegration` wraps the client; `ByteArrayMultipartFile` carries a PDF read from care-management
   as the file part.
 - Configuration: `integration.lifecare-integrator`, the `lifecare-integrator` OAuth2 registration and circuit breaker
@@ -110,8 +109,8 @@ The record step (`RecordActualisationTask`):
    another actualisation, or another errand holds this one.
 2. Archive, best effort: the errand's first `CASE_DATA` attachment as `<errandNumber>_ansokan.pdf` ("Ansökan
    ekonomiskt bistånd <errandNumber>") and its `GENERATED` `sammanstallning.pdf` as `<errandNumber>_bilagor.pdf`
-   ("Bilagor till ansökan <errandNumber>"), document and sender type `1`, sender `Draken`. A failure does not fail the
-   step, since Lifecare has no idempotent upload and a retry would upload the documents again. The outcome goes to
-   care-management as an `ARCHIVE` activity in the step's report: INFO when archived or when there was nothing to
-   archive, WARN with the exception type when it failed.
+   ("Bilagor till ansökan <errandNumber>"), document and sender type `1`, sender `Draken`, each sent with the
+   applicant's party id. A failure does not fail the step, since Lifecare has no idempotent upload and a retry would
+   upload the documents again. The outcome goes to care-management as an `ARCHIVE` activity in the step's report: INFO
+   when archived or when there was nothing to archive, WARN with the exception type when it failed.
 

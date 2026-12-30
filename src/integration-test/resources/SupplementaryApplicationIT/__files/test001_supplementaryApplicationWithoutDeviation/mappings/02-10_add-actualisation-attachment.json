@@ -21,6 +21,19 @@
 						"contains": "name=\"file\""
 					}
 				}
+			},
+			{
+				"matchingType": "ANY",
+				"headers": {
+					"Content-Disposition": {
+						"contains": "name=\"partyId\""
+					}
+				},
+				"bodyPatterns": [
+					{
+						"equalTo": "cbfdcea3-72d9-40ee-ad9c-4472b6b37bd1"
+					}
+				]
 			}
 		]
 	},

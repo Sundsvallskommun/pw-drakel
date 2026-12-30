@@ -39,19 +39,7 @@ which go through `CareManagementIntegration`.
 | `GET /{municipalityId}/{namespace}/errands/{errandId}/decisions`                                  | Read the errand's decisions                                                      |
 | `GET /{municipalityId}/{namespace}/errands/{errandId}/attachments`                                | List the errand's attachments                                                    |
 | `GET /{municipalityId}/{namespace}/errands/{errandId}/attachments/{attachmentId}/file`            | Read an attachment's content                                                     |
-| `PUT /{municipalityId}/{namespace}/errands/financial-assistance/{errandId}/actualisation`         | Draft: record the actualisation, its service and the caseworker on the errand    |
-
-### Draft contract
-
-care-management's contract does not have the call marked Draft yet. This service calls it as care-management is
-expected to build it, with a hand-written request record in `integration/caremanagement/model/`
-([todo/care-management.md](../todo/care-management.md)):
-
-|         Call          |                                   Body                                    |                                                                                                         Answers                                                                                                          |
-|-----------------------|---------------------------------------------------------------------------|--------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|
-| `PUT …/actualisation` | `{"actualisationId": 4711, "serviceId": 7700, "assignedUserId": "abc01"}` | 204 once the `ACTUALISATION` decision, the service and the caseworker are recorded, in one transaction; a repeat with the same id changes nothing; 409 when the errand holds another id or another errand holds this one |
-
-`serviceId` and `assignedUserId` may be null. Only pw-drakel may call `PUT …/actualisation`.
+| `PUT /{municipalityId}/{namespace}/errands/financial-assistance/{errandId}/actualisation`         | Record the actualisation, its service and the caseworker on the errand           |
 
 ## Authentication
 
@@ -63,9 +51,7 @@ type=processEngine`, which care-management records as the actor in the errand's 
 - Client: `src/main/java/se/sundsvall/drakel/integration/caremanagement/CareManagementClient.java`, models generated
   from `src/main/resources/integrations/care-management.yaml`, care-management's own contract baseline
   (`api-service-caremanagement/src/integration-test/resources/api/openapi.yaml`), copied verbatim. The copy is taken
-  from care-management's branch `pw-drakel` at commit `8dd67385`, which has the process report
-  (`PUT .../errands/{errandId}/processes/{processInstanceId}` and `ErrandProcessReport`) and no process signals;
-  replace it when that branch changes the contract.
+  from care-management's `main` at commit `c1cc498a`; replace it when main changes the contract.
 - Configuration: `integration.care-management`, the `care-management` OAuth2 registration and circuit breaker in
   `application.yaml`. What each key means is in the root README.
 
@@ -82,9 +68,9 @@ type=processEngine`, which care-management records as the actor in the errand's 
   patch has no such fields.
 - `CreateActualisationTask` needs `applicant` and `applicationMonth` (`yyyy-MM`) as well. It answers an
   actualisation already recorded on the errand as a `Decision(ACTUALISATION)` rather than creating a second. That works
-  only with the errand's id, which is why the step requires it. `RecordActualisationTask` needs `actualisationId` from
-  the create step and takes `lifecareServiceId` and `caseworkerUserId` when set; care-management writes the decision.
-  How both work is in [lifecare-integrator.md](lifecare-integrator.md#actualisation).
+  only with the errand's id, which is why the step requires it. `RecordActualisationTask` needs `applicant`, and
+  `actualisationId` from the create step, and takes `lifecareServiceId` and `caseworkerUserId` when set;
+  care-management writes the decision. How both work is in [lifecare-integrator.md](lifecare-integrator.md#actualisation).
 - `CheckPaymentStatusTask` needs `applicant` and `applicationMonth` (`yyyy-MM`; another form raises an incident at
   once) and makes no payment (Draken registers it). How it reads Lifecare is in
   [lifecare-integrator.md](lifecare-integrator.md#payment-status). Its lock is the 20 minutes every worker takes,

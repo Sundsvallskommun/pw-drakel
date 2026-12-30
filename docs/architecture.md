@@ -24,7 +24,7 @@ processes in tenant `DRAKEL` ([adr/0004](adr/0004-processes-started-through-this
 [adr/0006](adr/0006-errand-events-from-care-management.md)). care-management sends these events from its branch
 `pw-drakel`. TODO: find out when that branch runs in Drakel. Until it does, care-management there still starts the
 process definitions without a tenant and correlates their messages through api-service-operaton. This service never
-sees those instances, since it fetches tasks in tenant `DRAKEL` only, see [todo/deploy.md](todo/deploy.md).
+sees those instances, since it fetches tasks in tenant `DRAKEL` only.
 
 The service reports each process's state back to care-management: after a start, when a step runs, completes or
 fails, after a correlated message, and when a worker finds its task gone. A report that fails is dropped and never fails the step or the event, see
@@ -69,7 +69,7 @@ The packages sit under `src/main/java/se/sundsvall/drakel/`.
 - **A client error raises an incident at once.** A 4xx from care-management, lifecare-integrator or financial-aid gets
   the same answer on every retry. A server error, a timeout, or an answer without the body the call needs (a 502 of our
   own) is retried. care-management's `PUT …/actualisation` differs: its 409 names the conflict in the incident
-  ([integrations/care-management.md](integrations/care-management.md#draft-contract)). A financial-aid read still
+  ([integrations/care-management.md](integrations/care-management.md#behaviour-worth-knowing)). A financial-aid read still
   failing on the last attempt becomes a failed SSBTEK read instead of an incident
   ([integrations/financial-aid.md](integrations/financial-aid.md#behaviour-worth-knowing)).
 - **The actualisation's archive never fails the step.** It is best effort: a failure is logged and the step goes on,

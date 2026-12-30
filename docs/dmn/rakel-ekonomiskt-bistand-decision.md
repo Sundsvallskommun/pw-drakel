@@ -2,7 +2,7 @@
 
 Deployment name `rakel-ekonomiskt-bistand-decision`. Tenant: `DRAKEL` is the target; today the decisions are published without a tenant. Until they are published under
 `DRAKEL`, `PrepareIncomeBasisTask` cannot evaluate `Decision_inkomstRalista` and raises an incident whenever it has an
-income to classify, see [todo/deploy.md](../todo/deploy.md). careM evaluates the other decisions without a tenant. TODO: confirm the
+income to classify. careM evaluates the other decisions without a tenant. TODO: confirm the
 modeler can publish under a tenant.
 
 The income classification, the income change threshold, the expense rules, the housing cost change and the default
