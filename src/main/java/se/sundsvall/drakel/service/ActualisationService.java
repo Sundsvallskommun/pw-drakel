@@ -165,7 +165,7 @@ public class ActualisationService {
 			title = APPLICATION_TITLE.formatted(errandNumber);
 		}
 		final var content = careManagementIntegration.getAttachmentFile(municipalityId, namespace, errandId, document.getId());
-		lifecareIntegratorIntegration.addActualisationAttachment(municipalityId, errandId, applicant, actualisationId,
+		lifecareIntegratorIntegration.addActualisationAttachment(municipalityId, errandId, actualisationId, applicant,
 			new ActualisationAttachment(ARCHIVE_DOCUMENT_TYPE, ARCHIVE_SENDER_TYPE, title, ARCHIVE_SENDER_NAME, fileName, content));
 		return fileName;
 	}

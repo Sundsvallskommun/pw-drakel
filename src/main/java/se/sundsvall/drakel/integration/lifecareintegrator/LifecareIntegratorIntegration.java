@@ -62,7 +62,7 @@ public class LifecareIntegratorIntegration {
 		}
 	}
 
-	public void addActualisationAttachment(final String municipalityId, final String errandId, final String partyId, final Integer actualisationId,
+	public void addActualisationAttachment(final String municipalityId, final String errandId, final Integer actualisationId, final String partyId,
 		final ActualisationAttachment attachment) {
 		final var file = new ByteArrayMultipartFile("file", attachment.fileName(), APPLICATION_PDF_VALUE, attachment.content());
 		try {
